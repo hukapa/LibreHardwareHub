@@ -41,6 +41,7 @@ LibreHardwareMonitor/
 |   |   +-- MainForm.Tree.cs                   # Classe parcial: Gestao de TreeViewAdv, colunas e contexto
 |   |   +-- MainForm.Overlay.cs                # Classe parcial: configuracao, telemetria, atalhos e refresh do overlay
 |   |   +-- MainForm.Updates.cs                # Classe parcial: pagina Definicoes, servico de atualizacoes e verificacao 6 s apos o arranque
+|   |   +-- MainForm.History.cs                # Classe parcial: gravador de historico no fim do ciclo de sensores, suspensao e pagina Estatisticas
 |   |   +-- SensorLookup.cs                    # Escolha de hardware/sensores principais e formatacao de valores (sem LINQ)
 |   |   +-- UpdateVisitor.cs                   # Motor de polling adaptativo por tiers (Critico, Normal, Lento)
 |   |   +-- SystemTray.cs                      # Gestor de icones na area de notificacao do Windows e menu de perfis
@@ -84,9 +85,15 @@ LibreHardwareMonitor/
 |   |   |   +-- OverlayMetricChip.cs           # Chips "+ nome" das leituras disponiveis, grelha que quebra linha e legendas dos blocos
 |   |   |   +-- OverlayIconButton.cs           # Botoes vetoriais (fechar, subir, descer) e a pega de arrasto de 6 pontos
 |   |   |   \-- OverlayEditorPanel.Metrics.cs  # Classe parcial: lista de leituras e menu "Adicionar sensor"
-|   |   +-- Settings/                          # Pagina Definicoes (Ctrl+7), criada no primeiro clique
+|   |   +-- Statistics/                        # Pagina Estatisticas (Ctrl+7), criada no primeiro clique
+|   |   |   +-- StatisticsPanel.cs             # Periodo, cobertura, estados desligado/sem dados e leitura do historico no thread pool
+|   |   |   +-- StatisticsPanel.Lists.cs       # Classe parcial: Analise Automatica (distintivo) e Incidentes e Picos do Periodo
+|   |   |   +-- StatisticsCard.cs              # Cartao min/media/max, tempo acima do limiar e sparkline GDI+ com falhas em branco
+|   |   |   \-- AiExportPreviewDialog.cs       # Pre-visualizacao do Markdown para IA, contador de bytes e copiar
+|   |   +-- Settings/                          # Pagina Definicoes (Ctrl+8), criada no primeiro clique
 |   |   |   +-- SettingsContext.cs             # Opcoes e acoes do MainForm que a pagina usa (mesmos objetos do menu)
 |   |   |   +-- SettingsPanel.cs               # Sistema e arranque, atualizacoes (interruptores, procurar agora)
+|   |   |   +-- SettingsPanel.History.cs       # Classe parcial: Historico e Diagnostico (interruptor, retencao, privacidade, espaco, apagar, export)
 |   |   |   \-- SettingsPanel.Notes.cs         # Classe parcial: notas de versao (GitHub Releases com alternativa embutida)
 |   |   +-- Updates/                           # Atualizador nativo (UI)
 |   |   |   +-- UpdateService.cs               # Verificar, descarregar em segundo plano e perguntar se reinicia
@@ -95,6 +102,7 @@ LibreHardwareMonitor/
 |   |   +-- Controls/                          # Controlos Fluent personalizados
 |   |   |   +-- CardPanel.cs                   # Contentor de superficie arredondada com contorno suave
 |   |   |   +-- FluentBadge.cs                 # Indicador visual moderno em formato pilula (status, seguranca e alertas)
+|   |   |   +-- FluentConfirmDialog.cs         # Pergunta Sim/Nao com tema (Cancelar por omissao, acao destrutiva a vermelho)
 |   |   |   +-- FluentComboBox.cs              # Caixa de selecao suspensa Fluent com cantos arredondados e chevron nativo
 |   |   |   +-- FluentColorPicker.cs           # Botao de cor com amostra e flyout HSV (quadrado, matiz, paleta, hex)
 |   |   |   +-- FluentMetricCard.cs            # Cartao KPI Fluent de alta performance (rotulo, valor grande, unidade e severidade)
@@ -142,6 +150,22 @@ LibreHardwareMonitor/
 |   \-- Utilities/
 |       +-- HttpServer.cs                      # Servidor HTTP embutido que entrega JSON e o dashboard web
 |       +-- PersistentSettings.cs              # Leitura e escrita de definicoes em ficheiro XML/config
+|       +-- ProcessSnapshot.cs                 # Lista de processos por NtQuerySystemInformation, sem abrir handles (CPU, memoria privada, I/O)
+|       +-- History/                           # Historico de telemetria (caixa negra), regras, incidentes e export para IA
+|       |   +-- TelemetryHistoryService.cs     # Gravador passivo: baldes de 1 minuto, lotes de 5 min, suspensao, retencao
+|       |   +-- TelemetryHistoryService.Incidents.cs # Regras ao vivo, fotografias de processos antes/depois e incidentes JSONL
+|       |   +-- TelemetrySampler.cs            # Um valor por canal a partir do SensorLookup (rebind a cada 60 amostras)
+|       |   +-- SystemProbe.cs                 # RAM/commit, idle, energia e janela em primeiro plano/ecra inteiro (Win32)
+|       |   +-- HistoryChannel.cs              # 18 canais, unidades, casas decimais e limiares fixos (80/80/95 C)
+|       |   +-- HistoryFormat.cs               # Formato binario: cabecalho de 64 bytes e registos de 240 bytes
+|       |   +-- HistoryBucketBuilder.cs        # Agregacao NaN-safe e segundos reais acima do limiar
+|       |   +-- HistoryStore.cs                # Ficheiros AAAA-MM-DD .bin/.names/.jsonl, cauda truncada, retencao e espaco
+|       |   +-- SampleRing.cs                  # Anel em RAM dos ultimos 5 minutos de amostras
+|       |   +-- TelemetryRuleCatalog.cs        # Catalogo unico de 10 regras temporais com histerese
+|       |   +-- RuleEvaluator.cs               # Motor das regras em segundos reais (ao vivo e sobre o historico)
+|       |   +-- IncidentLog.cs                 # Incidentes em JSON lines (inicio e fim)
+|       |   +-- HistoryAnalysis.cs             # Cobertura, interrupcoes, resumo, achados e picos de um periodo
+|       |   \-- AiDiagnosticsExporter.cs       # Markdown ate 4 KB para colar num assistente de IA
 |       +-- AppUpdater.cs                      # GitHub Releases (HttpClient + System.Text.Json), descarga e validacao do pacote
 |       +-- UpdateApplier.cs                   # Troca do executavel: --apply-update e --cleanup-update
 |       +-- ReleaseNotes.cs                    # Markdown para linhas simples e CHANGELOG.md embutido
@@ -209,7 +233,15 @@ LibreHardwareMonitor/
 | `UI/Overlay/OverlayMetricList.cs` | Segue a linha arrastada: indice de insercao, guia de 2 px, scroll automatico perto das bordas e cancelamento com Esc; temporizador e filtro so existem durante o arrasto. | <= 250 lin | `OverlayMetricRow`, `ScrollHost` |
 | `UI/Overlay/OverlayMetricChip.cs` | Chips das leituras desligadas (um clique ativa, x apaga os personalizados), a grelha que os distribui e as legendas "ATIVOS" e "DISPONIVEIS". | <= 250 lin | `OverlayMetricItem` |
 | `UI/MainForm.Updates.cs` | Liga a pagina Definicoes e o servico de atualizacoes ao formulario; verificacao unica 6 s apos o arranque por um temporizador de interface. | <= 150 lin | `SettingsPanel`, `UpdateService` |
-| `UI/Settings/SettingsPanel*.cs` | Pagina Definicoes (Ctrl+7): arranque, bandeja, tema, unidade, atualizacoes e notas de versao; criada no primeiro clique. | <= 300 lin | `SettingsContext`, `UserOption`, `UpdateService` |
+| `UI/Settings/SettingsPanel*.cs` | Pagina Definicoes (Ctrl+8): arranque, bandeja, tema, unidade, atualizacoes, historico e diagnostico e notas de versao; criada no primeiro clique. | <= 300 lin | `SettingsContext`, `UserOption`, `UpdateService`, `TelemetryHistoryService` |
+| `UI/MainForm.History.cs` | Cria o gravador, chama-o no fim de `BackgroundUpdater_DoWork` (sem temporizador), trata suspensao e retoma e abre a pagina Estatisticas. | <= 100 lin | `TelemetryHistoryService`, `StatisticsPanel` |
+| `UI/Statistics/StatisticsPanel*.cs` | Pagina Estatisticas (Ctrl+7): periodo, cobertura, quatro cartoes, Analise Automatica e incidentes; leitura no thread pool. | <= 300 lin | `HistoryAnalysis`, `StatisticsCard` |
+| `UI/Statistics/StatisticsCard.cs` | Cartao `IWrapGridItem` com tabela e sparkline GDI+; canetas por tema e buffer de pontos reutilizado, nada alocado no `OnPaint`. | <= 250 lin | `HistoryAnalysis` |
+| `Utilities/ProcessSnapshot.cs` | `NtQuerySystemInformation(SystemProcessInformation)` com buffer nativo reutilizado; exclui PID 0, PID 4 e Memory Compression; nunca abre processos. | <= 250 lin | `ntdll.dll` |
+| `Utilities/History/TelemetryHistoryService*.cs` | Gravador passivo e incidentes ao vivo; desligado nao aloca, nao escreve e nao consulta processos. | <= 400 lin | `TelemetrySampler`, `HistoryStore`, `RuleEvaluator` |
+| `Utilities/History/HistoryStore.cs` | Ficheiros diarios em UTC, recuperacao de cauda truncada, nomes em ficheiro lateral, retencao de 7/14/30 dias. | <= 250 lin | `HistoryFormat` |
+| `Utilities/History/TelemetryRuleCatalog.cs` + `RuleEvaluator.cs` | Regras em segundos reais com histerese, libertacao de 10 s e arrefecimento de 5 min; as mesmas ao vivo e sobre o historico. | <= 250 lin | `HistoryChannel` |
+| `Utilities/History/AiDiagnosticsExporter.cs` | Markdown ate 4 KB: periodo, cobertura, hardware, tabela, achados, ate 10 incidentes agrupados e picos (sem nomes com a privacidade ligada). | <= 200 lin | `HistoryAnalysis` |
 | `UI/Updates/UpdateService.cs` | Estado da verificacao, descarga opcional em segundo plano e dialogo de reinicio; nada corre entre verificacoes. | <= 200 lin | `AppUpdater`, `UpdateApplier`, `UpdateDialog` |
 | `Utilities/AppUpdater.cs` | Consulta as Releases do GitHub (um `HttpClient`, 15 s, `User-Agent`), compara versoes, descarrega e valida o ZIP portatil. | <= 250 lin | `System.Net.Http`, `System.Text.Json` |
 | `Utilities/UpdateApplier.cs` | Troca o executavel com `--apply-update PID DESTINO` e limpa `%TEMP%` com `--cleanup-update`, sem tocar em `portable.txt`, definicoes nem registos. | <= 250 lin | `AppInfo`, `AppUpdater` |

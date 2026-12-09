@@ -618,3 +618,20 @@ As leituras ativas reordenam-se arrastando a pega, com uma guia na cor de destaq
 
 ### 25.4 Estado
 Compilacao com 0 avisos e 0 erros. O arrasto foi verificado disparando os eventos no estudio real; o gesto com o rato real e o scroll automatico ainda nao foram experimentados.
+
+## 26. Fases 33 a 35: Historico de Telemetria, Regras, Export para IA e Estatisticas
+
+### 26.1 Caixa negra local
+Com a aplicacao aberta (tambem na bandeja) fica guardado um resumo por minuto de 18 canais (min, media e max, NaN quando falta a leitura), os segundos reais acima de 80/80/95 C, o idle, a energia e a app em primeiro plano. Ficheiros binarios diarios `AAAA-MM-DD.bin` (240 bytes por minuto, cerca de 112 KB por dia a 8 h), escritos em lotes de 5 minutos e na suspensao, fim de sessao e fecho, com recuperacao de cauda truncada e retencao de 7, 14 ou 30 dias. Corre no fim do ciclo de sensores, sem temporizadores; desligado nas Definicoes nao aloca, nao escreve e nao consulta processos.
+
+### 26.2 Processos sem handles
+`ProcessSnapshot` le todos os processos numa chamada `NtQuerySystemInformation`, sem `OpenProcess`, e substitui `Process.GetProcessById` no monitor de FPS. Custa cerca de 1,6 ms por consulta e so corre quando uma regra dispara, uma vez por minuto para a app em primeiro plano ou quando o FPS muda de janela.
+
+### 26.3 Regras e incidentes
+Um catalogo unico de 10 regras em segundos reais, com histerese e arrefecimento, corre ao vivo e sobre o historico. Cobre temperatura perto do limite, throttling, delta Core/Hot Spot, CPU, GPU ou disco ocupados com o utilizador ausente, commit acima de 90% e ventoinha parada. Cada incidente grava os 3 processos mais pesados e a app em primeiro plano (se a privacidade o permitir) em `AAAA-MM-DD.jsonl`. Em 30 minutos de jogo simulado nao houve nenhum incidente; um processo a 25% durante 3 minutos com o utilizador ausente gerou exatamente um.
+
+### 26.4 Estatisticas e export
+A pagina Estatisticas (`Ctrl+7`; Definicoes passa a `Ctrl+8`) mostra cobertura, cartoes com sparklines, a Analise Automatica com distintivo Estavel, Atencao ou Alerta e os incidentes e picos em hora local. O diagnostico para IA e um Markdown ate 4 KB, mostrado tal como sera copiado.
+
+### 26.5 Estado
+Compilacao com 0 avisos e 0 erros e testes em harness descritos no historico (secoes 34 a 36), sem fugas de GDI/USER na pagina. Falta o teste manual na aplicacao real com hardware e varias horas de gravacao.
