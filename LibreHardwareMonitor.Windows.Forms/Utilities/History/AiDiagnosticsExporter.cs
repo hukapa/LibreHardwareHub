@@ -86,7 +86,7 @@ public static class AiDiagnosticsExporter
             if (!s.HasData)
                 continue;
 
-            sb.Append("| ").Append(HistoryChannels.Name(ch)).Append(" (").Append(HistoryChannels.Unit(ch)).Append(") | ")
+            sb.Append("| ").Append(HistoryChannels.Label(ch)).Append(" | ")
               .Append(Num(s.Min, ch)).Append(" | ").Append(Num(s.Avg, ch)).Append(" | ").Append(Num(s.Max, ch)).AppendLine(" |");
         }
 

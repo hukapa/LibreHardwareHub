@@ -66,8 +66,7 @@ public sealed class StatisticsCard : Control, IThemedControl, IWrapGridItem
         foreach (HistoryChannel ch in _channels)
         {
             ChannelSummary s = analysis.Channels[(int)ch];
-            string unit = HistoryChannels.Unit(ch);
-            _rows.Add(($"{HistoryChannels.Name(ch)} ({unit})", Format(s.Min, ch), Format(s.Avg, ch), Format(s.Max, ch)));
+            _rows.Add((HistoryChannels.Label(ch), Format(s.Min, ch), Format(s.Avg, ch), Format(s.Max, ch)));
         }
 
         _note = note ?? string.Empty;

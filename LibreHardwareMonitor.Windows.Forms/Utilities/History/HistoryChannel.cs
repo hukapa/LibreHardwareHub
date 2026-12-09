@@ -43,11 +43,11 @@ public static class HistoryChannels
 
     private static readonly string[] Names =
     {
-        "CPU temperatura", "CPU carga", "CPU potencia", "CPU clock pico",
-        "GPU temperatura", "GPU hot spot", "GPU carga", "GPU potencia", "GPU clock",
-        "VRAM usada", "RAM fisica", "Commit charge",
+        "CPU temperatura", "CPU carga", "CPU potência", "CPU clock de pico",
+        "GPU temperatura", "GPU Hot Spot", "GPU carga", "GPU potência", "GPU clock",
+        "VRAM usada", "RAM física", "Commit charge",
         "Disco temperatura", "Disco atividade",
-        "Ventoinha RPM minimo", "Ventoinhas RPM medio",
+        "Ventoinha mínimo", "Ventoinhas média",
         "FPS", "1% Low"
     };
 
@@ -64,6 +64,14 @@ public static class HistoryChannels
     public static string Name(HistoryChannel channel) => Names[(int)channel];
 
     public static string Unit(HistoryChannel channel) => Units[(int)channel];
+
+    /// <summary>Name with the unit in brackets ("CPU potência (W)"), without repeating a unit the name already says ("FPS").</summary>
+    public static string Label(HistoryChannel channel)
+    {
+        string name = Names[(int)channel];
+        string unit = Units[(int)channel];
+        return name.Contains(unit, System.StringComparison.Ordinal) ? name : $"{name} ({unit})";
+    }
 
     /// <summary>Number of decimals worth showing for the channel (temperatures and loads keep one, the rest none).</summary>
     public static int Decimals(HistoryChannel channel) => channel switch
