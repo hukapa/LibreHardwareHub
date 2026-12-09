@@ -190,7 +190,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.Controls.Add(this.portCancelButton);
             this.Controls.Add(this.portOKButton);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            this.Icon = LibreHardwareMonitor.Windows.Forms.Utilities.EmbeddedResources.AppIcon;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.Name = "InterfacePortForm";

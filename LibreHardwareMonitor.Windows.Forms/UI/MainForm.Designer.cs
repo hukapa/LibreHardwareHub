@@ -1162,7 +1162,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.ClientSize = new System.Drawing.Size(418, 533);
             this.Controls.Add(this.splitContainer);
             this.Controls.Add(this.mainMenu);
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            this.Icon = LibreHardwareMonitor.Windows.Forms.Utilities.EmbeddedResources.AppIcon;
             this.MainMenuStrip = this.mainMenu;
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.Manual;

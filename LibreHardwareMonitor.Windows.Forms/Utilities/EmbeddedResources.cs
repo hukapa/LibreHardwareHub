@@ -1,7 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
 // Copyright (C) LibreHardwareMonitor and Contributors.
-// Partial Copyright (C) Michael Möller <mmoeller@openhardwaremonitor.org> and Contributors.
+// Partial Copyright (C) Michael Mï¿½ller <mmoeller@openhardwaremonitor.org> and Contributors.
 // All Rights Reserved.
 
 using System.Drawing;
@@ -41,7 +41,12 @@ public class EmbeddedResources
         return new Bitmap(1, 1);
     }
 
-    public static Icon GetIcon(string name)
+    private static Icon s_appIcon;
+
+    /// <summary>Application icon shared by every window (never disposed: it lives as long as the process).</summary>
+    public static Icon AppIcon => s_appIcon ??= GetIcon("icon.ico");
+
+    public static Icon GetIcon(string name, Size size = default)
     {
         name = $"{ResourceNamespace}." + name;
         string[] names = Assembly.GetExecutingAssembly().GetManifestResourceNames();
@@ -51,7 +56,7 @@ public class EmbeddedResources
             {
                 using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(names[i]))
                 {
-                    return new Icon(stream);
+                    return size.IsEmpty ? new Icon(stream) : new Icon(stream, size);
                 }
             }
         }

@@ -155,7 +155,7 @@
             this.Controls.Add(this.credentialsGroupBox);
             this.Controls.Add(this.enableHTTPAuthCheckBox);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
+            this.Icon = LibreHardwareMonitor.Windows.Forms.Utilities.EmbeddedResources.AppIcon;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.Name = "AuthForm";

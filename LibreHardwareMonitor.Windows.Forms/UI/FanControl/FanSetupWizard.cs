@@ -12,6 +12,7 @@ using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
+using LibreHardwareMonitor.Windows.Forms.Utilities;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.FanControl;
 
@@ -74,6 +75,7 @@ public sealed class FanSetupWizard : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
+        Icon = EmbeddedResources.AppIcon;
         BackColor = theme.BackgroundColor;
         ForeColor = theme.ForegroundColor;
         Font = FluentStyle.UiFont;

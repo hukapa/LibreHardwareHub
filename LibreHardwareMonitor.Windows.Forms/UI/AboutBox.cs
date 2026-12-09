@@ -18,6 +18,10 @@ public sealed partial class AboutBox : Form
     public AboutBox()
     {
         InitializeComponent();
+        Icon = EmbeddedResources.AppIcon;
+        using (Icon logo = new(EmbeddedResources.AppIcon, 48, 48))
+            pictureBox1.Image = logo.ToBitmap();
+        FormClosed += (_, _) => pictureBox1.Image?.Dispose();
         Font = SystemFonts.MessageBoxFont;
         Text = "About " + AppInfo.Name;
         label1.Text = AppInfo.Name;

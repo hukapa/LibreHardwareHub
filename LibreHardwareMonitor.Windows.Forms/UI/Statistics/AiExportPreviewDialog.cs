@@ -13,6 +13,7 @@ using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
+using LibreHardwareMonitor.Windows.Forms.Utilities;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 
@@ -35,6 +36,7 @@ public sealed class AiExportPreviewDialog : Form
         StartPosition = FormStartPosition.CenterParent;
         MinimizeBox = false;
         ShowInTaskbar = false;
+        Icon = EmbeddedResources.AppIcon;
         BackColor = theme.BackgroundColor;
         ForeColor = theme.ForegroundColor;
         Font = FluentStyle.UiFont;

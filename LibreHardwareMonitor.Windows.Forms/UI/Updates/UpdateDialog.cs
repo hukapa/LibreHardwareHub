@@ -46,6 +46,7 @@ public sealed class UpdateDialog : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
+        Icon = EmbeddedResources.AppIcon;
         BackColor = theme.BackgroundColor;
         ForeColor = theme.ForegroundColor;
         Font = FluentStyle.UiFont;
