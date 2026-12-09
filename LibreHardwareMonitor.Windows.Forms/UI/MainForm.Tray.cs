@@ -138,6 +138,9 @@ public sealed partial class MainForm
 
     protected override void WndProc(ref Message m)
     {
+        if (HandleTitleBarMessage(ref m))
+            return;
+
         const int WM_HOTKEY = 0x0312;
         if (m.Msg == WM_HOTKEY)
         {

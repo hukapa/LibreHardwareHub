@@ -95,6 +95,7 @@ public sealed partial class MainForm : Form
         // set the DockStyle here, to avoid conflicts with the MainMenu
         splitContainer.Dock = DockStyle.Fill;
         InitializeShell();
+        InitializeTitleBar();
 
         string exePath = Environment.ProcessPath ?? Application.ExecutablePath;
         DateTime buildTime = File.Exists(exePath) ? File.GetLastWriteTime(exePath) : DateTime.Now;
