@@ -31,6 +31,7 @@ public sealed partial class StatisticsPanel : UserControl, IThemedControl
     private readonly FluentComboBox _period;
     private readonly Label _coverage;
     private readonly FluentButton _export;
+    private readonly FeedbackButton _copy;
     private readonly FluentSectionCard _stateCard;
     private readonly NoteLabel _stateNote;
     private readonly ToolbarRow _stateActions;
@@ -57,12 +58,15 @@ public sealed partial class StatisticsPanel : UserControl, IThemedControl
                 RefreshData();
         };
         _coverage = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFont, AutoEllipsis = true, Tag = PageMetrics.Fill };
-        _export = PageMetrics.FitButton(new FluentButton { Text = "Copiar diagnóstico para IA...", Tag = PageMetrics.AlignRight });
+        _copy = PageMetrics.FitButton(new FeedbackButton { Text = "Copiar resumo para IA", Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
+        _copy.Click += (_, _) => CopySummary();
+        _export = PageMetrics.FitButton(new FluentButton { Text = "Pré-visualizar...", Tag = PageMetrics.AlignRight });
         _export.Click += (_, _) => AiExportPreviewDialog.ShowFor(_export, _history, _computer(), SelectedPeriod);
         ToolbarRow toolbar = new();
         toolbar.Controls.Add(_period);
         toolbar.Controls.Add(_coverage);
         toolbar.Controls.Add(_export);
+        toolbar.Controls.Add(_copy);
 
         _stateNote = new NoteLabel(string.Empty) { Dock = DockStyle.Top };
         FluentButton enable = PageMetrics.FitButton(new FluentButton { Text = "Ativar histórico", Variant = FluentButtonVariant.Accent });
@@ -99,6 +103,7 @@ public sealed partial class StatisticsPanel : UserControl, IThemedControl
         _page.Controls.Add(_grid);
         BuildLists();
         _page.Controls.Add(_footnote);
+        _page.Controls.Add(HistoryActions.FolderRow(_history.Directory, false, "Ficheiros guardados em"));
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
         Controls.Add(_host);
 
@@ -122,7 +127,7 @@ public sealed partial class StatisticsPanel : UserControl, IThemedControl
 
         HistoryPeriod period = SelectedPeriod;
         _coverage.Text = "A ler o histórico...";
-        _export.Enabled = false;
+        SetExportEnabled(false);
 
         // The files are read on the thread pool; the result is handed back to the UI thread explicitly, whatever the caller's context.
         Task.Run(() => HistoryAnalysis.Load(_history, period, DateTime.UtcNow)).ContinueWith(task =>
@@ -203,7 +208,7 @@ public sealed partial class StatisticsPanel : UserControl, IThemedControl
         _grid.Visible = false;
         SetListsVisible(false);
         _coverage.Text = offerEnable ? "Histórico desligado" : "Sem dados";
-        _export.Enabled = !offerEnable;
+        SetExportEnabled(!offerEnable);
         ResumeLayout(true);
         _stateCard.PerformLayout();
         RelayoutPage();
@@ -214,7 +219,7 @@ public sealed partial class StatisticsPanel : UserControl, IThemedControl
         SuspendLayout();
         _stateCard.Visible = false;
         _grid.Visible = true;
-        _export.Enabled = true;
+        SetExportEnabled(true);
         _coverage.Text = string.Format(Pt, "Cobertura {0:F0}% · {1:N0} de {2:N0} min registados · {3} {4}",
             a.Coverage * 100, a.RecordedMinutes, a.PeriodMinutes, a.Gaps, a.Gaps == 1 ? "interrupção" : "interrupções");
 
@@ -239,5 +244,29 @@ public sealed partial class StatisticsPanel : UserControl, IThemedControl
         _page.PerformLayout();
         _host.PerformLayout();
     }
+    private void SetExportEnabled(bool enabled) => _export.Enabled = _copy.Enabled = enabled;
+
+    // One click: build the same Markdown as the preview and copy it, with the confirmation on the button itself.
+    private async void CopySummary()
+    {
+        _copy.Enabled = false;
+        try
+        {
+            string markdown = await HistoryActions.BuildMarkdownAsync(_history, _computer(), SelectedPeriod);
+            if (!_copy.IsDisposed)
+                _copy.Flash(HistoryActions.TryCopy(markdown) ? HistoryActions.CopiedText : HistoryActions.BusyText);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            if (!_copy.IsDisposed)
+                _copy.Flash(HistoryActions.BusyText);
+        }
+        finally
+        {
+            if (!_copy.IsDisposed)
+                _copy.Enabled = true;
+        }
+    }
+
     internal static string Minutes(long seconds) => seconds < 60 ? $"{seconds} s" : string.Format(Pt, "{0:N0} min", seconds / 60);
 }

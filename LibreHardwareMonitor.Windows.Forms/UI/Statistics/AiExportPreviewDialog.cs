@@ -5,29 +5,33 @@
 
 using System;
 using System.Drawing;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
-using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
+using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 
 /// <summary>
 /// Shows the exact text of the AI export before it leaves the application: nothing is sent anywhere, the user reads it
-/// and copies it to the clipboard.
+/// and copies it (button or Ctrl+C) to paste in the assistant of their choice.
 /// </summary>
 public sealed class AiExportPreviewDialog : Form
 {
-    private readonly Font _textFont = FluentStyle.CreateMonoFont(9f, FontStyle.Regular);
-    private readonly string _markdown;
-    private readonly Label _status;
+    private const string CopyText = "Copiar para a área de transferência";
 
-    private AiExportPreviewDialog(string markdown)
+    private readonly Font _titleFont = FluentStyle.CreateUiFont(FontStyle.Bold, 13f);
+    private readonly Font _textFont = FluentStyle.CreateMonoFont(9.5f, FontStyle.Regular);
+    private readonly string _markdown;
+    private readonly TextBox _text;
+    private readonly FeedbackButton _copy;
+
+    private AiExportPreviewDialog(string markdown, bool includesNames)
     {
         _markdown = markdown;
         Theme theme = Theme.Current;
@@ -41,102 +45,125 @@ public sealed class AiExportPreviewDialog : Form
         ForeColor = theme.ForegroundColor;
         Font = FluentStyle.UiFont;
         AutoScaleMode = AutoScaleMode.None;
+        ClientSize = new Size(LogicalToDeviceUnits(780), LogicalToDeviceUnits(600));
+        MinimumSize = new Size(LogicalToDeviceUnits(520), LogicalToDeviceUnits(380));
+        Padding = new Padding(LogicalToDeviceUnits(20), LogicalToDeviceUnits(16), LogicalToDeviceUnits(20), LogicalToDeviceUnits(16));
 
-        int pad = LogicalToDeviceUnits(14);
-        ClientSize = new Size(LogicalToDeviceUnits(760), LogicalToDeviceUnits(560));
-        MinimumSize = new Size(LogicalToDeviceUnits(480), LogicalToDeviceUnits(320));
-        Padding = new Padding(pad);
-
-        Label intro = new()
+        // Header: title, one line on what to do with it, then size and privacy as badges.
+        Label title = new() { Text = "Diagnóstico pronto para a IA", AutoSize = true, Font = _titleFont, ForeColor = theme.ForegroundColor };
+        Label subtitle = new()
         {
-            Dock = DockStyle.Top,
-            Height = LogicalToDeviceUnits(40),
-            Text = "Este é o texto exato que será copiado. Nada é enviado pela aplicação: cole-o no assistente de IA que preferir.",
-            ForeColor = theme.MutedForegroundColor,
-            BackColor = theme.BackgroundColor
+            Text = "Resumo do histórico em Markdown, pronto a colar num assistente de IA. Nada é enviado pela aplicação.",
+            AutoSize = true,
+            ForeColor = theme.MutedForegroundColor
         };
+        int bytes = Encoding.UTF8.GetByteCount(markdown);
+        FluentBadge size = new();
+        size.SetBadge(string.Format(CultureInfo.GetCultureInfo("pt-PT"), "{0:F1} KB de {1:F0} KB", bytes / 1024.0, AiDiagnosticsExporter.MaxBytes / 1024.0), BadgeStyle.Neutral);
+        FluentBadge privacy = new();
+        privacy.SetBadge(includesNames ? "Nomes de processos incluídos" : "Nomes de processos ocultos", includesNames ? BadgeStyle.Neutral : BadgeStyle.Success);
 
-        TextBox text = new()
+        Panel header = new() { Dock = DockStyle.Top, BackColor = theme.BackgroundColor };
+        header.Controls.AddRange(new Control[] { title, subtitle, size, privacy });
+        int gap = LogicalToDeviceUnits(4);
+        subtitle.Top = title.PreferredHeight + gap;
+        size.Top = privacy.Top = subtitle.Bottom + LogicalToDeviceUnits(10);
+        privacy.Left = size.Right + LogicalToDeviceUnits(8);
+        header.Height = size.Bottom + LogicalToDeviceUnits(14);
+
+        // Preview: monospace text on the card surface, with inner margins and a 1 px stroke around it.
+        _text = new TextBox
         {
             Dock = DockStyle.Fill,
             Multiline = true,
             ReadOnly = true,
             ScrollBars = ScrollBars.Vertical,
             WordWrap = true,
-            BorderStyle = BorderStyle.FixedSingle,
+            BorderStyle = BorderStyle.None,
             Font = _textFont,
             BackColor = theme.SurfaceColor,
             ForeColor = theme.ForegroundColor,
             Text = markdown.Replace("\n", Environment.NewLine)
         };
-
-        int bytes = Encoding.UTF8.GetByteCount(markdown);
-        _status = new Label
+        _text.HandleCreated += (_, _) =>
         {
+            if (theme.IsDark)
+                SetWindowTheme(_text.Handle, "DarkMode_Explorer", null);
+        };
+        Panel surface = new() { Dock = DockStyle.Fill, BackColor = theme.SurfaceColor, Padding = new Padding(LogicalToDeviceUnits(14), LogicalToDeviceUnits(10), LogicalToDeviceUnits(4), LogicalToDeviceUnits(10)) };
+        surface.Controls.Add(_text);
+        Panel frame = new() { Dock = DockStyle.Fill, BackColor = theme.SurfaceStrokeColor, Padding = new Padding(1) };
+        frame.Controls.Add(surface);
+
+        // Footer: shortcuts on the left, the primary copy button and Fechar on the right.
+        _copy = PageMetrics.FitButton(new FeedbackButton { Text = CopyText, Variant = FluentButtonVariant.Accent });
+        FluentButton close = PageMetrics.FitButton(new FluentButton { Text = "Fechar" });
+        _copy.Click += (_, _) => Copy();
+        close.Click += (_, _) => Close();
+        Label hint = new()
+        {
+            Text = "Ctrl+C copia tudo  ·  Esc fecha",
             AutoSize = false,
-            Dock = DockStyle.Fill,
+            AutoEllipsis = true,
             TextAlign = ContentAlignment.MiddleLeft,
-            Text = $"{bytes:N0} de {AiDiagnosticsExporter.MaxBytes:N0} bytes",
-            ForeColor = theme.MutedForegroundColor,
-            BackColor = theme.BackgroundColor
+            Font = FluentStyle.UiFontSmall,
+            ForeColor = theme.MutedForegroundColor
         };
 
-        FluentButton copy = PageMetrics.FitButton(new FluentButton { Text = "Copiar para Área de Transferência", Variant = FluentButtonVariant.Accent });
-        FluentButton close = PageMetrics.FitButton(new FluentButton { Text = "Fechar" });
-        copy.Click += (_, _) => Copy();
-        close.Click += (_, _) => Close();
-
-        Panel footer = new() { Dock = DockStyle.Bottom, Height = copy.Height + LogicalToDeviceUnits(12), BackColor = theme.BackgroundColor };
-        copy.Anchor = close.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        footer.Controls.Add(_status);
-        footer.Controls.Add(copy);
-        footer.Controls.Add(close);
+        Panel footer = new() { Dock = DockStyle.Bottom, Height = _copy.Height + LogicalToDeviceUnits(16), BackColor = theme.BackgroundColor };
+        footer.Controls.AddRange(new Control[] { hint, _copy, close });
         footer.Layout += (_, _) =>
         {
-            int y = footer.Height - copy.Height;
+            int y = footer.Height - _copy.Height;
             close.Location = new Point(footer.Width - close.Width, y);
-            copy.Location = new Point(close.Left - LogicalToDeviceUnits(8) - copy.Width, y);
-            _status.Bounds = new Rectangle(0, y, Math.Max(0, copy.Left - LogicalToDeviceUnits(8)), copy.Height);
+            _copy.Location = new Point(close.Left - LogicalToDeviceUnits(8) - _copy.Width, y);
+            hint.Bounds = new Rectangle(0, y, Math.Max(0, _copy.Left - LogicalToDeviceUnits(8)), _copy.Height);
         };
 
-        Controls.Add(text);
-        Controls.Add(intro);
+        Controls.Add(frame);
+        Controls.Add(header);
         Controls.Add(footer);
         KeyPreview = true;
-        KeyDown += (_, e) =>
-        {
-            if (e.KeyCode == Keys.Escape)
-            {
-                Close();
-                e.Handled = true;
-            }
-        };
-
-        ActiveControl = copy;
+        KeyDown += OnKeyDown;
+        ActiveControl = _copy;
     }
 
-    public static void Show(IWin32Window owner, string markdown)
+    public static void Show(IWin32Window owner, string markdown, bool includesNames)
     {
-        using AiExportPreviewDialog dialog = new(markdown);
+        using AiExportPreviewDialog dialog = new(markdown, includesNames);
         dialog.ShowDialog(owner);
     }
 
     /// <summary>Reads and analyses the period off the UI thread, then shows the preview (the button is disabled meanwhile).</summary>
     public static async void ShowFor(Control source, TelemetryHistoryService history, IComputer computer, HistoryPeriod period)
     {
-        string hardware = AiDiagnosticsExporter.DescribeHardware(computer);
         bool names = history.IncludeProcessNames;
         source.Enabled = false;
         try
         {
-            string markdown = await Task.Run(() => AiDiagnosticsExporter.Build(HistoryAnalysis.Load(history, period, DateTime.UtcNow), hardware, names));
+            string markdown = await HistoryActions.BuildMarkdownAsync(history, computer, period);
             if (!source.IsDisposed && source.FindForm() is { } form)
-                Show(form, markdown);
+                Show(form, markdown, names);
         }
         finally
         {
             if (!source.IsDisposed)
                 source.Enabled = true;
+        }
+    }
+
+    private void OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Escape)
+        {
+            Close();
+            e.Handled = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.C && !(ActiveControl == _text && _text.SelectionLength > 0))
+        {
+            // Ctrl+C copies everything, unless the user selected part of the text (then the text box copies the selection).
+            Copy();
+            e.Handled = e.SuppressKeyPress = true;
         }
     }
 
@@ -149,22 +176,17 @@ public sealed class AiExportPreviewDialog : Form
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
+            KeyDown -= OnKeyDown;
+            _titleFont.Dispose();
             _textFont.Dispose();
+        }
 
         base.Dispose(disposing);
     }
 
-    private void Copy()
-    {
-        try
-        {
-            Clipboard.SetText(_markdown.Replace("\n", Environment.NewLine));
-            _status.Text = "Copiado. Pode colar no assistente de IA.";
-        }
-        catch (ExternalException)
-        {
-            // Another application holds the clipboard open.
-            _status.Text = "A área de transferência está ocupada; tente novamente.";
-        }
-    }
+    private void Copy() => _copy.Flash(HistoryActions.TryCopy(_markdown) ? HistoryActions.CopiedText : HistoryActions.BusyText);
+
+    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetWindowTheme(IntPtr hWnd, string subAppName, string subIdList);
 }

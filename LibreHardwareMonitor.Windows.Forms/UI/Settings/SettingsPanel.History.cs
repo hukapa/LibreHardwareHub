@@ -65,8 +65,8 @@ public sealed partial class SettingsPanel
             names.Invalidate();
         });
 
-        string location = AppInfo.IsPortable ? "Pasta local da aplicação (modo portátil)" : $"%AppData%\\{AppInfo.Name}\\history";
-        SettingRow folder = new("Local dos dados", location, null, false);
+        SettingRow folder = new("Pasta dos dados", AppInfo.IsPortable ? "Junto da aplicação (modo portátil)" : "Ficheiros .bin e .jsonl, por dia",
+            HistoryActions.FolderRow(history.Directory, true), false);
 
         _historySizeRow = new SettingRow("Espaço ocupado", string.Empty, null);
         _sync.Add(UpdateHistorySize);
@@ -84,9 +84,24 @@ public sealed partial class SettingsPanel
         ToolbarRow clearRow = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
         clearRow.Controls.Add(clear);
 
-        FluentButton export = PageMetrics.FitButton(new FluentButton { Text = "Exportar diagnóstico para IA..." });
+        FeedbackButton copy = PageMetrics.FitButton(new FeedbackButton { Text = "Copiar resumo" });
+        copy.Click += async (_, _) =>
+        {
+            copy.Enabled = false;
+            try
+            {
+                string markdown = await HistoryActions.BuildMarkdownAsync(history, _context.Computer, HistoryPeriod.Days7);
+                copy.Flash(HistoryActions.TryCopy(markdown) ? HistoryActions.CopiedText : HistoryActions.BusyText);
+            }
+            finally
+            {
+                copy.Enabled = true;
+            }
+        };
+        FluentButton export = PageMetrics.FitButton(new FluentButton { Text = "Pré-visualizar..." });
         export.Click += (_, _) => AiExportPreviewDialog.ShowFor(export, history, _context.Computer, HistoryPeriod.Days7);
         ToolbarRow exportRow = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
+        exportRow.Controls.Add(copy);
         exportRow.Controls.Add(export);
 
         return Stack(card,
@@ -95,7 +110,7 @@ public sealed partial class SettingsPanel
             names,
             folder,
             _historySizeRow,
-            new SettingRow("Diagnóstico para IA", "Resumo dos últimos 7 dias em Markdown, revisto antes de copiar", exportRow, false),
+            new SettingRow("Diagnóstico para IA", "Últimos 7 dias em Markdown, para colar numa IA", exportRow, false),
             new SettingRow("Limpar", "Remove os ficheiros e o que está em memória", clearRow, false),
             new NoteLabel(HistoryExplanation));
     }
