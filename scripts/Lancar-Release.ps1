@@ -1,8 +1,8 @@
 # LibreHardwareHub - lanca uma nova versao em 1 passo.
 #
-#   .\scripts\Lancar-Release.ps1 -Version 0.11.0
+#   .\scripts\Lancar-Release.ps1 -Version 0.13.0
 #
-# Antes de correr: escreva as notas da versao no CHANGELOG.md (titulo "## v0.11.0 - AAAA-MM-DD" seguido de linhas "- ...").
+# Antes de correr: escreva as notas da versao no CHANGELOG.md (titulo "## v0.13.0 - AAAA-MM-DD" seguido de linhas "- ...").
 # O script valida tudo, atualiza a versao em Directory.Build.props, compila, faz o commit "release: vX.Y.Z", cria a tag
 # anotada e envia para o GitHub. O workflow .github/workflows/release.yml compila e publica a Release sozinho; quem tem
 # a aplicacao instalada recebe depois o aviso de atualizacao.
@@ -46,7 +46,7 @@ function Invoke-Git {
 
 # 1. Formato da versao
 if ($Version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
-    Stop-Release "Versao invalida '$Version': use o formato X.Y.Z (ex.: 0.11.0)."
+    Stop-Release "Versao invalida '$Version': use o formato X.Y.Z (ex.: 0.13.0)."
 }
 
 if (-not (Get-Command "git" -ErrorAction SilentlyContinue)) {

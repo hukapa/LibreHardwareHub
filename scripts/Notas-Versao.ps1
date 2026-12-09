@@ -2,9 +2,9 @@
 # Usado por Lancar-Release.ps1 (verifica que as notas existem) e pelo workflow de release (corpo da Release).
 #
 # Uso:  . "$PSScriptRoot\Notas-Versao.ps1"
-#       $notas = Get-ReleaseNotesSection -Version "0.11.0" -Path "CHANGELOG.md"
+#       $notas = Get-ReleaseNotesSection -Version "0.13.0" -Path "CHANGELOG.md"
 #
-# Aceita os titulos "## v0.11.0 - 2026-12-01", "## [0.11.0]" e "## 0.11.0". A seccao termina no proximo titulo "## ".
+# Aceita os titulos "## v0.13.0 - 2026-12-09", "## [0.13.0]" e "## 0.13.0". A seccao termina no proximo titulo "## ".
 
 function Get-ReleaseNotesSection {
     param(

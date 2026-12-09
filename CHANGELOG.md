@@ -3,6 +3,21 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.13.0 - 2026-12-09
+
+### Novidades
+- Historico de telemetria ("caixa negra") local, ligado por omissao e desligavel nas Definicoes: um resumo por minuto (minimo, media e maximo de 18 canais, tempo acima de 80/80/95 C, idle, energia e app em primeiro plano) em ficheiros diarios binarios, escritos em lotes de 5 minutos, com retencao de 7, 14 ou 30 dias. So regista com a aplicacao aberta (tambem na bandeja) e nada sai do PC.
+- Nova pagina Estatisticas (`Ctrl+7`; Definicoes passa a `Ctrl+8`) com cobertura do periodo, cartoes com sparklines, Analise Automatica (Estavel, Atencao ou Alerta) e lista de incidentes e picos diarios.
+- Deteccao de incidentes ao vivo: temperatura perto do limite, throttling, diferenca grande entre GPU Core e Hot Spot, CPU, GPU ou disco ocupados com o utilizador ausente, memoria comprometida acima de 90% e ventoinha parada, com os 3 processos mais pesados (sem abrir processos de jogos).
+- Diagnostico para IA: resumo em Markdown ate 4 KB com pre-visualizacao, distintivos de tamanho e privacidade, "Copiar resumo" de um clique e `Ctrl+C`.
+- Novo icone da aplicacao em todos os tamanhos (executavel, instalador, janela, bandeja e dashboard web).
+
+### Melhorias e Correcoes
+- Barra de titulo propria com 32 px e botoes de 46 x 32 px: os botoes ja nao ficam cortados com a janela maximizada; arrastar, Aero Snap e Snap Layouts continuam nativos.
+- Caminho completo da pasta do historico nas Definicoes e nas Estatisticas, com "Abrir pasta".
+- O monitor de FPS identifica processos por `NtQuerySystemInformation`, sem abrir handles para outros processos.
+- Nomes das metricas com acentos e sem unidades repetidas (por exemplo "FPS" em vez de "FPS (FPS)").
+
 ## v0.12.0 - 2026-11-22
 
 ### Novidades
