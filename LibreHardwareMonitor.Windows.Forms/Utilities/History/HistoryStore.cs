@@ -205,7 +205,7 @@ public sealed class HistoryStore
     }
 
     // The recorder may hold the file of today open for an append.
-    private static byte[] ReadShared(string path)
+    internal static byte[] ReadShared(string path)
     {
         using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         byte[] data = new byte[stream.Length];

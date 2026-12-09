@@ -268,6 +268,10 @@ public sealed partial class TelemetryHistoryService : IDisposable
         Flush();
         lock (_sync)
         {
+            // Incidents still open are closed at the exit time, so they keep a duration.
+            if (_enabled && !_disposed)
+                ResetRules();
+
             _disposed = true;
             Release();
         }

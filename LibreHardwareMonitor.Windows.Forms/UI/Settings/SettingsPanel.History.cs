@@ -7,6 +7,7 @@ using System;
 using System.Globalization;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
+using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
@@ -83,12 +84,18 @@ public sealed partial class SettingsPanel
         ToolbarRow clearRow = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
         clearRow.Controls.Add(clear);
 
+        FluentButton export = PageMetrics.FitButton(new FluentButton { Text = "Exportar diagnóstico para IA..." });
+        export.Click += (_, _) => AiExportPreviewDialog.ShowFor(export, history, _context.Computer, HistoryPeriod.Days7);
+        ToolbarRow exportRow = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
+        exportRow.Controls.Add(export);
+
         return Stack(card,
             enabled,
             new SettingRow("Retenção do histórico", "O que for mais antigo é apagado automaticamente", retention, false),
             names,
             folder,
             _historySizeRow,
+            new SettingRow("Diagnóstico para IA", "Resumo dos últimos 7 dias em Markdown, revisto antes de copiar", exportRow, false),
             new SettingRow("Limpar", "Remove os ficheiros e o que está em memória", clearRow, false),
             new NoteLabel(HistoryExplanation));
     }

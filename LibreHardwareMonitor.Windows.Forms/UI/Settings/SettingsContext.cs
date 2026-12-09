@@ -33,4 +33,7 @@ public sealed class SettingsContext
     public UpdateService Updates { get; init; }
 
     public TelemetryHistoryService History { get; init; }
+
+    /// <summary>Hardware for the AI export (names of the CPU and GPU).</summary>
+    public LibreHardwareMonitor.Hardware.IComputer Computer { get; init; }
 }

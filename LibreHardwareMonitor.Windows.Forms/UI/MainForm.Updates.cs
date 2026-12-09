@@ -60,7 +60,8 @@ public sealed partial class MainForm
                 },
                 SetTheme = SetThemeById,
                 Updates = _updateService,
-                History = _history
+                History = _history,
+                Computer = _computer
             }) { Dock = DockStyle.Fill };
             _content.Controls.Add(_settingsPanel);
         }
