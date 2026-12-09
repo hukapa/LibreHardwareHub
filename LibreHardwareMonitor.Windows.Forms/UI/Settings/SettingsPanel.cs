@@ -50,6 +50,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         _page = new StackPanel { Dock = DockStyle.Top, Gap = PageMetrics.Gap };
         _page.Controls.Add(BuildSystemCard());
         _page.Controls.Add(BuildUpdatesCard());
+        _page.Controls.Add(BuildHistoryCard());
         _page.Controls.Add(BuildNotesCard());
 
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };

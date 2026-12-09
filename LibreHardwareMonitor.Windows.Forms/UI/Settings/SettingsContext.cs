@@ -5,6 +5,7 @@
 
 using System;
 using LibreHardwareMonitor.Windows.Forms.UI.Updates;
+using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Settings;
 
@@ -30,4 +31,6 @@ public sealed class SettingsContext
     public Action<string> SetTheme { get; init; }
 
     public UpdateService Updates { get; init; }
+
+    public TelemetryHistoryService History { get; init; }
 }

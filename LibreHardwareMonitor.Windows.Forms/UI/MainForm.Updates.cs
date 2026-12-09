@@ -59,7 +59,8 @@ public sealed partial class MainForm
                         CelsiusMenuItem_Click(this, EventArgs.Empty);
                 },
                 SetTheme = SetThemeById,
-                Updates = _updateService
+                Updates = _updateService,
+                History = _history
             }) { Dock = DockStyle.Fill };
             _content.Controls.Add(_settingsPanel);
         }
