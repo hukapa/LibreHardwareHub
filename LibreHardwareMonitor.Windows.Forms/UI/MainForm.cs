@@ -80,6 +80,7 @@ public sealed partial class MainForm : Form
 
         _settings = new PersistentSettings();
         _settings.Load(AppInfo.ConfigFile);
+        InitializeHistory();
 
         _overlayConfig = new OverlayConfig();
         _overlayConfig.Load(_settings);
@@ -605,6 +606,7 @@ public sealed partial class MainForm : Form
             FanControlEngine.RestoreAllControlsToDefault();
             _computer.Close();
             SaveConfiguration();
+            _history?.Flush();
             if (_runWebServer.Value)
                 Server.Quit();
         };
@@ -623,6 +625,7 @@ public sealed partial class MainForm : Form
     {
         _computer.Accept(_updateVisitor);
         _fanControlEngine?.Update();
+        RecordHistory();
 
         if (_logSensors != null && _logSensors.Value && _delayCount >= 4)
             _logger.Log();
@@ -665,9 +668,14 @@ public sealed partial class MainForm : Form
 
     private void PowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs eventArgs)
     {
-        if (eventArgs.Mode == Microsoft.Win32.PowerModes.Resume)
+        if (eventArgs.Mode == Microsoft.Win32.PowerModes.Suspend)
+        {
+            OnHistorySuspend();
+        }
+        else if (eventArgs.Mode == Microsoft.Win32.PowerModes.Resume)
         {
             _computer.Reset();
+            OnHistoryResume();
         }
     }
 

@@ -39,6 +39,7 @@ public sealed partial class MainForm
         Visible = false;
         _systemTray.IsMainIconEnabled = false;
         timer.Enabled = false;
+        DisposeHistory();
         FanControl.FanControlEngine.RestoreAllControlsToDefault();
         _computer.Close();
         SaveConfiguration();

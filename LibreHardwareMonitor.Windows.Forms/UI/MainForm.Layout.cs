@@ -201,6 +201,7 @@ public sealed partial class MainForm
             return;
 
         _overlayTelemetry.Invalidate();
+        _history?.InvalidateSensors();
 
         HardwareNode scope = TreeScope;
         if (scope != null && !_root.Nodes.Contains(scope))

@@ -65,6 +65,9 @@ public sealed class OverlayTelemetry
     /// <summary>The frame-rate monitor behind the FPS readings; null until the HUD first needs it.</summary>
     public FpsMonitorService Fps { get; set; }
 
+    /// <summary>Frame rate read by the last update; empty while no game is measured.</summary>
+    public FpsSnapshot LastFps => _fps;
+
     /// <summary>Forces the sensors to be resolved again on the next update (hardware or metric list changed).</summary>
     public void Invalidate() => _age = RebindTicks;
 
