@@ -50,7 +50,19 @@ if ($Version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
 }
 
 if (-not (Get-Command "git" -ErrorAction SilentlyContinue)) {
-    Stop-Release "git nao encontrado."
+    # Sem git no PATH: usa o que vem com o GitHub Desktop (a versao mais recente instalada), so nesta sessao.
+    $DesktopGit = Get-ChildItem (Join-Path $env:LOCALAPPDATA "GitHubDesktop") -Directory -Filter "app-*" -ErrorAction SilentlyContinue |
+        Sort-Object { [version]($_.Name -replace '^app-', '') } -Descending |
+        ForEach-Object { Join-Path $_.FullName "resources\app\git\cmd" } |
+        Where-Object { Test-Path (Join-Path $_ "git.exe") } |
+        Select-Object -First 1
+    if ($DesktopGit) {
+        $env:PATH = "$DesktopGit;$env:PATH"
+        Write-Host "A usar o git do GitHub Desktop: $DesktopGit" -ForegroundColor DarkGray
+    }
+    else {
+        Stop-Release "git nao encontrado. Instale o Git for Windows ou o GitHub Desktop."
+    }
 }
 
 # 2. Ramo e versao atual
