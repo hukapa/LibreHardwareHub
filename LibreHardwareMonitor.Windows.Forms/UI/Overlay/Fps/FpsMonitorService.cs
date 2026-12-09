@@ -5,8 +5,10 @@
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
+using LibreHardwareMonitor.Windows.Forms.Utilities;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Overlay.Fps;
 
@@ -39,6 +41,7 @@ public sealed class FpsMonitorService : IDisposable
     };
 
     private readonly object _lifecycle = new();
+    private readonly ProcessSnapshot _processes = new();
     private readonly object _data = new();
     private readonly FrameTimeBuffer _buffer = new();
     private readonly EtwNative.EventRecordCallback _callback;
@@ -327,28 +330,28 @@ public sealed class FpsMonitorService : IDisposable
         }
     }
 
-    // The shell, the compositor and this application are not games, even when they present frames all the time.
-    private static bool IsIgnored(int pid)
+    // The shell, the compositor and this application are not games, even when they present frames all the time. Runs only
+    // when the window in front changes; the name comes from the kernel's process list, without opening the game's process.
+    private bool IsIgnored(int pid)
     {
         if (pid <= 0 || pid == Environment.ProcessId)
             return true;
 
-        try
-        {
-            using Process process = Process.GetProcessById(pid);
-            string name = process.ProcessName;
-            foreach (string ignored in IgnoredProcesses)
-            {
-                if (string.Equals(name, ignored, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
+        string image;
+        lock (_processes)
+            image = _processes.Query() ? _processes.FindName(pid) : null;
 
-            return false;
-        }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
+        if (image == null)
             return true;
+
+        string name = Path.GetFileNameWithoutExtension(image);
+        foreach (string ignored in IgnoredProcesses)
+        {
+            if (string.Equals(name, ignored, StringComparison.OrdinalIgnoreCase))
+                return true;
         }
+
+        return false;
     }
 
     public void Dispose()
@@ -363,5 +366,7 @@ public sealed class FpsMonitorService : IDisposable
 
         Stop();
         AppDomain.CurrentDomain.ProcessExit -= _exitHandler;
+        lock (_processes)
+            _processes.Dispose();
     }
 }
