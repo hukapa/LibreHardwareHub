@@ -42,6 +42,7 @@ LibreHardwareMonitor/
 |   |   +-- MainForm.Overlay.cs                # Classe parcial: configuracao, telemetria, atalhos e refresh do overlay
 |   |   +-- MainForm.Updates.cs                # Classe parcial: pagina Definicoes, servico de atualizacoes e verificacao 6 s apos o arranque
 |   |   +-- MainForm.History.cs                # Classe parcial: gravador de historico no fim do ciclo de sensores, suspensao e pagina Estatisticas
+|   |   +-- MainForm.TitleBar.cs               # Classe parcial: barra de titulo propria (WM_NCCALCSIZE, WM_NCHITTEST, botoes por WM_SYSCOMMAND)
 |   |   +-- SensorLookup.cs                    # Escolha de hardware/sensores principais e formatacao de valores (sem LINQ)
 |   |   +-- UpdateVisitor.cs                   # Motor de polling adaptativo por tiers (Critico, Normal, Lento)
 |   |   +-- SystemTray.cs                      # Gestor de icones na area de notificacao do Windows e menu de perfis
@@ -89,7 +90,8 @@ LibreHardwareMonitor/
 |   |   |   +-- StatisticsPanel.cs             # Periodo, cobertura, estados desligado/sem dados e leitura do historico no thread pool
 |   |   |   +-- StatisticsPanel.Lists.cs       # Classe parcial: Analise Automatica (distintivo) e Incidentes e Picos do Periodo
 |   |   |   +-- StatisticsCard.cs              # Cartao min/media/max, tempo acima do limiar e sparkline GDI+ com falhas em branco
-|   |   |   \-- AiExportPreviewDialog.cs       # Pre-visualizacao do Markdown para IA, contador de bytes e copiar
+|   |   |   +-- HistoryActions.cs              # Copiar resumo, abrir a pasta do historico, linha com o caminho e FeedbackButton ("Copiado!")
+|   |   |   \-- AiExportPreviewDialog.cs       # Pre-visualizacao do Markdown para IA: distintivos de tamanho e privacidade, copiar e Ctrl+C
 |   |   +-- Settings/                          # Pagina Definicoes (Ctrl+8), criada no primeiro clique
 |   |   |   +-- SettingsContext.cs             # Opcoes e acoes do MainForm que a pagina usa (mesmos objetos do menu)
 |   |   |   +-- SettingsPanel.cs               # Sistema e arranque, atualizacoes (interruptores, procurar agora)
@@ -103,6 +105,7 @@ LibreHardwareMonitor/
 |   |   |   +-- CardPanel.cs                   # Contentor de superficie arredondada com contorno suave
 |   |   |   +-- FluentBadge.cs                 # Indicador visual moderno em formato pilula (status, seguranca e alertas)
 |   |   |   +-- FluentConfirmDialog.cs         # Pergunta Sim/Nao com tema (Cancelar por omissao, acao destrutiva a vermelho)
+|   |   |   +-- FluentTitleBar.cs              # Barra de titulo de 32 px: icone, titulo e botoes de 46 x 32 px desenhados no cliente
 |   |   |   +-- FluentComboBox.cs              # Caixa de selecao suspensa Fluent com cantos arredondados e chevron nativo
 |   |   |   +-- FluentColorPicker.cs           # Botao de cor com amostra e flyout HSV (quadrado, matiz, paleta, hex)
 |   |   |   +-- FluentMetricCard.cs            # Cartao KPI Fluent de alta performance (rotulo, valor grande, unidade e severidade)
@@ -234,6 +237,7 @@ LibreHardwareMonitor/
 | `UI/Overlay/OverlayMetricChip.cs` | Chips das leituras desligadas (um clique ativa, x apaga os personalizados), a grelha que os distribui e as legendas "ATIVOS" e "DISPONIVEIS". | <= 250 lin | `OverlayMetricItem` |
 | `UI/MainForm.Updates.cs` | Liga a pagina Definicoes e o servico de atualizacoes ao formulario; verificacao unica 6 s apos o arranque por um temporizador de interface. | <= 150 lin | `SettingsPanel`, `UpdateService` |
 | `UI/Settings/SettingsPanel*.cs` | Pagina Definicoes (Ctrl+8): arranque, bandeja, tema, unidade, atualizacoes, historico e diagnostico e notas de versao; criada no primeiro clique. | <= 300 lin | `SettingsContext`, `UserOption`, `UpdateService`, `TelemetryHistoryService` |
+| `UI/MainForm.TitleBar.cs` + `UI/Controls/FluentTitleBar.cs` | Barra de titulo propria de 32 px logicos: a area cliente comeca no topo da janela (descida pela moldura quando maximizada) e o hit-test devolve os codigos nativos, por isso arrastar, Aero Snap, menu do sistema e Snap Layouts continuam nativos. | <= 260 lin | `user32.dll` |
 | `UI/MainForm.History.cs` | Cria o gravador, chama-o no fim de `BackgroundUpdater_DoWork` (sem temporizador), trata suspensao e retoma e abre a pagina Estatisticas. | <= 100 lin | `TelemetryHistoryService`, `StatisticsPanel` |
 | `UI/Statistics/StatisticsPanel*.cs` | Pagina Estatisticas (Ctrl+7): periodo, cobertura, quatro cartoes, Analise Automatica e incidentes; leitura no thread pool. | <= 300 lin | `HistoryAnalysis`, `StatisticsCard` |
 | `UI/Statistics/StatisticsCard.cs` | Cartao `IWrapGridItem` com tabela e sparkline GDI+; canetas por tema e buffer de pontos reutilizado, nada alocado no `OnPaint`. | <= 250 lin | `HistoryAnalysis` |

@@ -635,3 +635,17 @@ A pagina Estatisticas (`Ctrl+7`; Definicoes passa a `Ctrl+8`) mostra cobertura, 
 
 ### 26.5 Estado
 Compilacao com 0 avisos e 0 erros e testes em harness descritos no historico (secoes 34 a 36), sem fugas de GDI/USER na pagina. Falta o teste manual na aplicacao real com hardware e varias horas de gravacao.
+
+## 27. Fase 36: Polimento Pre-Release v0.13.0
+
+### 27.1 Identidade
+Icone novo do LibreHardwareHub (microchip com pulso) em 16 a 256 px no executavel, instalador, janela, dialogos, bandeja, AboutBox e dashboard web.
+
+### 27.2 Barra de titulo
+A barra nativa media 23 px e, maximizada, cortava 8 px aos botoes. A janela passa a desenhar a sua barra (32 px, botoes de 46 x 32) mantendo o comportamento nativo: arrastar, Aero Snap, menu do sistema e Snap Layouts.
+
+### 27.3 Export para IA e pasta do historico
+Dialogo redesenhado com distintivos de tamanho e privacidade, copia com confirmacao "Copiado!" e `Ctrl+C`; "Copiar resumo" de um clique nas Estatisticas e nas Definicoes; caminho completo da pasta com "Abrir pasta".
+
+### 27.4 Estado
+Compilacao com 0 avisos e 0 erros; barra, dialogo e paginas verificados por programa de teste. Falta experimentar a barra com o rato real e em ecras a 125%/150%.
