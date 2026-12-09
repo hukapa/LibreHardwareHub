@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Drawing.Drawing2D;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 
@@ -167,6 +167,15 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Icons
             Box(g, pen, fill, new RectangleF(2f, 8.5f, 3f, 5.5f), 0.8f);
             Box(g, pen, fill, new RectangleF(6.5f, 5f, 3f, 9f), 0.8f);
             Box(g, pen, fill, new RectangleF(11f, 2f, 3f, 12f), 0.8f);
+        }
+
+        /// <summary>History: a trend line over a baseline (the statistics page).</summary>
+        public static void Trend(Graphics g, Pen pen, Brush fill)
+        {
+            PointF[] area = { new(2f, 14f), new(2f, 10f), new(5.5f, 6.5f), new(8.5f, 9f), new(14f, 3f), new(14f, 14f) };
+            g.FillPolygon(fill, area);
+            g.DrawLines(pen, new PointF[] { new(2f, 10f), new(5.5f, 6.5f), new(8.5f, 9f), new(14f, 3f) });
+            g.DrawLine(pen, 1.5f, 14.5f, 14.5f, 14.5f);
         }
 
         public static void Thermometer(Graphics g, Pen pen, Brush fill)

@@ -4,6 +4,8 @@
 // All Rights Reserved.
 
 using System.IO;
+using System.Windows.Forms;
+using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
@@ -13,6 +15,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI;
 public sealed partial class MainForm
 {
     private TelemetryHistoryService _history;
+    private StatisticsPanel _statisticsPanel;
 
     private void InitializeHistory()
     {
@@ -26,6 +29,20 @@ public sealed partial class MainForm
     private void RecordHistory()
     {
         _history?.Record(_computer, _overlayTelemetry.LastFps);
+    }
+
+    /// <summary>The statistics page is built on first use and reads the history again each time it is opened.</summary>
+    private void ShowStatistics()
+    {
+        if (_statisticsPanel == null)
+        {
+            _statisticsPanel = new StatisticsPanel(_history, () => _computer) { Dock = DockStyle.Fill };
+            _content.Controls.Add(_statisticsPanel);
+        }
+
+        _statisticsPanel.Visible = true;
+        _statisticsPanel.BringToFront();
+        _statisticsPanel.RefreshData();
     }
 
     private void OnHistorySuspend() => _history?.OnSuspend();

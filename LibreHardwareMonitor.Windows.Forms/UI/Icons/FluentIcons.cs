@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -56,6 +56,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Icons
         public static Image Computer => Get("computer", Slate, FluentIconShapes.Computer);
 
         public static Image Settings => Get("settings", Slate, FluentIconShapes.Gear);
+
+        public static Image Statistics => Get("statistics", Indigo, FluentIconShapes.Trend);
 
         public static Image ForHardware(HardwareType type)
         {

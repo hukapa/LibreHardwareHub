@@ -207,7 +207,7 @@ public sealed partial class MainForm
         if (scope != null && !_root.Nodes.Contains(scope))
             scope = null;
 
-        // The first entries keep a fixed position: Ctrl+1..7 jump to them.
+        // The first entries keep a fixed position: Ctrl+1..8 jump to them.
         const string tools = "Ferramentas";
         string savedScope = _settings.GetValue(ScopeSettingKey, string.Empty);
         List<SidebarItem> items = new()
@@ -218,8 +218,9 @@ public sealed partial class MainForm
             new SidebarItem("Ajuste de GPU", FluentIcons.ForSensorType(SensorType.Clock), "gpu_tuning", tools),
             new SidebarItem("Overlay HUD", FluentIcons.ForSensorType(SensorType.Level), "overlay_hud", tools),
             new SidebarItem("Saúde dos discos", FluentIcons.ForHardware(HardwareType.Storage), "disk_health", tools),
-            // Pinned to the bottom of the pane (outside the scrolling list), but still the 7th entry for Ctrl+7.
-            new SidebarItem("Definições", FluentIcons.Settings, "settings", footer: true, shortcut: "Ctrl+7")
+            new SidebarItem("Estatísticas", FluentIcons.Statistics, "statistics", tools, shortcut: "Ctrl+7"),
+            // Pinned to the bottom of the pane (outside the scrolling list), but still the 8th entry for Ctrl+8.
+            new SidebarItem("Definições", FluentIcons.Settings, "settings", footer: true, shortcut: "Ctrl+8")
         };
 
         // Devices grouped by kind, so the many memory modules and network adapters do not bury the main components.
@@ -288,6 +289,7 @@ public sealed partial class MainForm
             if (_gpuTuningPanel != null) _gpuTuningPanel.Visible = toolTag == "gpu_tuning";
             if (_overlayEditorPanel != null) _overlayEditorPanel.Visible = toolTag == "overlay_hud";
             if (_diskHealthPanel != null) _diskHealthPanel.Visible = toolTag == "disk_health";
+            if (_statisticsPanel != null) _statisticsPanel.Visible = toolTag == "statistics";
             if (_settingsPanel != null) _settingsPanel.Visible = toolTag == "settings";
 
             switch (toolTag)
@@ -321,6 +323,9 @@ public sealed partial class MainForm
                 case "disk_health":
                     ShowDiskHealth();
                     break;
+                case "statistics":
+                    ShowStatistics();
+                    break;
                 case "settings":
                     ShowSettings();
                     break;
@@ -334,6 +339,7 @@ public sealed partial class MainForm
         if (_gpuTuningPanel != null) _gpuTuningPanel.Visible = false;
         if (_overlayEditorPanel != null) _overlayEditorPanel.Visible = false;
         if (_diskHealthPanel != null) _diskHealthPanel.Visible = false;
+        if (_statisticsPanel != null) _statisticsPanel.Visible = false;
         if (_settingsPanel != null) _settingsPanel.Visible = false;
 
         HardwareNode scopeNode = tag as HardwareNode;
@@ -452,9 +458,9 @@ public sealed partial class MainForm
             return true;
         }
 
-        // Ctrl+1..7: overview and the six tool pages.
+        // Ctrl+1..8: overview, the six tool pages and the settings.
         int shortcut = (int)(keyData & Keys.KeyCode) - (int)Keys.D1;
-        if ((keyData & Keys.Modifiers) == Keys.Control && shortcut is >= 0 and < 7 && _sidebar != null)
+        if ((keyData & Keys.Modifiers) == Keys.Control && shortcut is >= 0 and < 8 && _sidebar != null)
         {
             _sidebar.SelectIndex(shortcut);
             return true;
