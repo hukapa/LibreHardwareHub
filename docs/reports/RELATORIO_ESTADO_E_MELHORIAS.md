@@ -663,3 +663,6 @@ Sairam das Definicoes para a janela "Novidades" (barra lateral ou `Ctrl+9`), com
 
 ### 28.4 Estado
 Testes por programa sobre copias do historico e desenho das paginas nos temas escuro, preto e claro. Falta o teste manual na aplicacao real.
+
+## 29. Fase 38: Consumo de CPU, RAM e Disco
+O CPU na bandeja caiu para menos de metade (a procura de placas NVIDIA corria a cada segundo) e o ciclo de leitura para cerca de 40% do tempo. O novo pacote Lite ocupa cerca de 10 MB e gasta menos 50 MB de RAM do que o autonomo, que continua disponivel. Numeros e limites na seccao 39 do historico.

@@ -13,6 +13,8 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 ### Melhorias e Correcoes
 - Pasta do historico organizada numa subpasta por mes, com os dias anteriores comprimidos num unico ficheiro por dia. Os ficheiros antigos sao reorganizados sozinhos na primeira gravacao; versoes anteriores a esta nao leem os dias comprimidos.
 - Incidentes com mais contexto: programas somados por executavel com o numero de processos e o estado da maquina no momento. Ocorrencias repetidas aparecem agrupadas numa so mensagem.
+- Aplicacao mais leve: menos de metade do CPU na bandeja (a placa NVIDIA era procurada de novo a cada segundo), leituras da GPU mais rapidas e memoria devolvida ao Windows ao minimizar.
+- Novo pacote `Lite` (cerca de 10 MB em vez de 70 MB, e menos 50 MB de RAM) para quem tem o .NET 8 Desktop Runtime instalado.
 - Leituras impossiveis (disco a 0 C, picos de milhares de FPS) deixam de contar para as estatisticas.
 
 ## v0.13.0 - 2026-12-09

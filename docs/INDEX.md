@@ -118,7 +118,9 @@ Gera em `dist\` (pasta ignorada pelo Git):
 * `LibreHardwareHub-v<versao>-Setup.exe`: instalador (Program Files, atalho no Menu Iniciar, desinstalador, opcoes de atalho no ambiente de trabalho, arranque com o Windows e driver PawnIO).
 * `LibreHardwareHub-v<versao>-Portable.zip`: copia portatil 100% autonoma; o ficheiro `portable.txt` faz com que as definicoes fiquem na propria pasta.
 
-O executavel distribuido e autonomo (inclui o runtime do .NET 8 embutido e compactado) e nao requer nada instalado no PC de destino. A versao vem de `Directory.Build.props`.
+* `LibreHardwareHub-v<versao>-Lite.zip`: a mesma copia portatil com um executavel de cerca de 10 MB que usa o .NET 8 Desktop Runtime instalado; o atualizador descarrega o mesmo tipo de pacote que esta a correr.
+
+O executavel do instalador e da copia portatil e autonomo (inclui o runtime do .NET 8 embutido e compactado) e nao requer nada instalado no PC de destino. A versao vem de `Directory.Build.props`.
 
 ### Lancar uma nova versao (3 passos)
 Qualquer contribuidor com acesso de escrita ao repositorio lanca uma versao sem compilar nem subir ficheiros a mao:
