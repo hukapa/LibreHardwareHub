@@ -53,6 +53,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
 
         public event EventHandler SelectionChanged;
 
+        /// <summary>Raised when an entry that only opens something is clicked (see <see cref="SidebarItem.IsAction" />).</summary>
+        public event Action<SidebarItem> ActionInvoked;
+
         /// <summary>Raised when the user asks to switch between the wide and the icon-only mode.</summary>
         public event EventHandler CompactToggleRequested;
 
@@ -112,6 +115,12 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
         {
             if (item == null || item == _selected)
                 return;
+
+            if (item.IsAction)
+            {
+                ActionInvoked?.Invoke(item);
+                return;
+            }
 
             _selected = item;
             BuildRows();
@@ -344,7 +353,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
                     visible.Add(row.Item);
             }
 
-            visible.AddRange(_footer);
+            visible.AddRange(_footer.FindAll(i => !i.IsAction));
 
             if (visible.Count == 0)
                 return;
@@ -395,7 +404,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             else if (row <= FooterHit)
             {
                 SidebarItem pinned = _footer[FooterHit - row];
-                text = ItemToolTip(pinned);
+                text = pinned.IsAction ? $"Ver o que mudou em cada versão ({pinned.Shortcut})" : ItemToolTip(pinned);
             }
             else if (row >= 0 && _rows[row].Item is { } item)
             {

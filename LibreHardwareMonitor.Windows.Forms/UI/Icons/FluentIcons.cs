@@ -59,6 +59,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Icons
 
         public static Image Statistics => Get("statistics", Indigo, FluentIconShapes.Trend);
 
+        public static Image ReleaseNotes => Get("release-notes", Amber, FluentIconShapes.Notes);
+
         public static Image ForHardware(HardwareType type)
         {
             return type switch

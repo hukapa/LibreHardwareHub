@@ -20,6 +20,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         private static Font _uiFontSmall;
         private static Font _uiFontSmallBold;
         private static Font _uiFontMini;
+        private static Font _displayFont;
         private static Font _monoFont;
         private static Font _monoFontSmall;
         private static Font _monoFontKpi;
@@ -48,6 +49,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
 
         /// <summary>7pt regular UI font for compact core matrix labels.</summary>
         public static Font UiFontMini => _uiFontMini ??= CreateUiFont(FontStyle.Regular, 7f);
+
+        /// <summary>17pt display font for the headline number of a card.</summary>
+        public static Font DisplayFont => _displayFont ??= CreateDisplayFont(17f);
 
         /// <summary>9pt monospace font for telemetry numbers.</summary>
         public static Font MonoFont => _monoFont ??= CreateMonoFont(9f, FontStyle.Bold);

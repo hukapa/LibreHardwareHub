@@ -22,6 +22,9 @@ public sealed class ReleaseNoteEntry
 
     public DateTime? Date { get; init; }
 
+    /// <summary>Page of the release on GitHub; null when it was not found there.</summary>
+    public string Url { get; set; }
+
     public List<NoteLine> Lines { get; } = new();
 }
 

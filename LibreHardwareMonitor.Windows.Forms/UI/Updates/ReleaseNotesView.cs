@@ -44,6 +44,9 @@ public sealed class ReleaseNotesView : Control, IThemedControl
     /// <summary>True inside a card (surface color), false directly on the page background.</summary>
     public bool OnSurface { get; set; } = true;
 
+    /// <summary>False when the version and its date are already shown next to the view.</summary>
+    public bool ShowVersion { get; set; } = true;
+
     public void SetEntries(IEnumerable<ReleaseNoteEntry> entries, string emptyText = null)
     {
         _entries = new List<ReleaseNoteEntry>(entries ?? Array.Empty<ReleaseNoteEntry>());
@@ -92,9 +95,18 @@ public sealed class ReleaseNotesView : Control, IThemedControl
                 y += LogicalToDeviceUnits(16);
 
             string detail = entry.Date.HasValue ? entry.Date.Value.ToString("dd/MM/yyyy") : null;
-            int headerHeight = FluentStyle.UiFontSemibold.Height + LogicalToDeviceUnits(4);
-            _rows.Add(new Row(RowKind.Version, entry.Version, detail, y, headerHeight));
-            y += headerHeight + LogicalToDeviceUnits(2);
+            if (ShowVersion)
+            {
+                int headerHeight = FluentStyle.UiFontSemibold.Height + LogicalToDeviceUnits(4);
+                _rows.Add(new Row(RowKind.Version, entry.Version, detail, y, headerHeight));
+                y += headerHeight + LogicalToDeviceUnits(2);
+            }
+            else if (entry.Lines.Count == 0)
+            {
+                int height = Measure(_emptyText, FluentStyle.UiFont, Width);
+                _rows.Add(new Row(RowKind.Message, _emptyText, null, y, height));
+                y += height;
+            }
 
             foreach (NoteLine line in entry.Lines)
             {

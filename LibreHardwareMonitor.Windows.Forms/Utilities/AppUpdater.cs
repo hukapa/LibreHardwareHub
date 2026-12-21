@@ -97,6 +97,9 @@ public static partial class AppUpdater
         return releases;
     }
 
+    /// <summary>Public page of a release.</summary>
+    public static string ReleasePage(string tag) => $"https://github.com/{Repository}/releases/tag/{Uri.EscapeDataString(tag)}";
+
     /// <summary>"v0.11.0", "0.11.0+abc" and "0.11.0-beta" all become 0.11.0; anything else is null.</summary>
     public static Version ParseVersion(string tag)
     {

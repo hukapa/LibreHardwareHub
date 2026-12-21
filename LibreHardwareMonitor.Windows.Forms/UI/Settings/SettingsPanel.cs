@@ -14,7 +14,7 @@ using LibreHardwareMonitor.Windows.Forms.Utilities;
 namespace LibreHardwareMonitor.Windows.Forms.UI.Settings;
 
 /// <summary>
-/// "Definicoes" tool page: system and startup options, automatic updates and the patch notes. Built on first use
+/// "Definicoes" tool page: system and startup options, automatic updates and the history. Built on first use
 /// (nothing is allocated until the page is opened) and bound to the same options the menu uses.
 /// </summary>
 public sealed partial class SettingsPanel : UserControl, IThemedControl
@@ -51,7 +51,6 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         _page.Controls.Add(BuildSystemCard());
         _page.Controls.Add(BuildUpdatesCard());
         _page.Controls.Add(BuildHistoryCard());
-        _page.Controls.Add(BuildNotesCard());
 
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
         Controls.Add(_host);
@@ -59,7 +58,6 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         context.Updates.StatusChanged += OnUpdateStatusChanged;
         ApplyTheme(Theme.Current);
         SyncState();
-        LoadRemoteNotes();
     }
 
     /// <summary>Re-reads the options into the controls.</summary>
@@ -229,10 +227,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
     protected override void Dispose(bool disposing)
     {
         if (disposing)
-        {
             _context.Updates.StatusChanged -= OnUpdateStatusChanged;
-            DisposeNotes();
-        }
 
         base.Dispose(disposing);
     }

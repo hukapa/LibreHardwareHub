@@ -223,6 +223,15 @@ public sealed class ScrollHost : Control, IThemedControl, IMessageFilter
 
     public void ScrollBy(int delta) => ScrollTo(_offset + delta);
 
+    /// <summary>Scrolls just enough to show the part of the content between two heights.</summary>
+    public void ScrollIntoView(int top, int bottom)
+    {
+        if (top < _offset)
+            ScrollTo(top);
+        else if (bottom > _offset + Height)
+            ScrollTo(bottom - Height);
+    }
+
     private void ScrollTo(int offset)
     {
         offset = Math.Max(0, Math.Min(offset, MaxOffset));

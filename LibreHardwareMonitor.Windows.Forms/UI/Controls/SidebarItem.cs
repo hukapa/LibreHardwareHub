@@ -5,7 +5,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
     /// <summary>A navigation entry of the <see cref="SidebarPanel" />; entries sharing a section are listed under one caption.</summary>
     public sealed class SidebarItem
     {
-        public SidebarItem(string text, Image image, object tag, string section = null, bool footer = false, string shortcut = null)
+        public SidebarItem(string text, Image image, object tag, string section = null, bool footer = false, string shortcut = null, bool isAction = false)
         {
             Text = text;
             Image = image;
@@ -13,6 +13,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             Section = section ?? string.Empty;
             Footer = footer;
             Shortcut = shortcut ?? string.Empty;
+            IsAction = isAction;
         }
 
         public string Text { get; }
@@ -25,5 +26,11 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
 
         /// <summary>Keyboard shortcut shown in the tooltip, for example "Ctrl+7"; empty when there is none.</summary>
         public string Shortcut { get; }
+
+        /// <summary>True for an entry that opens something over the current page instead of becoming the current page.</summary>
+        public bool IsAction { get; }
+
+        /// <summary>Draws a small dot next to the entry (something new to see).</summary>
+        public bool Highlight { get; set; }
     }
 }

@@ -155,6 +155,14 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             if (item.Image != null)
                 g.DrawImage(item.Image, new Rectangle(iconLeft, bounds.Top + ((bounds.Height - iconSize) / 2), iconSize, iconSize));
 
+            if (item.Highlight)
+            {
+                float dot = LogicalToDeviceUnits(7);
+                float x = _compact ? iconLeft + iconSize - (dot / 2) : bounds.Right - LogicalToDeviceUnits(14) - (dot / 2);
+                float y = _compact ? bounds.Top + LogicalToDeviceUnits(6) : bounds.Top + ((bounds.Height - dot) / 2f);
+                FluentStyle.FillRounded(g, theme.AccentColor, new RectangleF(x, y, dot, dot), dot / 2f);
+            }
+
             if (_compact)
                 return;
 

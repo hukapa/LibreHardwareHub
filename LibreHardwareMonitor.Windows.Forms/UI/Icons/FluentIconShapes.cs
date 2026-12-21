@@ -178,6 +178,17 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Icons
             g.DrawLine(pen, 1.5f, 14.5f, 14.5f, 14.5f);
         }
 
+        /// <summary>Release notes: a page with a list and a folded corner.</summary>
+        public static void Notes(Graphics g, Pen pen, Brush fill)
+        {
+            PointF[] page = { new(3f, 1.5f), new(9.5f, 1.5f), new(13f, 5f), new(13f, 14.5f), new(3f, 14.5f) };
+            g.FillPolygon(fill, page);
+            g.DrawPolygon(pen, page);
+            g.DrawLines(pen, new PointF[] { new(9.5f, 1.5f), new(9.5f, 5f), new(13f, 5f) });
+            g.DrawLine(pen, 5.5f, 8f, 10.5f, 8f);
+            g.DrawLine(pen, 5.5f, 11f, 10.5f, 11f);
+        }
+
         public static void Thermometer(Graphics g, Pen pen, Brush fill)
         {
             using GraphicsPath body = new();

@@ -112,6 +112,7 @@ public sealed partial class MainForm
         _sidebar = new SidebarPanel { Dock = DockStyle.Left, Width = LogicalToDeviceUnits(SidebarLogicalWidth) };
         _sidebar.CollapsedSections = _settings.GetValue(SidebarCollapsedSettingKey, "Rede");
         _sidebar.SelectionChanged += Sidebar_SelectionChanged;
+        _sidebar.ActionInvoked += _ => ShowReleaseNotes();
         _sidebar.CollapsedSectionsChanged += delegate { _settings.SetValue(SidebarCollapsedSettingKey, _sidebar.CollapsedSections); };
         _sidebar.CompactToggleRequested += delegate
         {
@@ -207,7 +208,7 @@ public sealed partial class MainForm
         if (scope != null && !_root.Nodes.Contains(scope))
             scope = null;
 
-        // The first entries keep a fixed position: Ctrl+1..8 jump to them.
+        // The first entries keep a fixed position: Ctrl+1..9 jump to them.
         const string tools = "Ferramentas";
         string savedScope = _settings.GetValue(ScopeSettingKey, string.Empty);
         List<SidebarItem> items = new()
@@ -220,7 +221,8 @@ public sealed partial class MainForm
             new SidebarItem("Saúde dos discos", FluentIcons.ForHardware(HardwareType.Storage), "disk_health", tools),
             new SidebarItem("Estatísticas", FluentIcons.Statistics, "statistics", tools, shortcut: "Ctrl+7"),
             // Pinned to the bottom of the pane (outside the scrolling list), but still the 8th entry for Ctrl+8.
-            new SidebarItem("Definições", FluentIcons.Settings, "settings", footer: true, shortcut: "Ctrl+8")
+            new SidebarItem("Definições", FluentIcons.Settings, "settings", footer: true, shortcut: "Ctrl+8"),
+            CreateReleaseNotesItem()
         };
 
         // Devices grouped by kind, so the many memory modules and network adapters do not bury the main components.
@@ -458,9 +460,9 @@ public sealed partial class MainForm
             return true;
         }
 
-        // Ctrl+1..8: overview, the six tool pages and the settings.
+        // Ctrl+1..9: overview, the six tool pages, the settings and the release notes.
         int shortcut = (int)(keyData & Keys.KeyCode) - (int)Keys.D1;
-        if ((keyData & Keys.Modifiers) == Keys.Control && shortcut is >= 0 and < 8 && _sidebar != null)
+        if ((keyData & Keys.Modifiers) == Keys.Control && shortcut is >= 0 and < 9 && _sidebar != null)
         {
             _sidebar.SelectIndex(shortcut);
             return true;
