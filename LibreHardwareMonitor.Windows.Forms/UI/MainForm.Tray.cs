@@ -43,9 +43,6 @@ public sealed partial class MainForm
         FanControl.FanControlEngine.RestoreAllControlsToDefault();
         _computer.Close();
         SaveConfiguration();
-        if (_runWebServer.Value)
-            Server.Quit();
-
         _systemTray.Dispose();
         _gpuTuningEngine?.Dispose();
         _cpuTuningEngine?.Dispose();

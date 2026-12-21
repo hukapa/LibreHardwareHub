@@ -738,3 +738,10 @@
 * **Movido para View:** Plot Location, Stroke Thickness e Split Panel Scaling Mode.
 * **Mantido:** tudo o que so existe no menu (relatorio, hardware a ler, vista de tabela e grafico, registo CSV, intervalos, discos e servidor web).
 * **Verificado:** menus lidos da janela real e os quatro temas aplicados; 0 avisos.
+
+---
+
+## 42. Fase 41: Fim do Servidor Web e do Relatorio
+* **Retirado:** servidor HTTP embutido (`HttpServer`, dialogos de porta e autenticacao, painel `Resources/Web`, scripts `basicrest.py` e `LiquidCool.py`) e a opcao "Save Report" do menu File. `Computer.GetReport()` continua na biblioteca.
+* **Consequencia:** ferramentas externas que liam `http://localhost:8085/data.json` deixam de receber dados. Com a janela escondida e sem sensores na bandeja, a leitura passa sempre a 5 s. As chaves antigas no ficheiro de configuracao sao ignoradas.
+* Os relatorios e fases anteriores descrevem o servidor como existia nessa altura.

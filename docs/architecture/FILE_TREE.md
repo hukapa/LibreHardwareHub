@@ -29,14 +29,11 @@ LibreHardwareMonitor/
 |   +-- Program.cs                             # Ponto de entrada, verificacao de integridade, CLI (--exit/--elevate) e crash handler
 |   +-- Resources/
 |   |   +-- app.manifest                       # Manifest de compatibilidade OS e nivel de execucao (asInvoker)
-|   |   \-- Web/
-|   |       \-- index.html                     # Dashboard web moderno embutido (HTML5/CSS3/ES6 dark mode)
 |   +-- UI/
 |   |   +-- MainForm.cs                        # Classe parcial: Construtor, ciclo de vida e estado
 |   |   +-- MainForm.Designer.cs               # Controlos graficos gerados pelo designer WinForms
 |   |   +-- MainForm.Layout.cs                 # Classe parcial: Layout Fluent moderno, barra lateral e cartao de arvore
 |   |   +-- MainForm.Tray.cs                   # Classe parcial: Bandeja do sistema e minimizar ao fechar 'X'
-|   |   +-- MainForm.WebServer.cs              # Classe parcial: Controlo do servidor web e dialogos de porta/auth
 |   |   +-- MainForm.Plot.cs                   # Classe parcial: Painel de graficos, selecao e sincronizacao
 |   |   +-- MainForm.Tree.cs                   # Classe parcial: Gestao de TreeViewAdv, colunas e contexto
 |   |   +-- MainForm.Overlay.cs                # Classe parcial: configuracao, telemetria, atalhos e refresh do overlay
@@ -57,8 +54,6 @@ LibreHardwareMonitor/
 |   |   +-- UserRadioGroup.cs                  # Mapeamento de grupos de selecao mutualmente exclusivos
 |   |   +-- UnitManager.cs                     # Gestor de unidades de medida (Celsius vs Fahrenheit)
 |   |   +-- AboutBox.cs                        # Dialogo "Sobre" com informacoes de versao e creditos
-|   |   +-- AuthForm.cs                        # Dialogo para definicao de credenciais do servidor web
-|   |   +-- InterfacePortForm.cs               # Dialogo para definicao da porta e IP de escuta HTTP
 |   |   +-- ParameterForm.cs                   # Dialogo para ajuste fino de parametros de calibracao
 |   |   +-- Dashboard/                         # Painel de Cartoes Bento Inteligentes (Substituicao de Tabelas Brutas)
 |   |   |   +-- BentoCardBase.cs               # Base dos cartoes: cabecalho, expansao em linha inteira e lista de sensores agrupada
@@ -162,7 +157,6 @@ LibreHardwareMonitor/
 |   |       +-- ThemedHScrollIndicator.cs      # Indicador de barra horizontal
 |   |       \-- ThemedVScrollIndicator.cs      # Indicador de barra vertical
 |   \-- Utilities/
-|       +-- HttpServer.cs                      # Servidor HTTP embutido que entrega JSON e o dashboard web
 |       +-- PersistentSettings.cs              # Leitura e escrita de definicoes em ficheiro XML/config
 |       +-- ProcessSnapshot.cs                 # Lista de processos por NtQuerySystemInformation, sem abrir handles (CPU, memoria privada, I/O)
 |       +-- History/                           # Historico de telemetria (caixa negra), regras, incidentes e export para IA
@@ -271,7 +265,6 @@ LibreHardwareMonitor/
 | `UI/Dashboard/BentoCardBase.cs` | Geometria dos cartoes (`IWrapGridItem`), recolha de sensores detalhados apenas quando expandido e layout unico para medir e pintar. | <= 400 lin | `WrapGrid`, `SensorLookup` |
 | `UI/Controls/SidebarPanel.cs` | Linhas de navegacao por seccao, estado recolhido persistente, selecao por rato e teclado. | <= 400 lin | `SidebarItem`, `Theme` |
 | `UI/MainForm.Tray.cs` | Controlo da barra de notificacoes (System Tray), intercepcao do comando fechar no botao 'X' e esvaziamento unico de WorkingSet. | <= 150 lin | `SystemTray`, `FormClosingEventArgs`, `psapi.dll` |
-| `UI/MainForm.WebServer.cs` | Ativacao, paragem e configuracao da porta de escuta e credenciais de seguranca do servidor HTTP. | <= 100 lin | `HttpServer`, `InterfacePortForm`, `AuthForm` |
 | `UI/MainForm.Plot.cs` | Sincronizacao do formulario ou painel embutido de graficos, selecao de cores de sensores e rotacao de logs. | <= 300 lin | `PlotPanel`, `OxyPlot`, `Logger` |
 | `UI/MainForm.Tree.cs` | Gestao de eventos da arvore `TreeViewAdv`, redimensionamento de colunas, cliques, atalhos de teclado e menu de contexto. | <= 400 lin | `TreeViewAdv`, `SensorNode`, `HardwareNode` |
 | `UI/UpdateVisitor.cs` | Polling adaptativo por tiers (Tier Lento 30s, Tier Normal 2-5s, Tier Critico 800ms-1000ms com Fan Control). | <= 150 lin | `IVisitor`, `IHardware` |
@@ -284,7 +277,6 @@ LibreHardwareMonitor/
 | `UI/Tuning/NvidiaGpuTuningDevice.cs` | Especializacao de afincao para NVIDIA com limites rigorosos de seguranca (clamping). | <= 150 lin | `GenericGpuTuningDevice`, `GpuTuningState` |
 | `UI/Tuning/AmdGpuTuningDevice.cs` | Especializacao de afincao para AMD Overdrive com limites de protecao termica e energetica. | <= 150 lin | `GenericGpuTuningDevice`, `GpuTuningState` |
 | `UI/Tuning/GenericGpuTuningDevice.cs` | Implementacao base segura com deteccao passiva de GPUs integradas e telemetria pura sem escritas arriscadas. | <= 150 lin | `IGpuTuningDevice`, `IHardware` |
-| `Utilities/HttpServer.cs` | Servidor HTTP multithreaded que escuta requisicoes REST (`/data.json`) e serve o dashboard web embutido. | <= 450 lin | `HttpListener`, `IElement`, `Node` |
 | `Utilities/PersistentSettings.cs` | Mecanismo de persistencia de configuracoes em XML com fallback automatico para ficheiro `.backup`. | <= 250 lin | `System.Xml`, `ISettings` |
 | `Utilities/AppInfo.cs` | Nome e identificador da aplicacao, pasta de dados (AppData ou portatil), caminhos de configuracao e crash log, migracao do `.config` antigo e nome do evento de saida. | <= 150 lin | `System.IO` |
 | `installer/LibreHardware.iss` | Instalador Inno Setup: ficheiros, atalhos, tarefas opcionais (arranque, PawnIO) e fecho limpo da instancia em execucao antes de atualizar. | <= 150 lin | Inno Setup 6 |

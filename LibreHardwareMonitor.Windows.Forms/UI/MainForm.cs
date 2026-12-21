@@ -52,7 +52,6 @@ public sealed partial class MainForm : Form
     private readonly UserOption _readPsuSensors;
     private readonly UserOption _readRamSensors;
     private readonly Node _root;
-    private readonly UserOption _runWebServer;
     private readonly UserRadioGroup _sensorValuesTimeWindow;
     private readonly PersistentSettings _settings;
     private readonly StartupManager _startupManager = new();
@@ -413,31 +412,6 @@ public sealed partial class MainForm : Form
         menuItemFileHardware.DropDown.Closing += StopFileHardwareMenuFromClosing;
 
 
-        Server = new HttpServer(_root,
-                                _computer,
-                                _settings.GetValue("listenerIp", "?"),
-                                _settings.GetValue("listenerPort", 8085),
-                                _settings.GetValue("authenticationEnabled", false),
-                                _settings.GetValue("authenticationUserName", ""),
-                                _settings.GetValue("authenticationPassword", ""));
-
-        if (Server.PlatformNotSupported)
-        {
-            webMenuItemSeparator.Visible = false;
-            webMenuItem.Visible = false;
-        }
-
-        _runWebServer = new UserOption("runWebServerMenuItem", false, runWebServerMenuItem, _settings);
-        _runWebServer.Changed += delegate
-        {
-            if (_runWebServer.Value)
-                Server.StartHttpListener();
-            else
-                Server.StopHttpListener();
-        };
-
-        authWebServerMenuItem.Checked = _settings.GetValue("authenticationEnabled", false);
-
         _logSensors = new UserOption("logSensorsMenuItem", false, logSensorsMenuItem, _settings);
 
         _loggingInterval = new UserRadioGroup("loggingInterval",
@@ -600,8 +574,6 @@ public sealed partial class MainForm : Form
             _computer.Close();
             SaveConfiguration();
             _history?.Flush();
-            if (_runWebServer.Value)
-                Server.Quit();
         };
 
         Microsoft.Win32.SystemEvents.PowerModeChanged += PowerModeChanged;
@@ -786,9 +758,8 @@ public sealed partial class MainForm : Form
             }
             else
             {
-                bool needsFrequentBackgroundUpdates = (_runWebServer != null && _runWebServer.Value) ||
-                                                      (_systemTray != null && _systemTray.HasSensors);
-                timer.Interval = needsFrequentBackgroundUpdates ? 3000 : 5000;
+                bool hasTraySensors = _systemTray != null && _systemTray.HasSensors;
+                timer.Interval = hasTraySensors ? 3000 : 5000;
             }
         }
     }
@@ -861,12 +832,6 @@ public sealed partial class MainForm : Form
 
         foreach (TreeColumn column in treeView.Columns)
             _settings.SetValue("treeView.Columns." + column.Header + ".Width", column.Width);
-
-        _settings.SetValue("listenerIp", Server.ListenerIp);
-        _settings.SetValue("listenerPort", Server.ListenerPort);
-        _settings.SetValue("authenticationEnabled", Server.AuthEnabled);
-        _settings.SetValue("authenticationUserName", Server.UserName);
-        _settings.SetValue("authenticationPassword", Server.PasswordSHA256);
 
         string fileName = AppInfo.ConfigFile;
 
@@ -942,20 +907,6 @@ public sealed partial class MainForm : Form
     private void AboutMenuItem_Click(object sender, EventArgs e)
     {
         _ = new AboutBox().ShowDialog();
-    }
-
-
-    private void SaveReportMenuItem_Click(object sender, EventArgs e)
-    {
-        string report = _computer.GetReport();
-        saveFileDialog.FileName = "LibreHardwareHub.Report.txt";
-        if (saveFileDialog.ShowDialog() == DialogResult.OK)
-        {
-            using (TextWriter w = new StreamWriter(saveFileDialog.FileName))
-            {
-                w.Write(report);
-            }
-        }
     }
 
 

@@ -6,7 +6,7 @@
 
 **LibreHardwareHub** is a modern, high-performance hardware monitoring, active fan control, hardware tuning, and in-game HUD overlay suite for Windows.
 
-Built as an advanced fork of LibreHardwareMonitor, LibreHardwareHub unifies the codebase on **.NET 8.0 LTS**, introduces a responsive **Bento Card Dashboard**, an anti-cheat safe **In-Game Overlay (HUD)** with transparent layered rendering, a safety-oriented **Fan Control Engine**, **CPU/GPU Tuning**, a modernized **Remote Web Server**, and a **100% Autonomous Portable Package** requiring zero runtime installations.
+Built as an advanced fork of LibreHardwareMonitor, LibreHardwareHub unifies the codebase on **.NET 8.0 LTS**, introduces a responsive **Bento Card Dashboard**, an anti-cheat safe **In-Game Overlay (HUD)** with transparent layered rendering, a safety-oriented **Fan Control Engine**, **CPU/GPU Tuning**, and a **100% Autonomous Portable Package** requiring zero runtime installations.
 
 ---
 
@@ -14,7 +14,7 @@ Built as an advanced fork of LibreHardwareMonitor, LibreHardwareHub unifies the 
 
 | Component | Description | Target Framework |
 |---|---|---|
-| **LibreHardwareHub** | Desktop graphical interface, Bento dashboard, in-game overlay, fan control, tuning, and embedded web server | `.NET 8.0 LTS (net8.0-windows)` |
+| **LibreHardwareHub** | Desktop graphical interface, Bento dashboard, in-game overlay, fan control, and tuning | `.NET 8.0 LTS (net8.0-windows)` |
 | **LibreHardwareMonitorLib** | Core library providing low-level hardware detection, sensor polling, and PawnIO driver communication | `.NET 8.0 LTS (net8.0)` |
 | **Aga.Controls** | TreeViewAdv multi-column sensor tree component optimized for .NET 8.0 | `.NET 8.0 LTS (net8.0-windows)` |
 
@@ -44,12 +44,7 @@ Built as an advanced fork of LibreHardwareMonitor, LibreHardwareHub unifies the 
 * **GPU Tuning:** Core clock offsets, memory clock offsets, and power targets (NVIDIA NVML / AMD Overdrive) with strict hardware clamping.
 * **Dual Watchdog Protection:** 15-second user confirmation test watchdog and 120-second dirty-boot watchdog that automatically restores safe factory defaults in the event of instability.
 
-### 5. Modern Remote Web Dashboard (Port 8085)
-* Zero external dependencies (vanilla ES2022 JavaScript, semantic HTML5, and responsive CSS).
-* Automatic light, dark, and OLED black theme support (`light-dark()`).
-* Real-time sensor streaming via `/data.json` with instant search and filtering.
-
-### 6. Zero Allocation & Low-Power Tray Mode
+### 5. Zero Allocation & Low-Power Tray Mode
 * Adaptive tiered sensor polling (critical sensors polled frequently, SMART storage and battery polled conservatively).
 * Full UI rendering suspension and memory footprint minimization (`EmptyWorkingSet` and `GC.Collect`) when minimized to the System Tray.
 

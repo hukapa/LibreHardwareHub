@@ -20,6 +20,8 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 - A aplicacao explica quanto espaco o historico ocupa, o maximo que pode atingir e porque e comprimido.
 - Menus mais curtos: arranque, bandeja, tema e unidade de temperatura ficam apenas em Definicoes (onde entram "Minimizar para a bandeja" e o tema "Automatico"); as opcoes do grafico passam para o menu View.
 - Leituras impossiveis (disco a 0 C, picos de milhares de FPS) deixam de contar para as estatisticas.
+- Removido o servidor web remoto (porta 8085, painel no navegador e `data.json`); programas externos que liam esse endereco deixam de receber dados.
+- Removida a opcao "Save Report" do menu File.
 
 ## v0.13.0 - 2026-12-09
 

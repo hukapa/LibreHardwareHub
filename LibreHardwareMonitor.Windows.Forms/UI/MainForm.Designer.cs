@@ -48,8 +48,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.nodeTextBoxMax = new Aga.Controls.Tree.NodeControls.NodeTextBox();
             this.mainMenu = new System.Windows.Forms.MenuStrip();
             this.fileMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.saveReportMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.MenuItem2 = new System.Windows.Forms.ToolStripSeparator();
             this.resetMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.menuItemFileHardware = new System.Windows.Forms.ToolStripMenuItem();
             this.mainboardMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -137,15 +135,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.timeWindow6hMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
             this.timeWindow12hMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
             this.timeWindow24hMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
-            this.webMenuItemSeparator = new System.Windows.Forms.ToolStripSeparator();
-            this.webMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.runWebServerMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.serverInterfacePortMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.authWebServerMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.helpMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.aboutMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.treeContextMenu = new System.Windows.Forms.ContextMenuStrip(this.components);
-            this.saveFileDialog = new System.Windows.Forms.SaveFileDialog();
             this.timer = new System.Windows.Forms.Timer(this.components);
             this.splitContainer = new LibreHardwareMonitor.Windows.Forms.UI.SplitContainerAdv();
             this.treeView = new Aga.Controls.Tree.TreeViewAdv();
@@ -255,8 +247,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             // fileMenuItem
             //
             this.fileMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.saveReportMenuItem,
-            this.MenuItem2,
             this.resetMenuItem,
             this.menuItemFileHardware,
             this.menuItem6,
@@ -264,18 +254,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.fileMenuItem.Name = "fileMenuItem";
             this.fileMenuItem.Size = new System.Drawing.Size(37, 20);
             this.fileMenuItem.Text = "File";
-            //
-            // saveReportMenuItem
-            //
-            this.saveReportMenuItem.Name = "saveReportMenuItem";
-            this.saveReportMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.saveReportMenuItem.Text = "Save Report...";
-            this.saveReportMenuItem.Click += new System.EventHandler(this.SaveReportMenuItem_Click);
-            //
-            // MenuItem2
-            //
-            this.MenuItem2.Name = "MenuItem2";
-            this.MenuItem2.Size = new System.Drawing.Size(177, 6);
             //
             // resetMenuItem
             //
@@ -473,9 +451,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.logSeparatorMenuItem,
             this.updateIntervalMenuItem,
             this.sensorValuesTimeWindowMenuItem,
-            this.storageMenuItem,
-            this.webMenuItemSeparator,
-            this.webMenuItem});
+            this.storageMenuItem});
             this.optionsMenuItem.Name = "optionsMenuItem";
             this.optionsMenuItem.Size = new System.Drawing.Size(61, 20);
             this.optionsMenuItem.Text = "Options";
@@ -950,41 +926,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.timeWindow24hMenuItem.Size = new System.Drawing.Size(107, 22);
             this.timeWindow24hMenuItem.Text = "24h";
             //
-            // webMenuItemSeparator
-            //
-            this.webMenuItemSeparator.Name = "webMenuItemSeparator";
-            this.webMenuItemSeparator.Size = new System.Drawing.Size(218, 6);
-            //
-            // webMenuItem
-            //
-            this.webMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.runWebServerMenuItem,
-            this.serverInterfacePortMenuItem,
-            this.authWebServerMenuItem});
-            this.webMenuItem.Name = "webMenuItem";
-            this.webMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.webMenuItem.Text = "Remote Web Server";
-            //
-            // runWebServerMenuItem
-            //
-            this.runWebServerMenuItem.Name = "runWebServerMenuItem";
-            this.runWebServerMenuItem.Size = new System.Drawing.Size(153, 22);
-            this.runWebServerMenuItem.Text = "Run";
-            //
-            // serverPortMenuItem
-            //
-            this.serverInterfacePortMenuItem.Name = "serverInterfacePortMenuItem";
-            this.serverInterfacePortMenuItem.Size = new System.Drawing.Size(153, 22);
-            this.serverInterfacePortMenuItem.Text = "Interface / Port";
-            this.serverInterfacePortMenuItem.Click += new System.EventHandler(this.ServerInterfacePortMenuItem_Click);
-            //
-            // authWebServerMenuItem
-            //
-            this.authWebServerMenuItem.Name = "authWebServerMenuItem";
-            this.authWebServerMenuItem.Size = new System.Drawing.Size(153, 22);
-            this.authWebServerMenuItem.Text = "Authentication";
-            this.authWebServerMenuItem.Click += new System.EventHandler(this.AuthWebServerMenuItem_Click);
-            //
             // helpMenuItem
             //
             this.helpMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
@@ -1004,14 +945,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             this.treeContextMenu.Name = "treeContextMenu";
             this.treeContextMenu.Size = new System.Drawing.Size(61, 4);
-            //
-            // saveFileDialog
-            //
-            this.saveFileDialog.DefaultExt = "txt";
-            this.saveFileDialog.FileName = "LibreHardwareHub.Report.txt";
-            this.saveFileDialog.Filter = "Text Documents|*.txt|All Files|*.*";
-            this.saveFileDialog.RestoreDirectory = true;
-            this.saveFileDialog.Title = "Save Report As";
             //
             // timer
             //
@@ -1125,11 +1058,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
         private Aga.Controls.Tree.NodeControls.NodeCheckBox nodeCheckBox;
         private System.Windows.Forms.ToolStripMenuItem helpMenuItem;
         private System.Windows.Forms.ToolStripMenuItem aboutMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem saveReportMenuItem;
         private System.Windows.Forms.ToolStripMenuItem optionsMenuItem;
         private System.Windows.Forms.ToolStripMenuItem hddMenuItem;
         private System.Windows.Forms.ContextMenuStrip treeContextMenu;
-        private System.Windows.Forms.SaveFileDialog saveFileDialog;
         private System.Windows.Forms.Timer timer;
         private System.Windows.Forms.ToolStripMenuItem hiddenMenuItem;
         private System.Windows.Forms.ToolStripSeparator MenuItem1;
@@ -1137,8 +1068,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
         private System.Windows.Forms.ToolStripMenuItem valueMenuItem;
         private System.Windows.Forms.ToolStripMenuItem minMenuItem;
         private System.Windows.Forms.ToolStripMenuItem maxMenuItem;
-        private System.Windows.Forms.ToolStripSeparator webMenuItemSeparator;
-        private System.Windows.Forms.ToolStripSeparator MenuItem2;
         private System.Windows.Forms.ToolStripMenuItem resetMinMaxMenuItem;
         private System.Windows.Forms.ToolStripMenuItem expandAllNodesMenuItem;
         private System.Windows.Forms.ToolStripMenuItem collpaseAllNodesMenuItem;
@@ -1154,9 +1083,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
         private ToolStripRadioButtonMenuItem splitPanelPercentageScalingMenuItem;
         private ToolStripRadioButtonMenuItem splitPanelFixedPlotScalingMenuItem;
         private ToolStripRadioButtonMenuItem splitPanelFixedSensorScalingMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem webMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem runWebServerMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem serverInterfacePortMenuItem;
         private System.Windows.Forms.ToolStripMenuItem menuItemFileHardware;
         private System.Windows.Forms.ToolStripMenuItem mainboardMenuItem;
         private System.Windows.Forms.ToolStripMenuItem cpuMenuItem;
@@ -1209,7 +1135,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
         private ToolStripRadioButtonMenuItem timeWindow6hMenuItem;
         private ToolStripRadioButtonMenuItem timeWindow12hMenuItem;
         private ToolStripRadioButtonMenuItem timeWindow24hMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem authWebServerMenuItem;
         private System.Windows.Forms.ToolStripMenuItem psuMenuItem;
         private System.Windows.Forms.ToolStripMenuItem batteryMenuItem;
         private System.ComponentModel.BackgroundWorker backgroundUpdater;
