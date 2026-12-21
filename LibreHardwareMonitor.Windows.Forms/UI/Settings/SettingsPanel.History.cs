@@ -18,7 +18,7 @@ public sealed partial class SettingsPanel
 {
     private const string HistoryExplanation =
         "Enquanto a aplicação está aberta (também na bandeja), guarda um resumo por minuto (mínimo, média e máximo) da CPU, GPU, " +
-        "memória, disco, ventoinhas e FPS. Escreve em lotes de 5 em 5 minutos para poupar o SSD organiza os ficheiros por mês, comprime " +
+        "memória, disco, ventoinhas e FPS. Escreve em lotes de 5 em 5 minutos para poupar o SSD, organiza os ficheiros por mês, comprime " +
         "os dias anteriores e apaga sozinho o que passar do prazo escolhido. Dos processos guarda apenas o nome do executável (a app em primeiro plano e, em picos anómalos, os que mais " +
         "consumiam), nunca títulos de janelas, separadores ou linhas de comando. Com a aplicação fechada não se regista nada, e os " +
         "dados nunca saem deste PC.";
@@ -115,7 +115,7 @@ public sealed partial class SettingsPanel
             new NoteLabel(HistoryExplanation));
     }
 
-    // Real size on disk, and an honest estimate for the chosen retention (8 to 24 hours a day with the application open).
+    // Real size on disk and the most it can reach with the chosen retention.
     private void UpdateHistorySize()
     {
         if (_historySizeRow == null)
@@ -123,17 +123,7 @@ public sealed partial class SettingsPanel
 
         TelemetryHistoryService history = _context.History;
         int days = history.RetentionDays;
-        double low = days * TelemetryHistoryService.EstimateBytesPerDay(8) / (1024.0 * 1024.0);
-        double high = days * TelemetryHistoryService.EstimateBytesPerDay(24) / (1024.0 * 1024.0);
-        _historySizeRow.Description = string.Format(Portuguese, "Estimativa para {0} dias: ~{1:F1} a {2:F1} MB (8 a 24 h por dia)", days, low, high);
-        _historySizeRow.SetValue(FormatBytes(history.SizeOnDisk()), history.Enabled ? "a registar" : "desligado");
-    }
-
-    private static string FormatBytes(long bytes)
-    {
-        if (bytes < 1024 * 1024)
-            return string.Format(Portuguese, "{0:F0} KB", bytes / 1024.0);
-
-        return string.Format(Portuguese, "{0:F1} MB", bytes / (1024.0 * 1024.0));
+        _historySizeRow.Description = $"Com {days} dias de retenção nunca deve passar de cerca de {HistoryStorageText.Size(HistoryStorageText.MaxBytes(days))}";
+        _historySizeRow.SetValue(HistoryStorageText.Size(history.SizeOnDisk()), history.Enabled ? "a registar" : "desligado");
     }
 }

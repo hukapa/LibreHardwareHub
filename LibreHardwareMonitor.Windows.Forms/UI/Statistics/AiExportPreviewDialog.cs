@@ -135,13 +135,13 @@ public sealed class AiExportPreviewDialog : Form
     }
 
     /// <summary>Reads and analyses the period off the UI thread, then shows the preview (the button is disabled meanwhile).</summary>
-    public static async void ShowFor(Control source, TelemetryHistoryService history, IComputer computer, HistoryPeriod period)
+    public static async void ShowFor(Control source, TelemetryHistoryService history, IComputer computer, HistoryRange range)
     {
         bool names = history.IncludeProcessNames;
         source.Enabled = false;
         try
         {
-            string markdown = await HistoryActions.BuildMarkdownAsync(history, computer, period);
+            string markdown = await HistoryActions.BuildMarkdownAsync(history, computer, range);
             if (!source.IsDisposed && source.FindForm() is { } form)
                 Show(form, markdown, names);
         }

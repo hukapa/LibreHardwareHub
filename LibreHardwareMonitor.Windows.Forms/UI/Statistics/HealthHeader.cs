@@ -48,7 +48,7 @@ public sealed class HealthHeader : Control, IThemedControl
             days.Add(b.Utc.ToLocalTime().Date);
 
         _figures[0] = (ChartData.FormatMinutes(a.RecordedMinutes), "registadas");
-        _figures[1] = a.IsDaily ? ($"{days.Count} de {HistoryAnalysis.PeriodDays(a.Period)}", "dias com dados") : ($"{a.Coverage * 100:F0} %", "do período coberto");
+        _figures[1] = a.IsDaily ? ($"{days.Count} de {a.Range.DayCount}", "dias com dados") : ($"{a.Coverage * 100:F0} %", "do período coberto");
         int episodes = 0;
         foreach (HistoryProblem p in a.Problems)
             episodes += p.Episodes;

@@ -27,11 +27,11 @@ internal static class HistoryActions
     public const string BusyText = "Tente de novo";
 
     /// <summary>Hardware names are read here (UI thread); the files are read and analysed on the thread pool.</summary>
-    public static Task<string> BuildMarkdownAsync(TelemetryHistoryService history, IComputer computer, HistoryPeriod period)
+    public static Task<string> BuildMarkdownAsync(TelemetryHistoryService history, IComputer computer, HistoryRange range)
     {
         string hardware = AiDiagnosticsExporter.DescribeHardware(computer);
         bool names = history.IncludeProcessNames;
-        return Task.Run(() => AiDiagnosticsExporter.Build(HistoryAnalysis.Load(history, period, DateTime.UtcNow), hardware, names));
+        return Task.Run(() => AiDiagnosticsExporter.Build(HistoryAnalysis.Load(history, range, DateTime.UtcNow), hardware, names));
     }
 
     /// <summary>Copies the Markdown with Windows line breaks; false when another application holds the clipboard.</summary>

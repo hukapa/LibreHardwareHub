@@ -115,6 +115,13 @@ public sealed partial class TelemetryHistoryService : IDisposable
     /// <summary>Bytes recorded for one day of history running <paramref name="hoursPerDay" /> hours.</summary>
     public static long EstimateBytesPerDay(int hoursPerDay) => (long)HistoryFormat.RecordSize * 60 * hoursPerDay;
 
+    /// <summary>Days that have something recorded (the calendar of the statistics page offers only these).</summary>
+    public HashSet<DateTime> RecordedDays()
+    {
+        lock (_sync)
+            return _store.RecordedDays();
+    }
+
     public long SizeOnDisk()
     {
         lock (_sync)

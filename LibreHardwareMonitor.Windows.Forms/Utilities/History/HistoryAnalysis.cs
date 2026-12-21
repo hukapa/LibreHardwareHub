@@ -12,9 +12,13 @@ public enum HistoryPeriod
 {
     LastHour,
     Today,
+    Yesterday,
     Days7,
     Days14,
-    Days30
+    Days30,
+
+    /// <summary>Days chosen in the calendar (see <see cref="HistoryRange" />).</summary>
+    Custom
 }
 
 /// <summary>Min, average (weighted by samples) and max of one channel over a period; NaN when it had no reading.</summary>
@@ -53,7 +57,7 @@ public sealed class HistoryAnalysis
     {
     }
 
-    public HistoryPeriod Period { get; private init; }
+    public HistoryRange Range { get; private init; }
     public DateTime FromUtc { get; private init; }
     public DateTime ToUtc { get; private init; }
     public HistoryLimits Limits { get; private init; }
@@ -87,43 +91,16 @@ public sealed class HistoryAnalysis
 
     public bool IsEmpty => Buckets.Count == 0;
 
-    /// <summary>Start of a period, in UTC, for "now" (today starts at local midnight).</summary>
-    public static DateTime PeriodStart(HistoryPeriod period, DateTime nowUtc) => period switch
+    /// <summary>Reads the range from the recorder and analyses it.</summary>
+    public static HistoryAnalysis Load(TelemetryHistoryService history, HistoryRange range, DateTime nowUtc)
     {
-        HistoryPeriod.LastHour => nowUtc.AddHours(-1),
-        HistoryPeriod.Today => nowUtc.ToLocalTime().Date.ToUniversalTime(),
-        HistoryPeriod.Days7 => nowUtc.AddDays(-7),
-        HistoryPeriod.Days14 => nowUtc.AddDays(-14),
-        _ => nowUtc.AddDays(-30)
-    };
-
-    public static int PeriodDays(HistoryPeriod period) => period switch
-    {
-        HistoryPeriod.Days7 => 7,
-        HistoryPeriod.Days14 => 14,
-        HistoryPeriod.Days30 => 30,
-        _ => 1
-    };
-
-    public static string PeriodLabel(HistoryPeriod period) => period switch
-    {
-        HistoryPeriod.LastHour => "Última hora",
-        HistoryPeriod.Today => "Hoje",
-        HistoryPeriod.Days7 => "Últimos 7 dias",
-        HistoryPeriod.Days14 => "Últimos 14 dias",
-        _ => "Últimos 30 dias"
-    };
-
-    /// <summary>Reads the period from the recorder and analyses it.</summary>
-    public static HistoryAnalysis Load(TelemetryHistoryService history, HistoryPeriod period, DateTime nowUtc)
-    {
-        DateTime from = PeriodStart(period, nowUtc);
-        List<HistoryBucket> buckets = history.Read(from, nowUtc, out HistoryLimits limits);
-        List<HistoryIncident> incidents = history.ReadIncidents(from, nowUtc);
-        return Build(period, from, nowUtc, buckets, incidents, limits);
+        (DateTime from, DateTime to) = range.Bounds(nowUtc);
+        List<HistoryBucket> buckets = history.Read(from, to, out HistoryLimits limits);
+        List<HistoryIncident> incidents = history.ReadIncidents(from, to);
+        return Build(range, from, to, buckets, incidents, limits);
     }
 
-    public static HistoryAnalysis Build(HistoryPeriod period, DateTime fromUtc, DateTime toUtc, List<HistoryBucket> buckets, List<HistoryIncident> incidents, HistoryLimits limits)
+    public static HistoryAnalysis Build(HistoryRange range, DateTime fromUtc, DateTime toUtc, List<HistoryBucket> buckets, List<HistoryIncident> incidents, HistoryLimits limits)
     {
         foreach (HistoryBucket b in buckets)
             b.DropImplausible();
@@ -132,7 +109,7 @@ public sealed class HistoryAnalysis
         incidents.Sort((a, b) => a.StartUtc.CompareTo(b.StartUtc));
         HistoryAnalysis analysis = new()
         {
-            Period = period,
+            Range = range,
             FromUtc = fromUtc,
             ToUtc = toUtc,
             Limits = limits,
@@ -159,7 +136,7 @@ public sealed class HistoryAnalysis
     {
         DateTime from = localDay.Date.ToUniversalTime();
         DateTime to = localDay.Date.AddDays(1).ToUniversalTime();
-        return Build(Period, from, to < ToUtc ? to : ToUtc,
+        return Build(HistoryRange.Days(localDay, localDay), from, to < ToUtc ? to : ToUtc,
             Buckets.FindAll(b => b.Utc >= from && b.Utc < to), Incidents.FindAll(i => i.StartUtc >= from && i.StartUtc < to), Limits);
     }
 

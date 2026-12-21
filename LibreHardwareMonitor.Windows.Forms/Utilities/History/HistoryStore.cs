@@ -174,6 +174,20 @@ public sealed partial class HistoryStore
         return buckets;
     }
 
+    /// <summary>Days that have recorded minutes, loose or packed.</summary>
+    public HashSet<DateTime> RecordedDays()
+    {
+        HashSet<DateTime> days = new();
+        foreach ((string path, DateTime day) in DayFiles())
+        {
+            string extension = Path.GetExtension(path);
+            if (extension.Equals(BinExtension, StringComparison.OrdinalIgnoreCase) || extension.Equals(ArchiveExtension, StringComparison.OrdinalIgnoreCase))
+                days.Add(day);
+        }
+
+        return days;
+    }
+
     /// <summary>Bytes the history occupies on disk.</summary>
     public long SizeOnDisk()
     {

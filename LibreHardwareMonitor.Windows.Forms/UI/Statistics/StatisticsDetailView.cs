@@ -139,7 +139,7 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
 
         HistoryChannel channel = _channels[Math.Max(0, _metrics.SelectedIndex)];
         ChannelProfile p = HistoryStatistics.Profile(_shown.Buckets, channel);
-        string scope = _day is { } day ? day.ToString("dddd, d 'de' MMMM", Pt) : HistoryAnalysis.PeriodLabel(_shown.Period).ToLowerFirst();
+        string scope = _day is { } day ? day.ToString("dddd, d 'de' MMMM", Pt) : _shown.Range.Label.ToLowerFirst();
         _chartCard.Title = $"{HistoryAreas.ShortName(channel)}  ·  {scope}";
         _chartCard.Subtitle = HistoryAreas.Explain(channel);
         _chart.SetData(ChartData.Create(_shown, channel));

@@ -26,11 +26,10 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
 
     private readonly TelemetryHistoryService _history;
     private readonly Func<IComputer> _computer;
-    private readonly List<HistoryPeriod> _periods = new();
     private readonly ToolbarRow _toolbar;
     private readonly FluentButton _back;
     private readonly Label _title;
-    private readonly SegmentedBar _period;
+    private readonly PeriodSelector _period;
     private readonly FeedbackButton _copy;
     private readonly FluentButton _preview;
     private readonly ScrollHost _host;
@@ -44,7 +43,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
     private readonly StackPanel _problems;
     private readonly BarListCard _programs;
     private readonly FluentSectionCard _dataCard;
-    private HistoryPeriod _selected = HistoryPeriod.Days7;
+    private readonly NoteLabel _storageNote;
     private HistoryAnalysis _analysis;
     private StatisticsDetailView _detail;
     private Control _detailSource;
@@ -60,14 +59,10 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         _back = PageMetrics.FitButton(new FluentButton { Text = "Voltar", Visible = false });
         _back.Click += (_, _) => GoBack();
         _title = new Label { AutoSize = false, Height = FluentStyle.DisplayFont.Height, Font = FluentStyle.DisplayFont, AutoEllipsis = true, UseMnemonic = false, Tag = PageMetrics.Fill };
-        _period = new SegmentedBar { Tag = PageMetrics.AlignRight, AccessibleName = "Período" };
-        _period.SelectionChanged += (_, _) =>
-        {
-            _selected = _periods[_period.SelectedIndex];
-            RefreshData();
-        };
+        _period = new PeriodSelector { Dock = DockStyle.Top };
+        _period.RangeChanged += (_, _) => RefreshData();
         _toolbar = new ToolbarRow { Dock = DockStyle.Top, Height = LogicalToDeviceUnits(44), Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(12)) };
-        _toolbar.Controls.AddRange(new Control[] { _back, _title, _period });
+        _toolbar.Controls.AddRange(new Control[] { _back, _title });
 
         _stateNote = new NoteLabel(string.Empty) { Dock = DockStyle.Top };
         FluentButton enable = PageMetrics.FitButton(new FluentButton { Text = "Ativar histórico", Variant = FluentButtonVariant.Accent });
@@ -96,20 +91,23 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         _copy = PageMetrics.FitButton(new FeedbackButton { Text = "Copiar resumo para IA", Variant = FluentButtonVariant.Accent });
         _copy.Click += (_, _) => CopySummary();
         _preview = PageMetrics.FitButton(new FluentButton { Text = "Pré-visualizar..." });
-        _preview.Click += (_, _) => AiExportPreviewDialog.ShowFor(_preview, _history, _computer(), _selected);
+        _preview.Click += (_, _) => AiExportPreviewDialog.ShowFor(_preview, _history, _computer(), _period.Range);
         ToolbarRow actions = new() { OnSurface = true, Dock = DockStyle.Top, Height = LogicalToDeviceUnits(44) };
         actions.Controls.Add(_copy);
         actions.Controls.Add(_preview);
         ToolbarRow folder = HistoryActions.FolderRow(_history.Directory, true, "Guardados em");
         folder.Dock = DockStyle.Top;
         _dataCard = new FluentSectionCard { Title = "Os seus dados", Subtitle = "Ficam só neste PC e só há registo com a aplicação aberta, também na bandeja", AutoHeight = true };
+        _storageNote = new NoteLabel(string.Empty) { Dock = DockStyle.Top };
         _dataCard.Controls.Add(folder);
         _dataCard.Controls.Add(actions);
+        _dataCard.Controls.Add(_storageNote);
 
         _page = new StackPanel { Dock = DockStyle.Top };
         _page.Controls.AddRange(new Control[] { _stateCard, _health, _grid, _problemsHeader, _problems, _programs, _dataCard });
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
         Controls.Add(_host);
+        Controls.Add(_period);
         Controls.Add(_toolbar);
         SetContentVisible(false);
         ShowTitle();
@@ -119,7 +117,9 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
     /// <summary>Reads the selected period again (page opened, period changed, history switched on).</summary>
     public void RefreshData()
     {
-        FillPeriods();
+        HashSet<DateTime> recorded = _history.RecordedDays();
+        _period.Update(_history.RetentionDays, recorded);
+        _storageNote.Text = HistoryStorageText.Summary(_history.SizeOnDisk(), recorded.Count, _history.RetentionDays) + Environment.NewLine + Environment.NewLine + HistoryStorageText.HowItWorks;
         int version = ++_loadVersion;
         if (!_history.Enabled)
         {
@@ -130,8 +130,8 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         }
 
         // The files are read on the thread pool; the result is handed back to the UI thread explicitly, whatever the caller's context.
-        HistoryPeriod period = _selected;
-        Task.Run(() => HistoryAnalysis.Load(_history, period, DateTime.UtcNow)).ContinueWith(task =>
+        HistoryRange range = _period.Range;
+        Task.Run(() => HistoryAnalysis.Load(_history, range, DateTime.UtcNow)).ContinueWith(task =>
         {
             try
             {
@@ -169,6 +169,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
     {
         BackColor = theme.BackgroundColor;
         _toolbar.ApplyTheme(theme);
+        _period.ApplyTheme(theme);
         _title.ForeColor = theme.ForegroundColor;
         _host.ApplyTheme(theme);
         _detail?.ApplyTheme(theme);
@@ -182,40 +183,11 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         if (task.IsFaulted)
             ShowState("Não foi possível ler o histórico", task.Exception?.GetBaseException().Message ?? string.Empty, false);
         else if (task.Result.IsEmpty)
-            ShowState("Ainda sem dados neste período", "Escolha um período maior ou volte daqui a um minuto: o primeiro resumo fica pronto ao fim de " +
+            ShowState("Ainda sem dados neste período", "Escolha outras datas ou volte daqui a um minuto: o primeiro resumo fica pronto ao fim de " +
                                                       "um minuto com a aplicação aberta, mesmo minimizada na bandeja.", false);
         else
             Show(task.Result);
     }
-
-    // The periods offered never go past the retention (older days are already deleted).
-    private void FillPeriods()
-    {
-        List<HistoryPeriod> periods = new();
-        foreach (HistoryPeriod p in Enum.GetValues<HistoryPeriod>())
-        {
-            if (HistoryAnalysis.PeriodDays(p) <= _history.RetentionDays)
-                periods.Add(p);
-        }
-
-        if (periods.Count == _periods.Count)
-            return;
-
-        _periods.Clear();
-        _periods.AddRange(periods);
-        if (!_periods.Contains(_selected))
-            _selected = _periods[^1];
-
-        _period.SetItems(_periods.ConvertAll(ShortLabel).ToArray(), _periods.IndexOf(_selected));
-        _toolbar.PerformLayout();
-    }
-
-    private static string ShortLabel(HistoryPeriod period) => period switch
-    {
-        HistoryPeriod.LastHour => "Última hora",
-        HistoryPeriod.Today => "Hoje",
-        _ => $"{HistoryAnalysis.PeriodDays(period)} dias"
-    };
 
     private void ShowState(string title, string text, bool offerEnable)
     {
@@ -343,7 +315,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         _copy.Enabled = false;
         try
         {
-            string markdown = await HistoryActions.BuildMarkdownAsync(_history, _computer(), _selected);
+            string markdown = await HistoryActions.BuildMarkdownAsync(_history, _computer(), _period.Range);
             if (!_copy.IsDisposed)
                 _copy.Flash(HistoryActions.TryCopy(markdown) ? HistoryActions.CopiedText : HistoryActions.BusyText);
         }

@@ -72,7 +72,7 @@ public static class AiDiagnosticsExporter
         sb.Append("# Diagnóstico de hardware (LibreHardwareHub v").Append(AppInfo.Version).AppendLine(")");
         sb.Append("- Gerado: ").Append(now.ToString("yyyy-MM-dd HH:mm", Pt)).Append(" (UTC").Append(offset < TimeSpan.Zero ? "-" : "+")
           .Append(offset.ToString(@"hh\:mm", Pt)).Append(", ").Append(TimeZoneInfo.Local.Id).AppendLine(")");
-        sb.Append("- Período: ").Append(HistoryAnalysis.PeriodLabel(a.Period)).Append(", ").Append(Local(a.FromUtc)).Append(" a ").AppendLine(Local(a.ToUtc));
+        sb.Append("- Período: ").Append(a.Range.Label).Append(", ").Append(Local(a.FromUtc)).Append(" a ").AppendLine(Local(a.ToUtc));
         sb.Append("- Cobertura: ").Append((a.Coverage * 100).ToString("F0", Pt)).Append("% (").Append(a.RecordedMinutes).Append(" de ").Append(a.PeriodMinutes)
           .Append(" min registados; só regista com a aplicação aberta), ").Append(a.Gaps).AppendLine(" interrupções");
         if (!string.IsNullOrEmpty(hardware))

@@ -721,3 +721,12 @@
 * **Medido:** ciclo de leitura de cerca de 110 para 45 ms; CPU na bandeja de cerca de 22 para 6 a 10 ms por segundo (de um nucleo); RAM privada na bandeja de 95 para 84 MB com o mesmo formato; autonomo comprimido contra Lite: 147 contra 97 MB aberta, 135 contra 84 MB na bandeja, 68,6 contra 9,6 MB em disco. Os 165 sensores ativos sao os mesmos antes e depois.
 * **Testado e rejeitado:** GC nao concorrente (mais 25 MB de RAM com a janela aberta) e desligar o PGO (sem ganho visivel).
 * **Nao verificado:** reinicio real do driver NVIDIA e atualizacao de uma copia Lite a partir de uma release publicada.
+
+---
+
+## 40. Fase 39: Datas das Estatisticas e Explicacao do Espaco
+* **Datas (`HistoryRange`, `PeriodSelector`, `RangeCalendar`):** um periodo rapido (incluindo "Ontem") ou dias inteiros escolhidos num calendario que so ativa dias com dados. Um clique e "Ver so este dia", ou dois cliques para um intervalo; setas, Page Up/Down e Enter com o teclado. As setas ao lado passam ao dia anterior ou seguinte com dados, ou deslocam o intervalo pelo seu comprimento.
+* **Correcao:** "7 dias" contava 168 horas e apanhava 8 dias do calendario ("8 de 7 dias com dados"). Os periodos de varios dias comecam a meia-noite local.
+* **Barra lateral:** "Estatisticas" fica fixa no fundo, por cima de "Definicoes" (Ctrl+7 mantem-se).
+* **Espaco (`HistoryStorageText`):** cartao "Os seus dados" e Definicoes mostram o tamanho real e o maximo estimado (hoje e ontem sem comprimir, restantes a 60%, aplicacao 24 h por dia): cerca de 1,6 MB em 7 dias, 3,0 MB em 14 e 6,2 MB em 30.
+* **Verificado:** intervalos, calendario e setas sobre uma copia do historico real, temas claro e escuro.
