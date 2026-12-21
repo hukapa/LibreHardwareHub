@@ -10,8 +10,7 @@ using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 namespace LibreHardwareMonitor.Windows.Forms.UI.Settings;
 
 /// <summary>
-/// What the Definicoes page needs from the main window: the existing options (the same objects the menu items use,
-/// so the menu and the page never disagree) and the actions that apply a theme or a unit.
+/// What the Definicoes page needs from the main window: the options it edits (the same objects the window uses) and the actions that apply a theme or a unit.
 /// </summary>
 public sealed class SettingsContext
 {
@@ -23,11 +22,16 @@ public sealed class SettingsContext
 
     public UserOption MinimizeOnClose { get; init; }
 
+    public UserOption MinimizeToTray { get; init; }
+
+    /// <summary>The saved theme choice: "auto" or a theme id.</summary>
+    public Func<string> GetTheme { get; init; }
+
     public Func<TemperatureUnit> GetUnit { get; init; }
 
     public Action<TemperatureUnit> SetUnit { get; init; }
 
-    /// <summary>Applies a theme by its id ("dark", "black" or "light") and remembers the choice.</summary>
+    /// <summary>Applies a theme choice ("auto", "dark", "black" or "light") and remembers it.</summary>
     public Action<string> SetTheme { get; init; }
 
     public UpdateService Updates { get; init; }

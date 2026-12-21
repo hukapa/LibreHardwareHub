@@ -24,6 +24,9 @@ public class UserOption
         _name = name;
         _value = name != null ? settings.GetValue(name, value) : value;
         _menuItem = menuItem;
+        if (_menuItem == null)
+            return;
+
         _menuItem.Checked = _value;
         _menuItem.Click += MenuItem_Click;
     }
@@ -43,7 +46,8 @@ public class UserOption
                 _value = value;
                 if (_name != null)
                     _settings.SetValue(_name, value);
-                _menuItem.Checked = value;
+                if (_menuItem != null)
+                    _menuItem.Checked = value;
                 _changed?.Invoke(this, null);
             }
         }

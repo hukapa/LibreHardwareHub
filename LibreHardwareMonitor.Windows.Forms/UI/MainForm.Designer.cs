@@ -77,19 +77,10 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.minMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.maxMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.optionsMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.startMinMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.minTrayMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.minCloseMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.startupMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.separatorMenuItem = new System.Windows.Forms.ToolStripSeparator();
-            this.temperatureUnitsMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.celsiusMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
-            this.fahrenheitMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
             this.plotLocationMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.plotWindowMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
             this.plotBottomMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
             this.plotRightMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
-            this.themeMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.strokeThicknessMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.strokeThickness1ptMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
             this.strokeThickness2ptMenuItem = new LibreHardwareMonitor.Windows.Forms.UI.ToolStripRadioButtonMenuItem();
@@ -386,6 +377,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.MenuItem3,
             this.hiddenMenuItem,
             this.plotMenuItem,
+            this.plotLocationMenuItem,
+            this.strokeThicknessMenuItem,
+            this.splitPlotPanelScalingMenuItem,
             this.MenuItem1,
             this.columnsMenuItem});
             this.viewMenuItem.Name = "viewMenuItem";
@@ -473,82 +467,18 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             // optionsMenuItem
             //
             this.optionsMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.startMinMenuItem,
-            this.minTrayMenuItem,
-            this.minCloseMenuItem,
-            this.startupMenuItem,
-            this.separatorMenuItem,
-            this.temperatureUnitsMenuItem,
-            this.plotLocationMenuItem,
-            this.strokeThicknessMenuItem,
-            this.themeMenuItem,
-            this.splitPlotPanelScalingMenuItem,
-            this.logSeparatorMenuItem,
             this.logSensorsMenuItem,
-            this.storageMenuItem,
             this.loggingIntervalMenuItem,
-            this.updateIntervalMenuItem,
             this.fileRotationMethod,
+            this.logSeparatorMenuItem,
+            this.updateIntervalMenuItem,
             this.sensorValuesTimeWindowMenuItem,
+            this.storageMenuItem,
             this.webMenuItemSeparator,
             this.webMenuItem});
             this.optionsMenuItem.Name = "optionsMenuItem";
             this.optionsMenuItem.Size = new System.Drawing.Size(61, 20);
             this.optionsMenuItem.Text = "Options";
-            //
-            // startMinMenuItem
-            //
-            this.startMinMenuItem.Name = "startMinMenuItem";
-            this.startMinMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.startMinMenuItem.Text = "Start Minimized";
-            //
-            // minTrayMenuItem
-            //
-            this.minTrayMenuItem.Name = "minTrayMenuItem";
-            this.minTrayMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.minTrayMenuItem.Text = "Minimize To Tray";
-            //
-            // minCloseMenuItem
-            //
-            this.minCloseMenuItem.Name = "minCloseMenuItem";
-            this.minCloseMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.minCloseMenuItem.Text = "Minimize On Close";
-            //
-            // startupMenuItem
-            //
-            this.startupMenuItem.Name = "startupMenuItem";
-            this.startupMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.startupMenuItem.Text = "Run On Windows Startup";
-            //
-            // separatorMenuItem
-            //
-            this.separatorMenuItem.Name = "separatorMenuItem";
-            this.separatorMenuItem.Size = new System.Drawing.Size(218, 6);
-            //
-            // temperatureUnitsMenuItem
-            //
-            this.temperatureUnitsMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.celsiusMenuItem,
-            this.fahrenheitMenuItem});
-            this.temperatureUnitsMenuItem.Name = "temperatureUnitsMenuItem";
-            this.temperatureUnitsMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.temperatureUnitsMenuItem.Text = "Temperature Unit";
-            //
-            // celsiusMenuItem
-            //
-            this.celsiusMenuItem.CheckOnClick = true;
-            this.celsiusMenuItem.Name = "celsiusMenuItem";
-            this.celsiusMenuItem.Size = new System.Drawing.Size(130, 22);
-            this.celsiusMenuItem.Text = "Celsius";
-            this.celsiusMenuItem.Click += new System.EventHandler(this.CelsiusMenuItem_Click);
-            //
-            // fahrenheitMenuItem
-            //
-            this.fahrenheitMenuItem.CheckOnClick = true;
-            this.fahrenheitMenuItem.Name = "fahrenheitMenuItem";
-            this.fahrenheitMenuItem.Size = new System.Drawing.Size(130, 22);
-            this.fahrenheitMenuItem.Text = "Fahrenheit";
-            this.fahrenheitMenuItem.Click += new System.EventHandler(this.FahrenheitMenuItem_Click);
             //
             // plotLocationMenuItem
             //
@@ -580,12 +510,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.plotRightMenuItem.Name = "plotRightMenuItem";
             this.plotRightMenuItem.Size = new System.Drawing.Size(118, 22);
             this.plotRightMenuItem.Text = "Right";
-            //
-            // themeMenuItem
-            //
-            this.themeMenuItem.Name = "themeMenuItem";
-            this.themeMenuItem.Size = new System.Drawing.Size(278, 22);
-            this.themeMenuItem.Text = "Theme";
             //
             // strokeThicknessMenuItem
             //
@@ -1204,11 +1128,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
         private System.Windows.Forms.ToolStripMenuItem saveReportMenuItem;
         private System.Windows.Forms.ToolStripMenuItem optionsMenuItem;
         private System.Windows.Forms.ToolStripMenuItem hddMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem minTrayMenuItem;
-        private System.Windows.Forms.ToolStripSeparator separatorMenuItem;
         private System.Windows.Forms.ContextMenuStrip treeContextMenu;
-        private System.Windows.Forms.ToolStripMenuItem startMinMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem startupMenuItem;
         private System.Windows.Forms.SaveFileDialog saveFileDialog;
         private System.Windows.Forms.Timer timer;
         private System.Windows.Forms.ToolStripMenuItem hiddenMenuItem;
@@ -1217,17 +1137,13 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
         private System.Windows.Forms.ToolStripMenuItem valueMenuItem;
         private System.Windows.Forms.ToolStripMenuItem minMenuItem;
         private System.Windows.Forms.ToolStripMenuItem maxMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem temperatureUnitsMenuItem;
         private System.Windows.Forms.ToolStripSeparator webMenuItemSeparator;
-        private ToolStripRadioButtonMenuItem celsiusMenuItem;
-        private ToolStripRadioButtonMenuItem fahrenheitMenuItem;
         private System.Windows.Forms.ToolStripSeparator MenuItem2;
         private System.Windows.Forms.ToolStripMenuItem resetMinMaxMenuItem;
         private System.Windows.Forms.ToolStripMenuItem expandAllNodesMenuItem;
         private System.Windows.Forms.ToolStripMenuItem collpaseAllNodesMenuItem;
         private System.Windows.Forms.ToolStripMenuItem resetPlotMenuItem;
         private System.Windows.Forms.ToolStripSeparator MenuItem3;
-        private System.Windows.Forms.ToolStripMenuItem minCloseMenuItem;
         private System.Windows.Forms.ToolStripMenuItem resetMenuItem;
         private System.Windows.Forms.ToolStripSeparator menuItem6;
         private System.Windows.Forms.ToolStripMenuItem plotLocationMenuItem;
@@ -1300,7 +1216,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
         private System.Windows.Forms.ToolStripMenuItem fileRotationMethod;
         private ToolStripRadioButtonMenuItem perSessionFileRotationMenuItem;
         private ToolStripRadioButtonMenuItem dailyFileRotationMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem themeMenuItem;
         private System.Windows.Forms.ToolStripMenuItem strokeThicknessMenuItem;
         private ToolStripRadioButtonMenuItem strokeThickness4ptMenuItem;
         private ToolStripRadioButtonMenuItem strokeThickness1ptMenuItem;

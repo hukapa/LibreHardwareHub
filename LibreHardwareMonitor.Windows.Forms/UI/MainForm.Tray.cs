@@ -158,7 +158,7 @@ public sealed partial class MainForm
         {
             SysTrayHideShow();
         }
-        else if (m.Msg == WM_WININICHANGE && Marshal.PtrToStringUni(m.LParam) == "ImmersiveColorSet" && _autoThemeMenuItem?.Checked == true)
+        else if (m.Msg == WM_WININICHANGE && Marshal.PtrToStringUni(m.LParam) == "ImmersiveColorSet" && _settings.GetValue("theme", AutoTheme) == AutoTheme)
         {
             Theme.SetAutoTheme();
         }

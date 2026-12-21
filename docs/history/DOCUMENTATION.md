@@ -730,3 +730,11 @@
 * **Barra lateral:** "Estatisticas" fica fixa no fundo, por cima de "Definicoes" (Ctrl+7 mantem-se).
 * **Espaco (`HistoryStorageText`):** cartao "Os seus dados" e Definicoes mostram o tamanho real e o maximo estimado (hoje e ontem sem comprimir, restantes a 60%, aplicacao 24 h por dia): cerca de 1,6 MB em 7 dias, 3,0 MB em 14 e 6,2 MB em 30.
 * **Verificado:** intervalos, calendario e setas sobre uma copia do historico real, temas claro e escuro.
+
+---
+
+## 41. Fase 40: Limpeza dos Menus
+* **Retirado do menu Options:** Start Minimized, Minimize To Tray, Minimize On Close, Run On Windows Startup, Temperature Unit e Theme. Vivem em Definicoes, que ganhou "Minimizar para a bandeja" e o tema "Automatico (Windows)". As chaves gravadas nao mudam.
+* **Movido para View:** Plot Location, Stroke Thickness e Split Panel Scaling Mode.
+* **Mantido:** tudo o que so existe no menu (relatorio, hardware a ler, vista de tabela e grafico, registo CSV, intervalos, discos e servidor web).
+* **Verificado:** menus lidos da janela real e os quatro temas aplicados; 0 avisos.

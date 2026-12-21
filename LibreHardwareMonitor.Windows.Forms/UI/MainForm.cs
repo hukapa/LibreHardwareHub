@@ -28,7 +28,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI;
 
 public sealed partial class MainForm : Form
 {
-    private ToolStripMenuItem _autoThemeMenuItem;
+    private const string AutoTheme = "auto";
     private readonly UserOption _autoStart;
     private readonly Computer _computer;
     private readonly Logger _logger;
@@ -178,9 +178,6 @@ public sealed partial class MainForm : Form
             splitContainer.SplitterWidth = 4;
             treeView.BorderStyle = BorderStyle.Fixed3D;
             _plotPanel.BorderStyle = BorderStyle.Fixed3D;
-            minCloseMenuItem.Visible = false;
-            minTrayMenuItem.Visible = false;
-            startMinMenuItem.Visible = false;
         }
         else
         {
@@ -343,13 +340,13 @@ public sealed partial class MainForm : Form
         UserOption showMax = new("maxMenuItem", true, maxMenuItem, _settings);
         showMax.Changed += delegate { treeView.Columns[3].IsVisible = showMax.Value; };
 
-        _startMinimized = new UserOption("startMinMenuItem", false, startMinMenuItem, _settings);
-        _minimizeToTray = new UserOption("minTrayMenuItem", true, minTrayMenuItem, _settings);
+        _startMinimized = new UserOption("startMinMenuItem", false, null, _settings);
+        _minimizeToTray = new UserOption("minTrayMenuItem", true, null, _settings);
         _minimizeToTray.Changed += delegate { _systemTray.IsMainIconEnabled = _minimizeToTray.Value; };
 
-        _minimizeOnClose = new UserOption("minCloseMenuItem", true, minCloseMenuItem, _settings);
+        _minimizeOnClose = new UserOption("minCloseMenuItem", true, null, _settings);
 
-        _autoStart = new UserOption(null, _startupManager.Startup, startupMenuItem, _settings);
+        _autoStart = new UserOption(null, _startupManager.Startup, null, _settings);
         _autoStart.Changed += delegate
         {
             try
@@ -415,9 +412,6 @@ public sealed partial class MainForm : Form
         // Prevent Menu From Closing When UnClicking Hardware Items
         menuItemFileHardware.DropDown.Closing += StopFileHardwareMenuFromClosing;
 
-
-        celsiusMenuItem.Checked = _unitManager.TemperatureUnit == TemperatureUnit.Celsius;
-        fahrenheitMenuItem.Checked = !celsiusMenuItem.Checked;
 
         Server = new HttpServer(_root,
                                 _computer,
@@ -580,14 +574,12 @@ public sealed partial class MainForm : Form
         SyncSensorHistoryTracking();
         InitializeSplitter();
 
-        startupMenuItem.Visible = _startupManager.IsAvailable;
-
         // From here on every option exists: the tray icon (created early) may now show or hide the window.
         _startupComplete = true;
 
-        if (startMinMenuItem.Checked)
+        if (_startMinimized.Value)
         {
-            if (!minTrayMenuItem.Checked)
+            if (!_minimizeToTray.Value)
             {
                 WindowState = FormWindowState.Minimized;
                 Show();
@@ -687,62 +679,23 @@ public sealed partial class MainForm : Form
         ThemedVScrollIndicator.AddToControl(treeView);
         ThemedHScrollIndicator.AddToControl(treeView);
 
-        string themeSetting = _settings.GetValue("theme", "auto");
-        bool themeSelected = false;
-
-        void ClearThemeMenu()
-        {
-            foreach (ToolStripItem x in themeMenuItem.DropDownItems)
-            {
-                if (x is ToolStripMenuItem tmi)
-                {
-                    tmi.Checked = false;
-                }
-            }
-        }
-
-        if (Theme.SupportsAutoThemeSwitching())
-        {
-            _autoThemeMenuItem = new ToolStripMenuItem();
-            _autoThemeMenuItem.Text = "Auto";
-            _autoThemeMenuItem.Click += (o, e) =>
-            {
-                ClearThemeMenu();
-                _autoThemeMenuItem.Checked = true;
-                Theme.SetAutoTheme();
-                _settings.SetValue("theme", "auto");
-                PlotSelectionChanged(o, e);
-            };
-            themeMenuItem.DropDownItems.Add(_autoThemeMenuItem);
-        }
-
-        foreach (Theme theme in Theme.All)
-        {
-            ToolStripMenuItem item = new ToolStripMenuItem();
-            item.Text = theme.DisplayName;
-            item.Click += (o, e) =>
-            {
-                ClearThemeMenu();
-                item.Checked = true;
-                Theme.Current = theme;
-                _settings.SetValue("theme", theme.Id);
-                PlotSelectionChanged(o, e);
-            };
-            themeMenuItem.DropDownItems.Add(item);
-
-            if (themeSetting == theme.Id)
-            {
-                item.PerformClick();
-                themeSelected = true;
-            }
-        }
-
-        if (!themeSelected)
-        {
-            themeMenuItem.DropDownItems[0].PerformClick();
-        }
-
+        ApplyThemeChoice(_settings.GetValue("theme", AutoTheme));
         Theme.Current.Apply(this);
+    }
+
+    /// <summary>"auto" follows Windows; anything else is a theme id. An unknown choice falls back to "auto".</summary>
+    private void ApplyThemeChoice(string choice)
+    {
+        Theme theme = Theme.All.Find(t => t.Id == choice);
+        if (theme != null)
+            Theme.Current = theme;
+        else if (Theme.SupportsAutoThemeSwitching())
+            Theme.SetAutoTheme();
+        else
+            Theme.Current = Theme.All[0];
+
+        _settings.SetValue("theme", theme != null ? choice : AutoTheme);
+        PlotSelectionChanged(this, EventArgs.Empty);
     }
 
 
@@ -1005,20 +958,6 @@ public sealed partial class MainForm : Form
         }
     }
 
-
-    private void CelsiusMenuItem_Click(object sender, EventArgs e)
-    {
-        celsiusMenuItem.Checked = true;
-        fahrenheitMenuItem.Checked = false;
-        _unitManager.TemperatureUnit = TemperatureUnit.Celsius;
-    }
-
-    private void FahrenheitMenuItem_Click(object sender, EventArgs e)
-    {
-        celsiusMenuItem.Checked = false;
-        fahrenheitMenuItem.Checked = true;
-        _unitManager.TemperatureUnit = TemperatureUnit.Fahrenheit;
-    }
 
     private void ResetMinMaxMenuItem_Click(object sender, EventArgs e)
     {

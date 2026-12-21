@@ -18,6 +18,7 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 - Estatisticas: novo atalho "Ontem", calendario para escolher um dia ou um intervalo (so dias com dados) e setas para andar entre datas; os periodos de varios dias contam dias inteiros.
 - "Estatisticas" passa para o fundo da barra lateral, junto das Definicoes.
 - A aplicacao explica quanto espaco o historico ocupa, o maximo que pode atingir e porque e comprimido.
+- Menus mais curtos: arranque, bandeja, tema e unidade de temperatura ficam apenas em Definicoes (onde entram "Minimizar para a bandeja" e o tema "Automatico"); as opcoes do grafico passam para o menu View.
 - Leituras impossiveis (disco a 0 C, picos de milhares de FPS) deixam de contar para as estatisticas.
 
 ## v0.13.0 - 2026-12-09

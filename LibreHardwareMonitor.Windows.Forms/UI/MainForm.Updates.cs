@@ -51,14 +51,10 @@ public sealed partial class MainForm
                 StartMinimized = _startMinimized,
                 MinimizeOnClose = _minimizeOnClose,
                 GetUnit = () => _unitManager.TemperatureUnit,
-                SetUnit = unit =>
-                {
-                    if (unit == TemperatureUnit.Fahrenheit)
-                        FahrenheitMenuItem_Click(this, EventArgs.Empty);
-                    else
-                        CelsiusMenuItem_Click(this, EventArgs.Empty);
-                },
-                SetTheme = SetThemeById,
+                SetUnit = unit => _unitManager.TemperatureUnit = unit,
+                GetTheme = () => _settings.GetValue("theme", AutoTheme),
+                SetTheme = ApplyThemeChoice,
+                MinimizeToTray = _minimizeToTray,
                 Updates = _updateService,
                 History = _history,
                 Computer = _computer
@@ -69,23 +65,6 @@ public sealed partial class MainForm
         _settingsPanel.Visible = true;
         _settingsPanel.BringToFront();
         _settingsPanel.SyncState();
-    }
-
-    // Same path as the Tema menu, so the menu check marks, the plot colors and the saved choice all follow.
-    private void SetThemeById(string id)
-    {
-        Theme target = Theme.All.Find(theme => theme.Id == id);
-        if (target == null)
-            return;
-
-        foreach (ToolStripItem item in themeMenuItem.DropDownItems)
-        {
-            if (item is ToolStripMenuItem menuItem && menuItem.Text == target.DisplayName)
-            {
-                menuItem.PerformClick();
-                return;
-            }
-        }
     }
 
     // The update prompt waits for the window to be on screen (the app may start hidden in the tray).

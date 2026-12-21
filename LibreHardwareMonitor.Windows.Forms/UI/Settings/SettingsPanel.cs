@@ -21,6 +21,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
 {
     private static readonly (string Id, string Text)[] Themes =
     {
+        ("auto", "Automático (Windows)"),
         ("dark", "Escuro"),
         ("black", "Preto OLED"),
         ("light", "Claro")
@@ -131,7 +132,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
             if (!_syncing && theme.SelectedIndex >= 0)
                 _context.SetTheme(Themes[theme.SelectedIndex].Id);
         };
-        _sync.Add(() => theme.SelectedIndex = Math.Max(0, Array.FindIndex(Themes, t => t.Id == Theme.Current.Id)));
+        _sync.Add(() => theme.SelectedIndex = Math.Max(0, Array.FindIndex(Themes, t => t.Id == _context.GetTheme())));
 
         FluentComboBox unit = new();
         unit.Items.Add("Celsius (°C)");
@@ -146,6 +147,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         return Stack(card,
             startup,
             new SettingRow("Iniciar minimizado na bandeja", "A janela não abre ao arrancar", Toggle(() => _context.StartMinimized.Value, v => _context.StartMinimized.Value = v), false),
+            new SettingRow("Minimizar para a bandeja", "A janela vai para junto do relógio", Toggle(() => _context.MinimizeToTray.Value, v => _context.MinimizeToTray.Value = v), false),
             new SettingRow("Minimizar para a bandeja ao fechar", "O botão X esconde a janela em vez de terminar", Toggle(() => _context.MinimizeOnClose.Value, v => _context.MinimizeOnClose.Value = v), false),
             new SettingRow("Tema da interface", "Aplica-se de imediato", theme, false),
             new SettingRow("Unidade de temperatura", "Janela, bandeja e gráficos", unit, false));
