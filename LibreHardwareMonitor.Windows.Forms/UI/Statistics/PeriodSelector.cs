@@ -26,13 +26,13 @@ public sealed class PeriodSelector : Panel, IThemedControl
     private readonly FluentButton _calendar;
     private readonly FluentButton _previous;
     private readonly FluentButton _next;
-    private readonly List<HistoryPeriod> _offered = new();
     private HashSet<DateTime> _recorded = new();
 
     public PeriodSelector()
     {
         Height = LogicalToDeviceUnits(44);
-        _quick.SelectionChanged += (_, _) => Choose(_offered[_quick.SelectedIndex]);
+        _quick.SelectionChanged += (_, _) => Choose(Quick[_quick.SelectedIndex]);
+        _quick.SetItems(Array.ConvertAll(Quick, ShortLabel), Array.IndexOf(Quick, Range.Period));
         _previous = PageMetrics.FitButton(new FluentButton { Text = "<", AccessibleName = "Datas anteriores" });
         _previous.Click += (_, _) => Step(-1);
         _next = PageMetrics.FitButton(new FluentButton { Text = ">", AccessibleName = "Datas seguintes" });
@@ -49,21 +49,10 @@ public sealed class PeriodSelector : Panel, IThemedControl
 
     public HistoryRange Range { get; private set; } = HistoryPeriod.Days7;
 
-    /// <summary>Refreshes what can be chosen: periods inside the retention and the days that have data.</summary>
-    public void Update(int retentionDays, HashSet<DateTime> recorded)
+    /// <summary>Refreshes the days that have data.</summary>
+    public void Update(HashSet<DateTime> recorded)
     {
         _recorded = recorded;
-        List<HistoryPeriod> offered = Quick.Where(p => ((HistoryRange)p).DayCount <= retentionDays).ToList();
-        if (!offered.SequenceEqual(_offered))
-        {
-            _offered.Clear();
-            _offered.AddRange(offered);
-            if (Range.Period != HistoryPeriod.Custom && !_offered.Contains(Range.Period))
-                Range = _offered[^1];
-
-            _quick.SetItems(_offered.ConvertAll(ShortLabel).ToArray(), _offered.IndexOf(Range.Period));
-        }
-
         Sync();
     }
 
@@ -90,7 +79,7 @@ public sealed class PeriodSelector : Panel, IThemedControl
 
     private void Sync()
     {
-        _quick.SelectedIndex = _offered.IndexOf(Range.Period);
+        _quick.SelectedIndex = Array.IndexOf(Quick, Range.Period);
         bool custom = Range.Period == HistoryPeriod.Custom;
         string text = custom ? Range.Label : "Escolher datas...";
         if (_calendar.Text != text)

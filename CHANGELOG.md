@@ -22,6 +22,7 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 - Leituras impossiveis (disco a 0 C, picos de milhares de FPS) deixam de contar para as estatisticas.
 - Removido o servidor web remoto (porta 8085, painel no navegador e `data.json`); programas externos que liam esse endereco deixam de receber dados.
 - Removida a opcao "Save Report" do menu File.
+- O historico deixa de ser apagado por omissao. Em Definicoes pode escolher apagar o que tiver mais de 1, 3, 6 ou 12 meses (pede confirmacao se ja houver dias nessas condicoes); substitui a retencao de 7, 14 ou 30 dias.
 
 ## v0.13.0 - 2026-12-09
 

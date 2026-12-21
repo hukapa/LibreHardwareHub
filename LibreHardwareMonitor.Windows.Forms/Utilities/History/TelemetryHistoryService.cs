@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Overlay.Fps;
 
@@ -21,12 +22,13 @@ namespace LibreHardwareMonitor.Windows.Forms.Utilities.History;
 public sealed partial class TelemetryHistoryService : IDisposable
 {
     public const string EnabledKey = "history.enabled";
-    public const string RetentionKey = "history.retentionDays";
+    public const string RetentionKey = "history.retentionMonths";
     public const string ProcessNamesKey = "history.includeProcessNames";
-    public const int DefaultRetentionDays = 14;
+    // 0 keeps everything: old data is only deleted when the user chooses a limit.
+    public const int KeepForever = 0;
     public const int FlushMinutes = 5;
 
-    public static readonly int[] RetentionChoices = { 7, 14, 30 };
+    public static readonly int[] RetentionChoices = { KeepForever, 1, 3, 6, 12 };
 
     // A longer pause between two samples (sleep, a stalled update) is not credited to the "time above" counters.
     private const double MaxSampleGapSeconds = 15;
@@ -36,7 +38,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
     private readonly HistoryStore _store;
 
     private volatile bool _enabled;
-    private int _retentionDays;
+    private int _retentionMonths;
     private bool _includeProcessNames;
     private bool _disposed;
 
@@ -61,7 +63,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
         _settings = settings;
         _store = new HistoryStore(directory);
         _enabled = settings.GetValue(EnabledKey, true);
-        _retentionDays = NormalizeRetention(settings.GetValue(RetentionKey, DefaultRetentionDays));
+        _retentionMonths = NormalizeRetention(settings.GetValue(RetentionKey, KeepForever));
         _includeProcessNames = settings.GetValue(ProcessNamesKey, true);
     }
 
@@ -89,16 +91,27 @@ public sealed partial class TelemetryHistoryService : IDisposable
         }
     }
 
-    public int RetentionDays
+    /// <summary>Data older than this many months is deleted; <see cref="KeepForever" /> deletes nothing.</summary>
+    public int RetentionMonths
     {
-        get => _retentionDays;
+        get => _retentionMonths;
         set
         {
-            _retentionDays = NormalizeRetention(value);
-            _settings.SetValue(RetentionKey, _retentionDays);
+            _retentionMonths = NormalizeRetention(value);
+            _settings.SetValue(RetentionKey, _retentionMonths);
             lock (_sync)
-                _store.ApplyRetention(_retentionDays, DateTime.UtcNow);
+                _store.ApplyRetention(_retentionMonths, DateTime.UtcNow);
         }
+    }
+
+    /// <summary>Recorded days that choosing <paramref name="months" /> would delete now (asked before applying it).</summary>
+    public int DaysOlderThan(int months)
+    {
+        if (months == KeepForever)
+            return 0;
+
+        DateTime oldest = HistoryStore.OldestKept(months, DateTime.UtcNow);
+        return RecordedDays().Count(day => day < oldest);
     }
 
     /// <summary>When false no executable name is ever recorded (neither the app in front nor the processes of an incident).</summary>
@@ -339,7 +352,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
             // First write of the session or of the day: older files are organised before anything is added.
             if (_maintainedDay != _pendingDay)
             {
-                _store.Maintain(_retentionDays, DateTime.UtcNow);
+                _store.Maintain(_retentionMonths, DateTime.UtcNow);
                 _maintainedDay = _pendingDay;
             }
 
@@ -389,7 +402,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
         return index;
     }
 
-    private static int NormalizeRetention(int days) => Array.IndexOf(RetentionChoices, days) >= 0 ? days : DefaultRetentionDays;
+    private static int NormalizeRetention(int months) => Array.IndexOf(RetentionChoices, months) >= 0 ? months : KeepForever;
 
     // ---- Extension points filled in by the incident detection (see TelemetryHistoryService.Incidents.cs) ----
 

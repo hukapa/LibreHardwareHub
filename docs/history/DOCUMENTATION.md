@@ -745,3 +745,10 @@
 * **Retirado:** servidor HTTP embutido (`HttpServer`, dialogos de porta e autenticacao, painel `Resources/Web`, scripts `basicrest.py` e `LiquidCool.py`) e a opcao "Save Report" do menu File. `Computer.GetReport()` continua na biblioteca.
 * **Consequencia:** ferramentas externas que liam `http://localhost:8085/data.json` deixam de receber dados. Com a janela escondida e sem sensores na bandeja, a leitura passa sempre a 5 s. As chaves antigas no ficheiro de configuracao sao ignoradas.
 * Os relatorios e fases anteriores descrevem o servidor como existia nessa altura.
+
+---
+
+## 43. Fase 42: Retencao por Meses
+* **Regra:** `history.retentionMonths` com 0 (nunca apagar, omissao), 1, 3, 6 ou 12. A chave antiga `history.retentionDays` e ignorada, por isso quem vinha de uma versao anterior tambem passa a nao apagar nada.
+* **Seguranca:** escolher um limite apaga logo os dias mais antigos; se houver algum, a aplicacao pede confirmacao. Os atalhos de periodo das Estatisticas passam a aparecer sempre todos.
+* **Medido (dados simulados, 401 dias):** abrir 30, 90 e 365 dias demora 0,1, 0,4 e 0,7 s e ocupa 13, 39 e 160 MB enquanto a pagina esta visivel; a primeira compressao de 400 dias demorou 5 s.

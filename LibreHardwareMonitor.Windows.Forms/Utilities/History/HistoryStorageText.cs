@@ -21,9 +21,9 @@ public static class HistoryStorageText
 
     public const string HowItWorks =
         "Como funciona: a cada minuto é guardado um resumo. Hoje e ontem ficam como estão; cada dia mais antigo é comprimido " +
-        "num ficheiro .zip, para ocupar cerca de metade, numa pasta por mês. O que passar do prazo é apagado sozinho. Não precisa de fazer nada.";
+        "num ficheiro .zip, para ocupar cerca de metade, numa pasta por mês. Só é apagado o que passar do prazo que escolher nas Definições. Não precisa de fazer nada.";
 
-    /// <summary>Upper bound for a retention of <paramref name="days" /> days with the application open day and night.</summary>
+    /// <summary>Upper bound for <paramref name="days" /> days of data with the application open day and night.</summary>
     public static long MaxBytes(int days)
     {
         long day = TelemetryHistoryService.EstimateBytesPerDay(24);
@@ -34,10 +34,17 @@ public static class HistoryStorageText
         ? string.Format(Pt, "{0:F0} KB", bytes / 1024.0)
         : string.Format(Pt, "{0:F1} MB", bytes / (1024.0 * 1024.0));
 
-    public static string Summary(long sizeOnDisk, int recordedDays, int retentionDays)
+    /// <summary>How large the history can get with the chosen retention.</summary>
+    public static string Limit(int months) => months == TelemetryHistoryService.KeepForever
+        ? $"Nada é apagado: cresce no máximo cerca de {Size(MaxBytes(365))} por ano, mesmo com a aplicação sempre aberta"
+        : $"Guardando {Months(months)} nunca deve passar de cerca de {Size(MaxBytes(months * 31))}, mesmo com a aplicação sempre aberta";
+
+    public static string Months(int months) => months == 1 ? "1 mês" : $"{months} meses";
+
+    public static string Summary(long sizeOnDisk, int recordedDays, int retentionMonths)
     {
         string now = recordedDays == 0 ? "Ainda não há dias guardados"
             : $"Agora ocupa {Size(sizeOnDisk)}, com {(recordedDays == 1 ? "1 dia guardado" : $"{recordedDays} dias guardados")}";
-        return $"{now}. Com a retenção de {retentionDays} dias nunca deve passar de cerca de {Size(MaxBytes(retentionDays))}, mesmo com a aplicação sempre aberta.";
+        return $"{now}. {Limit(retentionMonths)}.";
     }
 }

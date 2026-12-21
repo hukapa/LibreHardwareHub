@@ -20,10 +20,10 @@ public sealed partial class HistoryStore
     // Days from yesterday on stay loose: a minute or the end of an incident can still be written to them after midnight.
     private const int LooseDays = 2;
 
-    /// <summary>Organises the folder and deletes what is older than <paramref name="days" /> days (UTC).</summary>
-    public void Maintain(int days, DateTime nowUtc)
+    /// <summary>Organises the folder and applies the retention of <paramref name="months" /> months (UTC).</summary>
+    public void Maintain(int months, DateTime nowUtc)
     {
-        ApplyRetention(days, nowUtc);
+        ApplyRetention(months, nowUtc);
         MoveFlatFiles();
 
         HashSet<DateTime> finished = new();
@@ -37,14 +37,20 @@ public sealed partial class HistoryStore
             Pack(day);
     }
 
-    /// <summary>Deletes the day files older than <paramref name="days" /> days (UTC).</summary>
-    public void ApplyRetention(int days, DateTime nowUtc)
+    /// <summary>First day a retention of <paramref name="months" /> months keeps.</summary>
+    public static DateTime OldestKept(int months, DateTime nowUtc) => nowUtc.Date.AddMonths(-months);
+
+    /// <summary>Deletes the day files older than <paramref name="months" /> months (UTC); 0 or less deletes nothing.</summary>
+    public void ApplyRetention(int months, DateTime nowUtc)
     {
-        DateTime oldest = nowUtc.Date.AddDays(-Math.Max(1, days) + 1);
-        foreach ((string path, DateTime day) in DayFiles())
+        if (months > 0)
         {
-            if (day < oldest)
-                TryDelete(path);
+            DateTime oldest = OldestKept(months, nowUtc);
+            foreach ((string path, DateTime day) in DayFiles())
+            {
+                if (day < oldest)
+                    TryDelete(path);
+            }
         }
 
         RemoveEmptyMonths();

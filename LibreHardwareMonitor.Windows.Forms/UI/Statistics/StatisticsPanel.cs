@@ -118,8 +118,8 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
     public void RefreshData()
     {
         HashSet<DateTime> recorded = _history.RecordedDays();
-        _period.Update(_history.RetentionDays, recorded);
-        _storageNote.Text = HistoryStorageText.Summary(_history.SizeOnDisk(), recorded.Count, _history.RetentionDays) + Environment.NewLine + Environment.NewLine + HistoryStorageText.HowItWorks;
+        _period.Update(recorded);
+        _storageNote.Text = HistoryStorageText.Summary(_history.SizeOnDisk(), recorded.Count, _history.RetentionMonths) + Environment.NewLine + Environment.NewLine + HistoryStorageText.HowItWorks;
         int version = ++_loadVersion;
         if (!_history.Enabled)
         {

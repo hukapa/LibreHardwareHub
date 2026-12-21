@@ -19,7 +19,7 @@ public sealed partial class SettingsPanel
     private const string HistoryExplanation =
         "Enquanto a aplicação está aberta (também na bandeja), guarda um resumo por minuto (mínimo, média e máximo) da CPU, GPU, " +
         "memória, disco, ventoinhas e FPS. Escreve em lotes de 5 em 5 minutos para poupar o SSD, organiza os ficheiros por mês, comprime " +
-        "os dias anteriores e apaga sozinho o que passar do prazo escolhido. Dos processos guarda apenas o nome do executável (a app em primeiro plano e, em picos anómalos, os que mais " +
+        "os dias anteriores e só apaga dados antigos se escolher um prazo. Dos processos guarda apenas o nome do executável (a app em primeiro plano e, em picos anómalos, os que mais " +
         "consumiam), nunca títulos de janelas, separadores ou linhas de comando. Com a aplicação fechada não se regista nada, e os " +
         "dados nunca saem deste PC.";
 
@@ -45,17 +45,16 @@ public sealed partial class SettingsPanel
             }), false) { ShowDivider = false };
 
         FluentComboBox retention = new();
-        foreach (int days in TelemetryHistoryService.RetentionChoices)
-            retention.Items.Add($"{days} dias");
+        foreach (int months in TelemetryHistoryService.RetentionChoices)
+            retention.Items.Add(months == TelemetryHistoryService.KeepForever ? "Nunca apagar" : $"Após {HistoryStorageText.Months(months)}");
         retention.SelectedIndexChanged += (_, _) =>
         {
             if (_syncing || retention.SelectedIndex < 0)
                 return;
 
-            history.RetentionDays = TelemetryHistoryService.RetentionChoices[retention.SelectedIndex];
-            UpdateHistorySize();
+            ChooseRetention(retention, TelemetryHistoryService.RetentionChoices[retention.SelectedIndex]);
         };
-        _sync.Add(() => retention.SelectedIndex = Math.Max(0, Array.IndexOf(TelemetryHistoryService.RetentionChoices, history.RetentionDays)));
+        _sync.Add(() => retention.SelectedIndex = Math.Max(0, Array.IndexOf(TelemetryHistoryService.RetentionChoices, history.RetentionMonths)));
 
         ToolbarRow namesToggle = Toggle(() => history.IncludeProcessNames, v => history.IncludeProcessNames = v);
         SettingRow names = new("Incluir nomes de processos em picos", "Só o nome do executável; desligado, nenhum nome é guardado", namesToggle, false);
@@ -106,13 +105,32 @@ public sealed partial class SettingsPanel
 
         return Stack(card,
             enabled,
-            new SettingRow("Retenção do histórico", "O que for mais antigo é apagado automaticamente", retention, false),
+            new SettingRow("Apagar dados antigos", "Por omissão o histórico é guardado para sempre", retention, false),
             names,
             folder,
             _historySizeRow,
             new SettingRow("Diagnóstico para IA", "Últimos 7 dias em Markdown, para colar numa IA", exportRow, false),
             new SettingRow("Limpar", "Remove os ficheiros e o que está em memória", clearRow, false),
             new NoteLabel(HistoryExplanation));
+    }
+
+    // Deleting cannot be undone, so a limit that already has older days asks first.
+    private void ChooseRetention(FluentComboBox retention, int months)
+    {
+        TelemetryHistoryService history = _context.History;
+        int lost = history.DaysOlderThan(months);
+        if (lost > 0 && !FluentConfirmDialog.Ask(FindForm(), "Apagar dados antigos",
+                $"Há {(lost == 1 ? "1 dia" : $"{lost} dias")} com mais de {HistoryStorageText.Months(months)} que vão ser apagados agora. Esta ação não pode ser desfeita.",
+                "Apagar", destructive: true))
+        {
+            _syncing = true;
+            retention.SelectedIndex = Array.IndexOf(TelemetryHistoryService.RetentionChoices, history.RetentionMonths);
+            _syncing = false;
+            return;
+        }
+
+        history.RetentionMonths = months;
+        UpdateHistorySize();
     }
 
     // Real size on disk and the most it can reach with the chosen retention.
@@ -122,8 +140,7 @@ public sealed partial class SettingsPanel
             return;
 
         TelemetryHistoryService history = _context.History;
-        int days = history.RetentionDays;
-        _historySizeRow.Description = $"Com {days} dias de retenção nunca deve passar de cerca de {HistoryStorageText.Size(HistoryStorageText.MaxBytes(days))}";
+        _historySizeRow.Description = HistoryStorageText.Limit(history.RetentionMonths);
         _historySizeRow.SetValue(HistoryStorageText.Size(history.SizeOnDisk()), history.Enabled ? "a registar" : "desligado");
     }
 }
