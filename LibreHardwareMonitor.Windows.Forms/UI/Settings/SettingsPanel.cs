@@ -147,7 +147,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         return Stack(card,
             startup,
             new SettingRow("Iniciar minimizado na bandeja", "A janela não abre ao arrancar", Toggle(() => _context.StartMinimized.Value, v => _context.StartMinimized.Value = v), false),
-            new SettingRow("Minimizar para a bandeja", "A janela vai para junto do relógio", Toggle(() => _context.MinimizeToTray.Value, v => _context.MinimizeToTray.Value = v), false),
+            new SettingRow("Minimizar para a bandeja", "O botão de minimizar leva a janela para junto do relógio", Toggle(() => _context.MinimizeToTray.Value, v => _context.MinimizeToTray.Value = v), false),
             new SettingRow("Minimizar para a bandeja ao fechar", "O botão X esconde a janela em vez de terminar", Toggle(() => _context.MinimizeOnClose.Value, v => _context.MinimizeOnClose.Value = v), false),
             new SettingRow("Tema da interface", "Aplica-se de imediato", theme, false),
             new SettingRow("Unidade de temperatura", "Janela, bandeja e gráficos", unit, false));

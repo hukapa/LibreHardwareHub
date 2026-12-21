@@ -156,6 +156,12 @@ public sealed partial class MainForm
     private void RunCaptionButton(TitleBarPart part)
     {
         const int WM_SYSCOMMAND = 0x0112, SC_MINIMIZE = 0xF020, SC_MAXIMIZE = 0xF030, SC_RESTORE = 0xF120, SC_CLOSE = 0xF060;
+        if (part == TitleBarPart.Minimize && _minimizeToTray.Value)
+        {
+            BeginInvoke(new Action(SysTrayHideShow));
+            return;
+        }
+
         int command = part switch
         {
             TitleBarPart.Minimize => SC_MINIMIZE,

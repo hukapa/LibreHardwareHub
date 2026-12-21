@@ -79,11 +79,13 @@ public sealed partial class MainForm
         if (!_startupComplete)
             return;
 
-        Visible = !Visible;
+        // A window minimized to the taskbar comes back instead of being hidden.
+        Visible = !Visible || WindowState == FormWindowState.Minimized;
         if (Visible)
         {
+            // Restore returns to the previous size, so a maximized window stays maximized.
             if (WindowState == FormWindowState.Minimized)
-                WindowState = FormWindowState.Normal;
+                ShowWindow(Handle, SW_RESTORE);
             ResetWorkingSetTrimmed();
             BringToForeground();
             ApplyAdaptivePolling();
@@ -112,6 +114,11 @@ public sealed partial class MainForm
         FanControl.FanControlEngine.RestoreAllControlsToDefault();
         base.OnFormClosing(e);
     }
+
+    private const int SW_RESTORE = 9;
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int command);
 
     [DllImport("psapi.dll")]
     private static extern int EmptyWorkingSet(IntPtr hwProc);
@@ -147,15 +154,12 @@ public sealed partial class MainForm
 
         const int WM_SYSCOMMAND = 0x112;
         const int WM_WININICHANGE = 0x001A;
-        const int SC_MINIMIZE = 0xF020;
         const int SC_CLOSE = 0xF060;
 
+        // SC_MINIMIZE is left to Windows: a click on the taskbar button sends it too, and the window has to stay there.
+        // Only the window's own minimize button goes to the tray (see RunCaptionButton).
         int sysCmd = (int)(m.WParam.ToInt64() & 0xFFF0);
-        if (_minimizeToTray.Value && m.Msg == WM_SYSCOMMAND && sysCmd == SC_MINIMIZE)
-        {
-            SysTrayHideShow();
-        }
-        else if (m.Msg == WM_WININICHANGE && Marshal.PtrToStringUni(m.LParam) == "ImmersiveColorSet" && _settings.GetValue("theme", AutoTheme) == AutoTheme)
+        if (m.Msg == WM_WININICHANGE && Marshal.PtrToStringUni(m.LParam) == "ImmersiveColorSet" && _settings.GetValue("theme", AutoTheme) == AutoTheme)
         {
             Theme.SetAutoTheme();
         }
