@@ -31,18 +31,18 @@ public sealed partial class MainForm
         _history?.Record(_computer, _overlayTelemetry.LastFps);
     }
 
-    /// <summary>The statistics page is built on first use and reads the history again each time it is opened.</summary>
+    /// <summary>The statistics page is built on first use and reads the history each time it is shown.</summary>
     private void ShowStatistics()
     {
         if (_statisticsPanel == null)
         {
-            _statisticsPanel = new StatisticsPanel(_history, () => _computer) { Dock = DockStyle.Fill };
+            _statisticsPanel = new StatisticsPanel(_history, () => _computer) { Dock = DockStyle.Fill, Visible = false };
             _content.Controls.Add(_statisticsPanel);
         }
 
+        // Becoming visible reads the history.
         _statisticsPanel.Visible = true;
         _statisticsPanel.BringToFront();
-        _statisticsPanel.RefreshData();
     }
 
     private void OnHistorySuspend() => _history?.OnSuspend();

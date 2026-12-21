@@ -92,6 +92,8 @@ public sealed partial class MainForm
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
+        if (!Visible)
+            _statisticsPanel?.ReleaseData();
         if (Visible && _updateService != null && IsHandleCreated)
             BeginInvoke(new Action(() => _updateService?.ShowPendingPrompt(this)));
     }

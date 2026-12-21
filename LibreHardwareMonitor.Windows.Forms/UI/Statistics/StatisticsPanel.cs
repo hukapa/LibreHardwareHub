@@ -17,7 +17,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 /// <summary>
 /// "Estatisticas" tool page: the verdict of a period, one clickable card per component, what deserves attention and the
 /// programs used. A card opens its detail in place (<see cref="StatisticsDetailView" />). Built on first use; the files are
-/// read and analysed off the UI thread each time the page is opened or the period changes, never on a timer.
+/// read and analysed off the UI thread each time the page is shown or the period changes, never on a timer, and what was
+/// read is let go when the page is hidden (another page, or the window in the tray).
 /// </summary>
 public sealed class StatisticsPanel : UserControl, IThemedControl
 {
@@ -142,6 +143,26 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
                 // The page was closed while the history was being read.
             }
         }, TaskScheduler.Default);
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (Visible)
+            RefreshData();
+        else
+            ReleaseData();
+    }
+
+    /// <summary>
+    /// Lets go of the minutes read (several MB for a month); they are read again when the page is shown. Windows Forms
+    /// does not tell a page that its window was hidden, so the window calls this when it goes to the tray.
+    /// </summary>
+    public void ReleaseData()
+    {
+        _loadVersion++;
+        _analysis = null;
+        _detail?.ReleaseData();
     }
 
     public void ApplyTheme(Theme theme)

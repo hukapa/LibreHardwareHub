@@ -62,6 +62,15 @@ internal sealed class NvidiaGpu : GenericGpu
     private readonly Sensor _12VHPwrConnectorCurrentSensor;
     private bool _pawnHotSpotMaximumActive;
 
+    // The driver measures the PCIe traffic during 20 ms for each direction and blocks meanwhile, so the two directions
+    // are read in turns; the power topology is the most expensive of the other calls.
+    private const int PcieIntervalMs = 5000;
+    private const int PowerTopologyIntervalMs = 2000;
+    private const int TickToleranceMs = 100;
+    private long _nextPcieRead;
+    private long _nextPowerTopologyRead;
+    private bool _pcieTransmitTurn;
+
     // ASUS Astral subsystem IDs for 12VHPwr pin monitoring
     private static readonly uint[] AstralSubSystemIds =
     [
@@ -779,8 +788,10 @@ internal sealed class NvidiaGpu : GenericGpu
                 }
             }
 
-            if (_powers is { Length: > 0 })
+            long now = Environment.TickCount64;
+            if (_powers is { Length: > 0 } && now >= _nextPowerTopologyRead)
             {
+                _nextPowerTopologyRead = now + PowerTopologyIntervalMs - TickToleranceMs;
                 NvApi.NvPowerTopology powerTopology = GetPowerTopology(out status);
                 if (status == NvApi.NvStatus.OK && powerTopology.Count > 0)
                 {
@@ -845,17 +856,25 @@ internal sealed class NvidiaGpu : GenericGpu
             int? powerUsage = null;
             uint? rx = null;
             uint? tx = null;
+            bool nvmlAvailable;
+            bool firstPcieRead = _nextPcieRead == 0;
+            bool readPcie = now >= _nextPcieRead;
+            bool readTx = readPcie && (firstPcieRead || _pcieTransmitTurn);
+            bool readRx = readPcie && (firstPcieRead || !_pcieTransmitTurn);
 
             lock (NvidiaML.SyncRoot)
             {
                 NvidiaML.NvmlDevice? nvmlDevice = GetNvmlDevice();
+                nvmlAvailable = nvmlDevice.HasValue;
 
                 if (nvmlDevice.HasValue)
                 {
                     powerUsage = NvidiaML.NvmlDeviceGetPowerUsage(nvmlDevice.Value);
 
-                    rx = NvidiaML.NvmlDeviceGetPcieThroughput(nvmlDevice.Value, NvidiaML.NvmlPcieUtilCounter.RxBytes);
-                    tx = NvidiaML.NvmlDeviceGetPcieThroughput(nvmlDevice.Value, NvidiaML.NvmlPcieUtilCounter.TxBytes);
+                    if (readRx)
+                        rx = NvidiaML.NvmlDeviceGetPcieThroughput(nvmlDevice.Value, NvidiaML.NvmlPcieUtilCounter.RxBytes);
+                    if (readTx)
+                        tx = NvidiaML.NvmlDeviceGetPcieThroughput(nvmlDevice.Value, NvidiaML.NvmlPcieUtilCounter.TxBytes);
                 }
             }
 
@@ -864,12 +883,20 @@ internal sealed class NvidiaGpu : GenericGpu
             if (powerUsage.HasValue)
                 ActivateSensor(_powerUsage);
 
-            // In MB/s, throughput sensors are passed as in KB/s.
-            _pcieThroughputRx.Value = rx * 1024;
+            if (readPcie)
+            {
+                _nextPcieRead = now + PcieIntervalMs - TickToleranceMs;
+                _pcieTransmitTurn = !_pcieTransmitTurn;
+            }
+
+            // In MB/s, throughput sensors are passed as in KB/s. Between two reads the last value stays.
+            if (readRx || !nvmlAvailable)
+                _pcieThroughputRx.Value = rx * 1024;
             if (rx.HasValue)
                 ActivateSensor(_pcieThroughputRx);
 
-            _pcieThroughputTx.Value = tx * 1024;
+            if (readTx || !nvmlAvailable)
+                _pcieThroughputTx.Value = tx * 1024;
             if (tx.HasValue)
                 ActivateSensor(_pcieThroughputTx);
 

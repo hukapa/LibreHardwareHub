@@ -17,6 +17,9 @@ namespace LibreHardwareMonitor.Hardware.Gpu;
 
 internal class NvidiaGroup : IGroup, IHardwareChanged
 {
+    // Enumerating the GPUs costs close to 20 ms of CPU, and it is only needed to notice a driver restart.
+    private static readonly TimeSpan MonitorInterval = TimeSpan.FromSeconds(30);
+
     private readonly Dictionary<NvApi.NvPhysicalGpuHandle, NvidiaGpu> _hardwareByHandle = new();
     private readonly List<Hardware> _hardware = [];
     private readonly StringBuilder _report = new();
@@ -99,7 +102,7 @@ internal class NvidiaGroup : IGroup, IHardwareChanged
                                     {
                                         try
                                         {
-                                            await Task.Delay(TimeSpan.FromSeconds(1), token).ConfigureAwait(false);
+                                            await Task.Delay(MonitorInterval, token).ConfigureAwait(false);
                                         }
                                         catch (TaskCanceledException)
                                         {

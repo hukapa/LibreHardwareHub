@@ -1,7 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at http://mozilla.org/MPL/2.0/.
 // Copyright (C) LibreHardwareMonitor and Contributors.
-// Partial Copyright (C) Michael Möller <mmoeller@openhardwaremonitor.org> and Contributors.
+// Partial Copyright (C) Michael Mï¿½ller <mmoeller@openhardwaremonitor.org> and Contributors.
 // All Rights Reserved.
 
 using System;
@@ -191,6 +191,14 @@ internal class Sensor : ISensor
 
     private void SetSensorValuesToSettings()
     {
+        // Without a plot there is no history: an empty entry per sensor would only make the settings file grow.
+        string name = new Identifier(Identifier, "values").ToString();
+        if (_values.Count == 0)
+        {
+            _settings.Remove(name);
+            return;
+        }
+
         using MemoryStream memoryStream = new();
         using GZipStream gZipStream = new(memoryStream, CompressionMode.Compress);
         using BufferedStream outputStream = new(gZipStream, 65536);
@@ -209,7 +217,7 @@ internal class Sensor : ISensor
             binaryWriter.Flush();
         }
 
-        _settings.SetValue(new Identifier(Identifier, "values").ToString(), Convert.ToBase64String(memoryStream.ToArray()));
+        _settings.SetValue(name, Convert.ToBase64String(memoryStream.ToArray()));
     }
 
     private void GetSensorValuesFromSettings()

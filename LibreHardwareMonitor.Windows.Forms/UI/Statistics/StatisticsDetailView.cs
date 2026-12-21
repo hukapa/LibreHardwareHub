@@ -91,8 +91,17 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
     /// <summary>Shows another period (or the same one read again); a chosen day only makes sense in the period it came from.</summary>
     public void SetAnalysis(HistoryAnalysis analysis)
     {
+        // Null after ReleaseData: the same page is being shown again, so the chosen day stays.
+        DateTime? day = _period == null ? _day : null;
         _period = analysis;
-        ShowDay(null);
+        ShowDay(day);
+    }
+
+    /// <summary>Lets go of the minutes while the page is hidden; what is drawn stays until <see cref="SetAnalysis" />.</summary>
+    public void ReleaseData()
+    {
+        _period = null;
+        _shown = null;
     }
 
     /// <summary>True when Back should first return to all the days.</summary>
@@ -100,6 +109,9 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
 
     public void ShowDay(DateTime? day)
     {
+        if (_period == null)
+            return;
+
         _day = day;
         _shown = day is { } d ? _period.ForDay(d) : _period;
         _allDays.Visible = day != null;
@@ -122,6 +134,9 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
 
     private void ShowChannel()
     {
+        if (_shown == null)
+            return;
+
         HistoryChannel channel = _channels[Math.Max(0, _metrics.SelectedIndex)];
         ChannelProfile p = HistoryStatistics.Profile(_shown.Buckets, channel);
         string scope = _day is { } day ? day.ToString("dddd, d 'de' MMMM", Pt) : HistoryAnalysis.PeriodLabel(_shown.Period).ToLowerFirst();

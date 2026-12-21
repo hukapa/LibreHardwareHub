@@ -760,6 +760,7 @@ public sealed partial class MainForm : Form
         HardwareNode hardwareNode = new(hardware, _settings, _unitManager);
         hardwareNode.PlotSelectionChanged += PlotSelectionChanged;
         InsertSorted(node.Nodes, hardwareNode);
+        hardware.SensorAdded += TrackNewSensor;
         foreach (IHardware subHardware in hardware.SubHardware)
             SubHardwareAdded(subHardware, hardwareNode);
     }
@@ -767,6 +768,7 @@ public sealed partial class MainForm : Form
     private void HardwareAdded(IHardware hardware)
     {
         SubHardwareAdded(hardware, _root);
+        SyncSensorHistoryTracking();
         PlotSelectionChanged(this, null);
         RefreshShell();
     }
@@ -857,9 +859,15 @@ public sealed partial class MainForm : Form
         };
     }
 
+    // The library keeps 24 hours of values per sensor unless told otherwise; only the plot needs them.
+    private TimeSpan SensorHistoryWindow => _showPlot != null && _showPlot.Value ? GetSelectedValuesTimeWindow() : TimeSpan.Zero;
+
+    // Sensors that show up after the start (memory modules, GPU hot spot).
+    private void TrackNewSensor(ISensor sensor) => sensor.ValuesTimeWindow = SensorHistoryWindow;
+
     public void SyncSensorHistoryTracking()
     {
-        TimeSpan timeWindow = (_showPlot != null && _showPlot.Value) ? GetSelectedValuesTimeWindow() : TimeSpan.Zero;
+        TimeSpan timeWindow = SensorHistoryWindow;
         _computer.Accept(new SensorVisitor(sensor => sensor.ValuesTimeWindow = timeWindow));
     }
 
