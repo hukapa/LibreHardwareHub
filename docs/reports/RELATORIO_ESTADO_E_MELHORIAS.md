@@ -649,3 +649,17 @@ Dialogo redesenhado com distintivos de tamanho e privacidade, copia com confirma
 
 ### 27.4 Estado
 Compilacao com 0 avisos e 0 erros; barra, dialogo e paginas verificados por programa de teste. Falta experimentar a barra com o rato real e em ecras a 125%/150%.
+
+## 28. Fase 37: Estatisticas, Pasta do Historico e Novidades
+
+### 28.1 Estatisticas
+Pagina refeita: veredicto do periodo, seis cartoes clicaveis com detalhe proprio (grafico, valores habituais, distribuicao, programas e ocorrencias) e possibilidade de abrir um so dia. Ocorrencias repetidas numa so mensagem com o que fazer.
+
+### 28.2 Pasta do historico
+Uma subpasta por mes e um ficheiro comprimido por dia anterior a ontem. Na copia dos dados reais (13 dias), os ficheiros passaram de 1 202 799 para 738 362 bytes sem perder nenhum minuto nem incidente. Versoes ate a v0.13.0 nao leem os dias comprimidos.
+
+### 28.3 Notas de versao
+Sairam das Definicoes para a janela "Novidades" (barra lateral ou `Ctrl+9`), com navegacao entre versoes.
+
+### 28.4 Estado
+Testes por programa sobre copias do historico e desenho das paginas nos temas escuro, preto e claro. Falta o teste manual na aplicacao real.

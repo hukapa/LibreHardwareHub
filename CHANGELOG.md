@@ -3,6 +3,18 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.14.0 - 2026-12-21
+
+### Novidades
+- Pagina Estatisticas redesenhada: um veredicto do periodo em linguagem simples, seis cartoes clicaveis (Processador, Placa grafica, Memoria, Disco, Ventoinhas e Jogos), "O que merece atencao" com o que fazer em cada caso e os programas mais usados.
+- Detalhe de cada cartao: grafico grande por metrica com valores ao passar o rato, media, valores habituais, maximo (quando e com que programa), distribuicao do tempo, comparacao por programa e lista de ocorrencias. Clicar num dia do grafico mostra so esse dia.
+- Janela "Novidades" (icone na barra lateral ou `Ctrl+9`) para navegar pelas versoes e ver as alteracoes de cada uma; um ponto avisa quando ha notas por ver. As notas de versao sairam das Definicoes.
+
+### Melhorias e Correcoes
+- Pasta do historico organizada numa subpasta por mes, com os dias anteriores comprimidos num unico ficheiro por dia. Os ficheiros antigos sao reorganizados sozinhos na primeira gravacao; versoes anteriores a esta nao leem os dias comprimidos.
+- Incidentes com mais contexto: programas somados por executavel com o numero de processos e o estado da maquina no momento. Ocorrencias repetidas aparecem agrupadas numa so mensagem.
+- Leituras impossiveis (disco a 0 C, picos de milhares de FPS) deixam de contar para as estatisticas.
+
 ## v0.13.0 - 2026-12-09
 
 ### Novidades

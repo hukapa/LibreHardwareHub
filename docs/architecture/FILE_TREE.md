@@ -42,6 +42,7 @@ LibreHardwareMonitor/
 |   |   +-- MainForm.Overlay.cs                # Classe parcial: configuracao, telemetria, atalhos e refresh do overlay
 |   |   +-- MainForm.Updates.cs                # Classe parcial: pagina Definicoes, servico de atualizacoes e verificacao 6 s apos o arranque
 |   |   +-- MainForm.History.cs                # Classe parcial: gravador de historico no fim do ciclo de sensores, suspensao e pagina Estatisticas
+|   |   +-- MainForm.ReleaseNotes.cs           # Classe parcial: item Novidades da barra lateral (Ctrl+9) e ponto de notas por ver
 |   |   +-- MainForm.TitleBar.cs               # Classe parcial: barra de titulo propria (WM_NCCALCSIZE, WM_NCHITTEST, botoes por WM_SYSCOMMAND)
 |   |   +-- SensorLookup.cs                    # Escolha de hardware/sensores principais e formatacao de valores (sem LINQ)
 |   |   +-- UpdateVisitor.cs                   # Motor de polling adaptativo por tiers (Critico, Normal, Lento)
@@ -87,19 +88,29 @@ LibreHardwareMonitor/
 |   |   |   +-- OverlayIconButton.cs           # Botoes vetoriais (fechar, subir, descer) e a pega de arrasto de 6 pontos
 |   |   |   \-- OverlayEditorPanel.Metrics.cs  # Classe parcial: lista de leituras e menu "Adicionar sensor"
 |   |   +-- Statistics/                        # Pagina Estatisticas (Ctrl+7), criada no primeiro clique
-|   |   |   +-- StatisticsPanel.cs             # Periodo, cobertura, estados desligado/sem dados e leitura do historico no thread pool
-|   |   |   +-- StatisticsPanel.Lists.cs       # Classe parcial: Analise Automatica (distintivo) e Incidentes e Picos do Periodo
-|   |   |   +-- StatisticsCard.cs              # Cartao min/media/max, tempo acima do limiar e sparkline GDI+ com falhas em branco
+|   |   |   +-- StatisticsPanel.cs             # Barra com o periodo, veredicto, cartoes, problemas e programas; leitura no thread pool
+|   |   |   +-- StatisticsDetailView.cs        # Detalhe de uma area: metricas, grafico, valores, distribuicao, programas e ocorrencias
+|   |   |   +-- DetailRows.cs                  # StatTile (um valor), IncidentRow (uma ocorrencia) e ControlRows
+|   |   |   +-- HealthHeader.cs                # Veredicto do periodo e horas registadas
+|   |   |   +-- ClickableCard.cs               # Base dos cartoes clicaveis (rato, foco e Enter)
+|   |   |   +-- ProblemCard.cs                 # Um problema agrupado e o que fazer
+|   |   |   +-- BarListCard.cs                 # Lista com barras: programas e distribuicao do tempo
+|   |   |   +-- AreaSummary.cs                 # Estado, frase, cor e icone de cada area
+|   |   |   +-- HistoryChart.cs                # Grafico interativo (valores ao passar o rato, clique num dia)
+|   |   |   +-- ChartPainter.cs                # Desenho GDI+ partilhado pelos cartoes e pelo detalhe
+|   |   |   +-- ChartData.cs                   # Dados, eixos e formatos do grafico
+|   |   |   +-- StatisticsCard.cs              # Cartao clicavel de uma area: valor, estado, frase e grafico pequeno
 |   |   |   +-- HistoryActions.cs              # Copiar resumo, abrir a pasta do historico, linha com o caminho e FeedbackButton ("Copiado!")
 |   |   |   \-- AiExportPreviewDialog.cs       # Pre-visualizacao do Markdown para IA: distintivos de tamanho e privacidade, copiar e Ctrl+C
 |   |   +-- Settings/                          # Pagina Definicoes (Ctrl+8), criada no primeiro clique
 |   |   |   +-- SettingsContext.cs             # Opcoes e acoes do MainForm que a pagina usa (mesmos objetos do menu)
 |   |   |   +-- SettingsPanel.cs               # Sistema e arranque, atualizacoes (interruptores, procurar agora)
-|   |   |   +-- SettingsPanel.History.cs       # Classe parcial: Historico e Diagnostico (interruptor, retencao, privacidade, espaco, apagar, export)
-|   |   |   \-- SettingsPanel.Notes.cs         # Classe parcial: notas de versao (GitHub Releases com alternativa embutida)
+|   |   |   \-- SettingsPanel.History.cs       # Classe parcial: Historico e Diagnostico (interruptor, retencao, privacidade, espaco, apagar, export)
 |   |   +-- Updates/                           # Atualizador nativo (UI)
 |   |   |   +-- UpdateService.cs               # Verificar, descarregar em segundo plano e perguntar se reinicia
 |   |   |   +-- UpdateDialog.cs                # Dialogo Fluent com notas, progresso e botoes
+|   |   |   +-- ReleaseNotesDialog.cs          # Janela Novidades: versoes a esquerda, alteracoes a direita
+|   |   |   +-- VersionList.cs                 # Lista de versoes com data e estado (Instalada, Nova)
 |   |   |   \-- ReleaseNotesView.cs            # Notas de versao como texto simples com altura automatica
 |   |   +-- Controls/                          # Controlos Fluent personalizados
 |   |   |   +-- CardPanel.cs                   # Contentor de superficie arredondada com contorno suave
@@ -162,16 +173,22 @@ LibreHardwareMonitor/
 |       |   +-- HistoryChannel.cs              # 18 canais, unidades, casas decimais e limiares fixos (80/80/95 C)
 |       |   +-- HistoryFormat.cs               # Formato binario: cabecalho de 64 bytes e registos de 240 bytes
 |       |   +-- HistoryBucketBuilder.cs        # Agregacao NaN-safe e segundos reais acima do limiar
-|       |   +-- HistoryStore.cs                # Ficheiros AAAA-MM-DD .bin/.names/.jsonl, cauda truncada, retencao e espaco
+|       |   +-- HistoryStore.cs                # Leitura e escrita dos dias (pasta do mes ou zip), cauda truncada e espaco
+|       |   +-- HistoryStore.Maintenance.cs    # Classe parcial: retencao, mudanca para pastas por mes e compressao dos dias anteriores
 |       |   +-- SampleRing.cs                  # Anel em RAM dos ultimos 5 minutos de amostras
 |       |   +-- TelemetryRuleCatalog.cs        # Catalogo unico de 10 regras temporais com histerese
 |       |   +-- RuleEvaluator.cs               # Motor das regras em segundos reais (ao vivo e sobre o historico)
 |       |   +-- IncidentLog.cs                 # Incidentes em JSON lines (inicio e fim)
-|       |   +-- HistoryAnalysis.cs             # Cobertura, interrupcoes, resumo, achados e picos de um periodo
+|       |   +-- HistoryAnalysis.cs             # Cobertura, interrupcoes, resumo, achados e picos de um periodo ou de um so dia
+|       |   +-- HistoryStatistics.cs           # Faixa habitual, distribuicao e agregacao por dia
+|       |   +-- HistoryProblem.cs              # Ocorrencias repetidas agrupadas e a sua descricao
+|       |   +-- HistoryArea.cs                 # Areas da pagina (CPU, GPU, memoria, disco, ventoinhas, jogos) e os seus canais
+|       |   +-- AppUsage.cs                    # Tempo e medias por programa em primeiro plano
 |       |   \-- AiDiagnosticsExporter.cs       # Markdown ate 4 KB para colar num assistente de IA
 |       +-- AppUpdater.cs                      # GitHub Releases (HttpClient + System.Text.Json), descarga e validacao do pacote
 |       +-- UpdateApplier.cs                   # Troca do executavel: --apply-update e --cleanup-update
 |       +-- ReleaseNotes.cs                    # Markdown para linhas simples e CHANGELOG.md embutido
+|       +-- ReleaseNotesLibrary.cs             # Junta o CHANGELOG.md embutido as GitHub Releases
 |       +-- Logger.cs                          # Registo historico de leituras em ficheiro CSV
 |       +-- StartupManager.cs                  # Configuracao de arranque automatico com o Windows
 |       \-- EmbeddedResources.cs               # Extracao de imagens e recursos binarios embutidos
@@ -236,14 +253,16 @@ LibreHardwareMonitor/
 | `UI/Overlay/OverlayMetricList.cs` | Segue a linha arrastada: indice de insercao, guia de 2 px, scroll automatico perto das bordas e cancelamento com Esc; temporizador e filtro so existem durante o arrasto. | <= 250 lin | `OverlayMetricRow`, `ScrollHost` |
 | `UI/Overlay/OverlayMetricChip.cs` | Chips das leituras desligadas (um clique ativa, x apaga os personalizados), a grelha que os distribui e as legendas "ATIVOS" e "DISPONIVEIS". | <= 250 lin | `OverlayMetricItem` |
 | `UI/MainForm.Updates.cs` | Liga a pagina Definicoes e o servico de atualizacoes ao formulario; verificacao unica 6 s apos o arranque por um temporizador de interface. | <= 150 lin | `SettingsPanel`, `UpdateService` |
-| `UI/Settings/SettingsPanel*.cs` | Pagina Definicoes (Ctrl+8): arranque, bandeja, tema, unidade, atualizacoes, historico e diagnostico e notas de versao; criada no primeiro clique. | <= 300 lin | `SettingsContext`, `UserOption`, `UpdateService`, `TelemetryHistoryService` |
+| `UI/Settings/SettingsPanel*.cs` | Pagina Definicoes (Ctrl+8): arranque, bandeja, tema, unidade, atualizacoes e historico e diagnostico; criada no primeiro clique. | <= 300 lin | `SettingsContext`, `UserOption`, `UpdateService`, `TelemetryHistoryService` |
+| `UI/Updates/ReleaseNotesDialog.cs` | Janela Novidades (Ctrl+9): navegar entre versoes; abre com as notas embutidas e completa com o GitHub. | <= 250 lin | `ReleaseNotesLibrary`, `VersionList`, `ReleaseNotesView` |
 | `UI/MainForm.TitleBar.cs` + `UI/Controls/FluentTitleBar.cs` | Barra de titulo propria de 32 px logicos: a area cliente comeca no topo da janela (descida pela moldura quando maximizada) e o hit-test devolve os codigos nativos, por isso arrastar, Aero Snap, menu do sistema e Snap Layouts continuam nativos. | <= 260 lin | `user32.dll` |
 | `UI/MainForm.History.cs` | Cria o gravador, chama-o no fim de `BackgroundUpdater_DoWork` (sem temporizador), trata suspensao e retoma e abre a pagina Estatisticas. | <= 100 lin | `TelemetryHistoryService`, `StatisticsPanel` |
-| `UI/Statistics/StatisticsPanel*.cs` | Pagina Estatisticas (Ctrl+7): periodo, cobertura, quatro cartoes, Analise Automatica e incidentes; leitura no thread pool. | <= 300 lin | `HistoryAnalysis`, `StatisticsCard` |
-| `UI/Statistics/StatisticsCard.cs` | Cartao `IWrapGridItem` com tabela e sparkline GDI+; canetas por tema e buffer de pontos reutilizado, nada alocado no `OnPaint`. | <= 250 lin | `HistoryAnalysis` |
+| `UI/Statistics/StatisticsPanel.cs` | Pagina Estatisticas (Ctrl+7): periodo, veredicto, seis cartoes, problemas e programas; leitura no thread pool. | <= 400 lin | `HistoryAnalysis`, `StatisticsCard`, `StatisticsDetailView` |
+| `UI/Statistics/StatisticsDetailView.cs` | Detalhe de uma area ou de um so dia. | <= 300 lin | `HistoryStatistics`, `HistoryChart` |
+| `UI/Statistics/StatisticsCard.cs` | Cartao clicavel `IWrapGridItem` de uma area; desenho pelo `ChartPainter`, sem fontes nem bitmaps criados no `OnPaint`. | <= 250 lin | `AreaSummary`, `ChartPainter` |
 | `Utilities/ProcessSnapshot.cs` | `NtQuerySystemInformation(SystemProcessInformation)` com buffer nativo reutilizado; exclui PID 0, PID 4 e Memory Compression; nunca abre processos. | <= 250 lin | `ntdll.dll` |
 | `Utilities/History/TelemetryHistoryService*.cs` | Gravador passivo e incidentes ao vivo; desligado nao aloca, nao escreve e nao consulta processos. | <= 400 lin | `TelemetrySampler`, `HistoryStore`, `RuleEvaluator` |
-| `Utilities/History/HistoryStore.cs` | Ficheiros diarios em UTC, recuperacao de cauda truncada, nomes em ficheiro lateral, retencao de 7/14/30 dias. | <= 250 lin | `HistoryFormat` |
+| `Utilities/History/HistoryStore*.cs` | Dias em UTC numa pasta por mes, dias anteriores em zip, recuperacao de cauda truncada, retencao de 7/14/30 dias. | <= 300 lin | `HistoryFormat` |
 | `Utilities/History/TelemetryRuleCatalog.cs` + `RuleEvaluator.cs` | Regras em segundos reais com histerese, libertacao de 10 s e arrefecimento de 5 min; as mesmas ao vivo e sobre o historico. | <= 250 lin | `HistoryChannel` |
 | `Utilities/History/AiDiagnosticsExporter.cs` | Markdown ate 4 KB: periodo, cobertura, hardware, tabela, achados, ate 10 incidentes agrupados e picos (sem nomes com a privacidade ligada). | <= 200 lin | `HistoryAnalysis` |
 | `UI/Updates/UpdateService.cs` | Estado da verificacao, descarga opcional em segundo plano e dialogo de reinicio; nada corre entre verificacoes. | <= 200 lin | `AppUpdater`, `UpdateApplier`, `UpdateDialog` |
