@@ -1,7 +1,9 @@
 # LibreHardwareHub - gera os pacotes de distribuicao em dist\:
 #   LibreHardwareHub-v<versao>-Setup.exe     instalador (requer Inno Setup 6)
 #   LibreHardwareHub-v<versao>-Portable.zip  copia portatil (guarda as definicoes na propria pasta)
-# A aplicacao e publicada como executavel unico e autonomo: nao precisa do .NET instalado no PC de destino.
+#   LibreHardwareHub-v<versao>-Lite.zip      copia portatil leve: usa o .NET 8 Desktop Runtime instalado no Windows
+# O instalador e a copia portatil levam um executavel unico e autonomo: nao precisam do .NET instalado no PC de destino.
+# A copia Lite ocupa cerca de 10 MB em vez de 70 MB e gasta menos RAM (nada e descomprimido para a memoria).
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path $PSScriptRoot -Parent
@@ -9,8 +11,10 @@ Set-Location -Path $Root
 
 $Project = "LibreHardwareMonitor.Windows.Forms\LibreHardwareMonitor.Windows.Forms.csproj"
 $PublishDir = Join-Path $Root "bin\Publish-SingleFile"
+$LitePublishDir = Join-Path $Root "bin\Publish-Lite"
 $DistDir = Join-Path $Root "dist"
 $PortableDir = Join-Path $DistDir "LibreHardwareHub-Portable"
+$LiteDir = Join-Path $DistDir "LibreHardwareHub-Lite"
 $ExeName = "LibreHardwareHub.exe"
 
 # 1. .NET SDK
@@ -40,6 +44,19 @@ New-Item -ItemType Directory -Force $PublishDir | Out-Null
 $TargetExe = Join-Path $PublishDir $ExeName
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $TargetExe)) {
     Write-Error "[ERRO] Falha durante a publicacao."
+    exit 1
+}
+
+Write-Host "[1/3] A publicar executavel leve (usa o .NET instalado)..." -ForegroundColor Green
+New-Item -ItemType Directory -Force $LitePublishDir | Out-Null
+
+& dotnet publish $Project -c Release -f net8.0-windows -r win-x64 -p:Platform=x64 --self-contained false `
+    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:DebugType=none -p:DebugSymbols=false -p:GenerateDocumentationFile=false -o $LitePublishDir -v q -nologo
+
+$LiteExe = Join-Path $LitePublishDir $ExeName
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $LiteExe)) {
+    Write-Error "[ERRO] Falha durante a publicacao da versao Lite."
     exit 1
 }
 
@@ -106,6 +123,22 @@ if (Test-Path (Join-Path $Root "LICENSE")) {
 $Zip = Join-Path $DistDir "LibreHardwareHub-v$Version-Portable.zip"
 if (Test-Path $Zip) { Remove-Item $Zip -Force }
 Compress-Archive -Path (Join-Path $PortableDir "*") -DestinationPath $Zip -Force
+
+# Copia Lite: os mesmos ficheiros com o executavel leve
+if (Test-Path $LiteDir) {
+    Remove-Item -Path $LiteDir -Recurse -Force
+}
+Copy-Item $PortableDir $LiteDir -Recurse
+Copy-Item $LiteExe (Join-Path $LiteDir $ExeName) -Force
+Add-Content -Path (Join-Path $LiteDir "LEIAME.txt") -Encoding utf8 -Value @"
+
+Versao Lite: precisa do ".NET 8 Desktop Runtime" (x64) instalado. Se faltar,
+o Windows mostra a ligacao para o descarregar no site da Microsoft.
+"@
+
+$LiteZip = Join-Path $DistDir "LibreHardwareHub-v$Version-Lite.zip"
+if (Test-Path $LiteZip) { Remove-Item $LiteZip -Force }
+Compress-Archive -Path (Join-Path $LiteDir "*") -DestinationPath $LiteZip -Force
 
 # 5. Instalador
 Write-Host "[3/3] A compilar o instalador..." -ForegroundColor Green

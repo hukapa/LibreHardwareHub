@@ -37,6 +37,17 @@ public static class AppInfo
 
     public static bool IsPortable => File.Exists(Path.Combine(ExeDirectory, PortableMarker));
 
+    /// <summary>True for the "Lite" package, which runs on the .NET installed in Windows instead of carrying its own copy.</summary>
+    public static bool UsesInstalledRuntime
+    {
+        get
+        {
+            string runtime = System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory();
+            return !string.IsNullOrEmpty(runtime) && File.Exists(Path.Combine(runtime, "System.Private.CoreLib.dll")) &&
+                   !Path.GetFullPath(runtime).StartsWith(Path.GetFullPath(ExeDirectory), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     /// <summary>Folder for settings, logs and crash reports; created on first use.</summary>
     public static string DataDirectory
     {

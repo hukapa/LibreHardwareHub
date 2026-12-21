@@ -45,6 +45,9 @@ public static partial class AppUpdater
 {
     private const string Repository = "hukapa/LibreHardwareHub";
 
+    private const string PortableSuffix = "-Portable.zip";
+    private const string LiteSuffix = "-Lite.zip";
+
     private static readonly HttpClient Http = CreateClient();
 
     /// <summary>Folder (under %TEMP%) that holds downloaded updates; the apply step and the cleanup step both check it.</summary>
@@ -130,12 +133,10 @@ public static partial class AppUpdater
         long assetSize = 0;
         if (element.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
         {
-            foreach (JsonElement asset in assets.EnumerateArray())
+            // The same kind of package that is running; a release without a Lite one still updates through the portable.
+            JsonElement? package = (AppInfo.UsesInstalledRuntime ? FindAsset(assets, LiteSuffix) : null) ?? FindAsset(assets, PortableSuffix);
+            if (package is { } asset)
             {
-                string name = GetString(asset, "name");
-                if (!name.EndsWith("-Portable.zip", StringComparison.OrdinalIgnoreCase))
-                    continue;
-
                 assetUrl = GetString(asset, "browser_download_url");
                 string digest = GetString(asset, "digest");
                 if (digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
@@ -143,7 +144,6 @@ public static partial class AppUpdater
 
                 if (asset.TryGetProperty("size", out JsonElement size) && size.TryGetInt64(out long bytes))
                     assetSize = bytes;
-                break;
             }
         }
 
@@ -158,6 +158,17 @@ public static partial class AppUpdater
             AssetSize = assetSize,
             AssetSha256 = assetSha256
         };
+    }
+
+    private static JsonElement? FindAsset(JsonElement assets, string suffix)
+    {
+        foreach (JsonElement asset in assets.EnumerateArray())
+        {
+            if (GetString(asset, "name").EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                return asset;
+        }
+
+        return null;
     }
 
     private static string GetString(JsonElement element, string name) =>

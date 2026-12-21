@@ -65,7 +65,10 @@ Official releases are available on GitHub:
    * Fully self-contained single-file executable with embedded .NET 8.0 runtime and compression.
    * Runs out of the box on Windows 10/11 x64 without needing .NET installed.
    * Stores all settings locally in `LibreHardwareHub.config` beside the executable (enabled by `portable.txt`).
-2. **Installer Version (`LibreHardwareHub-v<version>-Setup.exe`):**
+2. **Lite Version (`LibreHardwareHub-v<version>-Lite.zip`):**
+   * Same application and portable settings, about 10 MB instead of 70 MB and with lower memory usage.
+   * Requires the [.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0) installed.
+3. **Installer Version (`LibreHardwareHub-v<version>-Setup.exe`):**
    * Installs to `Program Files\LibreHardwareHub`.
    * Creates Start Menu and Desktop shortcuts.
    * Manages Windows startup via Task Scheduler with elevated rights (no UAC prompt on boot).
