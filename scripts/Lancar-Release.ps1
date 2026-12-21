@@ -1,21 +1,25 @@
 # LibreHardwareHub - lanca uma nova versao em 1 passo.
 #
-#   .\scripts\Lancar-Release.ps1 -Version 0.13.0
+#   Duplo clique em scripts\Lancar-Release.bat   (ou .\scripts\Lancar-Release.ps1)
 #
-# Antes de correr: escreva as notas da versao no CHANGELOG.md (titulo "## v0.13.0 - AAAA-MM-DD" seguido de linhas "- ...").
-# O script valida tudo, atualiza a versao em Directory.Build.props, compila, faz o commit "release: vX.Y.Z", cria a tag
-# anotada e envia para o GitHub. O workflow .github/workflows/release.yml compila e publica a Release sozinho; quem tem
-# a aplicacao instalada recebe depois o aviso de atualizacao.
+# Antes: escreva as notas da versao no CHANGELOG.md (titulo "## v0.14.0 - AAAA-MM-DD" seguido de linhas "- ...") e
+# faca commit. A versao a lancar e a do primeiro titulo do CHANGELOG.md.
+# O script valida tudo (ramo, GitHub, tag, notas, compilacao sem avisos e os pacotes), pede uma confirmacao e so entao
+# faz o commit "release: vX.Y.Z", cria a tag anotada e envia. O workflow .github/workflows/release.yml publica a Release;
+# quem tem a aplicacao instalada recebe depois o aviso de atualizacao.
 #
 # Opcoes:
+#   -Version X.Y.Z       lanca esta versao em vez da do CHANGELOG.md
 #   -IncluirAlteracoes   inclui no commit da release as alteracoes ainda nao comitadas (sem perguntar)
-#   -Simular             so valida (versao, tag, notas, arvore de trabalho); nao altera nada nem envia
+#   -Simular             faz todas as validacoes, incluindo os pacotes, e nao comita nem envia nada
+#   -Sim                 nao pede a confirmacao final
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true, Position = 0)][string]$Version,
+    [Parameter(Position = 0)][string]$Version,
     [switch]$IncluirAlteracoes,
-    [switch]$Simular
+    [switch]$Simular,
+    [switch]$Sim
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,7 +29,6 @@ Set-Location -Path $Root
 . (Join-Path $PSScriptRoot "Notas-Versao.ps1")
 
 $Repo = "hukapa/LibreHardwareHub"
-$Tag = "v$Version"
 $PropsPath = Join-Path $Root "Directory.Build.props"
 $ChangelogPath = Join-Path $Root "CHANGELOG.md"
 
@@ -44,10 +47,17 @@ function Invoke-Git {
     }
 }
 
-# 1. Formato da versao
+# 1. Versao (por omissao, a do CHANGELOG.md) e formato
+if (-not $Version) {
+    $Version = Get-ChangelogVersion -Path $ChangelogPath
+    if (-not $Version) {
+        Stop-Release "O CHANGELOG.md nao tem nenhum titulo '## vX.Y.Z'."
+    }
+}
 if ($Version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
     Stop-Release "Versao invalida '$Version': use o formato X.Y.Z (ex.: 0.13.0)."
 }
+$Tag = "v$Version"
 
 if (-not (Get-Command "git" -ErrorAction SilentlyContinue)) {
     # Sem git no PATH: usa o que vem com o GitHub Desktop (a versao mais recente instalada), so nesta sessao.
@@ -90,6 +100,12 @@ if ($RemoteTag) {
     Stop-Release "A tag $Tag ja existe no GitHub."
 }
 
+# O ramo local tem de incluir tudo o que esta no GitHub, senao o envio final falha depois de a tag estar criada.
+Invoke-Git fetch --quiet origin main
+if ([int](& git rev-list --count "HEAD..origin/main") -gt 0) {
+    Stop-Release "O ramo main do GitHub tem commits que nao tem aqui. Corra 'git pull' e volte a tentar."
+}
+
 # 4. Notas de versao (o corpo da Release e as Patch Notes da aplicacao)
 $Notes = Get-ReleaseNotesSection -Version $Version -Path $ChangelogPath
 if (-not $Notes) {
@@ -122,40 +138,83 @@ if ($Dirty) {
     }
 }
 
-if ($Simular) {
-    Write-Host "Simulacao concluida: tudo pronto para lancar $Tag. Nada foi alterado." -ForegroundColor Green
-    exit 0
-}
-
-# 6. Atualizar a versao em Directory.Build.props
+# 6. Versao em Directory.Build.props, compilacao e pacotes. Ate ao commit, qualquer falha (ou desistencia) repoe o ficheiro.
+# O instalador (installer\LibreHardware.iss) recebe a versao por parametro de Publicar-Release.ps1: nada a alterar.
+$Utf8 = New-Object System.Text.UTF8Encoding($false)
 $OriginalProps = [System.IO.File]::ReadAllText($PropsPath)
 $NewProps = $OriginalProps -replace '<Version>[^<]*</Version>', "<Version>$Version</Version>"
 $NewProps = $NewProps -replace '<AssemblyVersion>[^<]*</AssemblyVersion>', "<AssemblyVersion>$Version.0</AssemblyVersion>"
 $NewProps = $NewProps -replace '<FileVersion>[^<]*</FileVersion>', "<FileVersion>$Version.0</FileVersion>"
-[System.IO.File]::WriteAllText($PropsPath, $NewProps, (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "Directory.Build.props atualizado para $Version." -ForegroundColor Green
-# O instalador (installer\LibreHardware.iss) recebe a versao por parametro de Publicar-Release.ps1: nada a alterar.
+$Committed = $false
 
-# 7. Compilar antes de criar qualquer tag
-Write-Host "A compilar para verificar..." -ForegroundColor Green
-& dotnet build (Join-Path $Root "LibreHardwareMonitor.sln") -c Release -p:Platform=x64 -nologo -v q
-if ($LASTEXITCODE -ne 0) {
-    [System.IO.File]::WriteAllText($PropsPath, $OriginalProps, (New-Object System.Text.UTF8Encoding($false)))
-    Stop-Release "A compilacao falhou: a versao em Directory.Build.props foi reposta e nao foi criada nenhuma tag."
-}
+try {
+    [System.IO.File]::WriteAllText($PropsPath, $NewProps, $Utf8)
 
-# 8. Commit, tag anotada e envio
-if ($IncludeDirty) {
-    Invoke-Git add -A
+    Write-Host "A compilar (sem avisos)..." -ForegroundColor Green
+    & dotnet build (Join-Path $Root "LibreHardwareMonitor.sln") -c Release -p:Platform=x64 -warnaserror -nologo -v q
+    if ($LASTEXITCODE -ne 0) {
+        Stop-Release "A compilacao falhou ou tem avisos. Nada foi enviado."
+    }
+
+    Write-Host "A gerar os pacotes..." -ForegroundColor Green
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "Publicar-Release.ps1")
+    if ($LASTEXITCODE -ne 0) {
+        Stop-Release "Falha ao gerar os pacotes. Nada foi enviado."
+    }
+    foreach ($Suffix in "Portable", "Lite") {
+        if (-not (Test-Path (Join-Path $Root "dist\LibreHardwareHub-v$Version-$Suffix.zip"))) {
+            Stop-Release "Falta o pacote $Suffix em dist. Nada foi enviado."
+        }
+    }
+
+    Write-Host ""
+    if ($Simular) {
+        Write-Host "Simulacao concluida: tudo pronto para lancar $Tag. Nada foi comitado nem enviado." -ForegroundColor Green
+        exit 0
+    }
+
+    Write-Host "Tudo validado. Pode experimentar os pacotes em dist antes de responder." -ForegroundColor Green
+    if (-not $Sim -and (Read-Host "Publicar $Tag no GitHub? (s/N)") -notmatch '^(s|sim|y|yes)$') {
+        Stop-Release "Publicacao cancelada. Nada foi enviado."
+    }
+
+    # 7. Commit, tag anotada e envio
+    if ($IncludeDirty) {
+        Invoke-Git add -A
+    }
+    else {
+        Invoke-Git add Directory.Build.props
+    }
+    Invoke-Git commit -m "release: $Tag"
+    $Committed = $true
+    Invoke-Git tag -a $Tag -m "LibreHardwareHub $Tag"
+    Invoke-Git push --atomic origin main "refs/tags/$Tag"
 }
-else {
-    Invoke-Git add Directory.Build.props
+finally {
+    if (-not $Committed) {
+        [System.IO.File]::WriteAllText($PropsPath, $OriginalProps, $Utf8)
+    }
 }
-Invoke-Git commit -m "release: $Tag"
-Invoke-Git tag -a $Tag -m "LibreHardwareHub $Tag"
-Invoke-Git push origin main --follow-tags
 
 Write-Host ""
-Write-Host "Versao $Tag enviada." -ForegroundColor Green
+Write-Host "Versao $Tag enviada. O GitHub esta a compilar (cerca de 5 minutos)." -ForegroundColor Green
 Write-Host "  Compilacao: https://github.com/$Repo/actions"
-Write-Host "  Release:    https://github.com/$Repo/releases/tag/$Tag"
+
+# 8. Esperar que a Release apareca com o pacote que o atualizador procura
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$Deadline = (Get-Date).AddMinutes(15)
+while ((Get-Date) -lt $Deadline) {
+    Start-Sleep -Seconds 30
+    try {
+        $Release = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/tags/$Tag" -Headers @{ "User-Agent" = "LibreHardwareHub-release" }
+        if ($Release.assets | Where-Object { $_.name -like "*-Portable.zip" }) {
+            Write-Host "Publicada: https://github.com/$Repo/releases/tag/$Tag" -ForegroundColor Green
+            exit 0
+        }
+    }
+    catch {
+        # Ainda nao existe (404) ou a rede falhou: tenta outra vez.
+    }
+}
+Write-Warning "A Release ainda nao apareceu. Veja o estado da compilacao em https://github.com/$Repo/actions"
+exit 1

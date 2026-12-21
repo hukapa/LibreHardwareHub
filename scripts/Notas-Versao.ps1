@@ -6,6 +6,19 @@
 #
 # Aceita os titulos "## v0.13.0 - 2026-12-09", "## [0.13.0]" e "## 0.13.0". A seccao termina no proximo titulo "## ".
 
+# A versao do primeiro titulo "## vX.Y.Z" do CHANGELOG.md, ou $null.
+function Get-ChangelogVersion {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    foreach ($line in Get-Content -Path $Path -Encoding UTF8) {
+        if ($line -match '^##\s+\[?v?(\d+\.\d+\.\d+)\]?(\s|$)') {
+            return $Matches[1]
+        }
+    }
+
+    return $null
+}
+
 function Get-ReleaseNotesSection {
     param(
         [Parameter(Mandatory = $true)][string]$Version,

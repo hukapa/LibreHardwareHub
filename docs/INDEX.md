@@ -122,19 +122,17 @@ Gera em `dist\` (pasta ignorada pelo Git):
 
 O executavel do instalador e da copia portatil e autonomo (inclui o runtime do .NET 8 embutido e compactado) e nao requer nada instalado no PC de destino. A versao vem de `Directory.Build.props`.
 
-### Lancar uma nova versao (3 passos)
-Qualquer contribuidor com acesso de escrita ao repositorio lanca uma versao sem compilar nem subir ficheiros a mao:
-
-1. Acrescentar no topo de `CHANGELOG.md` a seccao da versao, com o titulo `## vX.Y.Z - AAAA-MM-DD` e uma linha `- ...` por alteracao. Este texto e o corpo da Release no GitHub e as notas de versao mostradas na aplicacao.
-2. Fazer commit das alteracoes do codigo (ou usar `-IncluirAlteracoes`) e correr:
+### Lancar uma nova versao
+1. Acrescentar no topo de `CHANGELOG.md` a seccao da versao, com o titulo `## vX.Y.Z - AAAA-MM-DD` e uma linha `- ...` por alteracao. Este texto e o corpo da Release no GitHub e as notas de versao mostradas na aplicacao. Fazer commit.
+2. Duplo clique em `scripts\Lancar-Release.bat` (a versao e a desse titulo) e responder `s` quando tudo estiver validado:
 
 ```powershell
-.\scripts\Lancar-Release.ps1 -Version 0.11.0
+.\scripts\Lancar-Release.ps1
 ```
 
-3. Esperar cerca de 5 minutos: o workflow `.github/workflows/release.yml` compila, gera o `LibreHardwareHub-v0.11.0-Portable.zip` (e o instalador, se o Inno Setup estiver disponivel) e publica a Release. Quem tem a aplicacao recebe o aviso de atualizacao.
+3. O script espera que a Release apareca no GitHub (cerca de 5 minutos, pelo workflow `.github/workflows/release.yml`) e indica a ligacao. Quem tem a aplicacao recebe o aviso de atualizacao.
 
-`Lancar-Release.ps1` valida o formato `X.Y.Z`, que o ramo e `main`, que a versao e superior a atual e que a tag ainda nao existe (local e no GitHub), exige as notas no `CHANGELOG.md`, atualiza `Directory.Build.props`, compila e so depois faz o commit `release: vX.Y.Z`, a tag anotada `vX.Y.Z` e o `git push origin main --follow-tags`. Com `-Simular` so valida, sem alterar nada. O workflow recusa tags que nao coincidam com a versao de `Directory.Build.props` e, se a seccao do `CHANGELOG.md` faltar, gera as notas automaticamente. Tags com sufixo (ex.: `v0.11.0-beta`) sao publicadas como pre-lancamento, que o atualizador ignora.
+Antes de perguntar, `Lancar-Release.ps1` valida o formato `X.Y.Z`, que o ramo e `main` e inclui o que esta no GitHub, que a versao e superior a atual, que a tag ainda nao existe, que ha notas no `CHANGELOG.md`, que a solucao compila sem avisos e que os pacotes Portable e Lite sao gerados em `dist`. So depois faz o commit `release: vX.Y.Z`, a tag anotada e o envio dos dois em simultaneo (`git push --atomic`); se algo falhar antes, `Directory.Build.props` e reposto. Opcoes: `-Simular` (valida tudo sem comitar nem enviar), `-Version`, `-IncluirAlteracoes` e `-Sim` (sem confirmacao). O workflow recusa tags que nao coincidam com a versao de `Directory.Build.props`; tags com sufixo (ex.: `v0.11.0-beta`) sao publicadas como pre-lancamento, que o atualizador ignora.
 
 A Release tem de ter o ficheiro `*-Portable.zip`: e esse que o atualizador da aplicacao descarrega.
 
