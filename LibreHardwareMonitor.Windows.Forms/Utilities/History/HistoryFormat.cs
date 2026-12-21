@@ -70,6 +70,17 @@ public sealed class HistoryBucket
     public float Min(HistoryChannel channel) => Stats[(int)channel * 3];
     public float Avg(HistoryChannel channel) => Stats[((int)channel * 3) + 1];
     public float Max(HistoryChannel channel) => Stats[((int)channel * 3) + 2];
+
+    /// <summary>Forgets the channels of this minute that hold a reading no real machine gives (recorded by older versions).</summary>
+    public void DropImplausible()
+    {
+        for (int c = 0; c < HistoryChannels.Count; c++)
+        {
+            HistoryChannel channel = (HistoryChannel)c;
+            if (!HistoryChannels.IsPlausible(channel, Min(channel)) || !HistoryChannels.IsPlausible(channel, Max(channel)))
+                Stats.AsSpan(c * 3, 3).Fill(float.NaN);
+        }
+    }
 }
 
 /// <summary>

@@ -18,8 +18,8 @@ public sealed partial class SettingsPanel
 {
     private const string HistoryExplanation =
         "Enquanto a aplicação está aberta (também na bandeja), guarda um resumo por minuto (mínimo, média e máximo) da CPU, GPU, " +
-        "memória, disco, ventoinhas e FPS. Escreve em lotes de 5 em 5 minutos para poupar o SSD e apaga sozinho o que passar do prazo " +
-        "escolhido. Dos processos guarda apenas o nome do executável (a app em primeiro plano e, em picos anómalos, os que mais " +
+        "memória, disco, ventoinhas e FPS. Escreve em lotes de 5 em 5 minutos para poupar o SSD organiza os ficheiros por mês, comprime " +
+        "os dias anteriores e apaga sozinho o que passar do prazo escolhido. Dos processos guarda apenas o nome do executável (a app em primeiro plano e, em picos anómalos, os que mais " +
         "consumiam), nunca títulos de janelas, separadores ou linhas de comando. Com a aplicação fechada não se regista nada, e os " +
         "dados nunca saem deste PC.";
 
@@ -65,7 +65,7 @@ public sealed partial class SettingsPanel
             names.Invalidate();
         });
 
-        SettingRow folder = new("Pasta dos dados", AppInfo.IsPortable ? "Junto da aplicação (modo portátil)" : "Ficheiros .bin e .jsonl, por dia",
+        SettingRow folder = new("Pasta dos dados", AppInfo.IsPortable ? "Junto da aplicação (modo portátil)" : "Uma subpasta por mês, dias anteriores comprimidos",
             HistoryActions.FolderRow(history.Directory, true), false);
 
         _historySizeRow = new SettingRow("Espaço ocupado", string.Empty, null);

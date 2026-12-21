@@ -12,8 +12,8 @@ using System.Text.Json;
 
 namespace LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
-/// <summary>A process named in an incident, with the figure it was ranked by.</summary>
-public readonly record struct IncidentProcess(string Name, float Value, string Unit);
+/// <summary>A program named in an incident, with the figure it was ranked by, added up over its <paramref name="Count" /> processes.</summary>
+public readonly record struct IncidentProcess(string Name, float Value, string Unit, int Count = 1);
 
 /// <summary>One incident detected live: what happened, when, how bad, and which programs were busiest at the time.</summary>
 public sealed class HistoryIncident
@@ -30,6 +30,12 @@ public sealed class HistoryIncident
     public string Message { get; set; }
     public string Foreground { get; set; }
     public List<IncidentProcess> Processes { get; init; } = new();
+
+    /// <summary>What the machine was doing when the incident was confirmed; empty in incidents of older versions.</summary>
+    public Dictionary<HistoryChannel, float> Context { get; init; } = new();
+
+    /// <summary>Duration in seconds; 0 while it is open or when its end was never recorded.</summary>
+    public double Seconds => EndUtc is DateTime end ? Math.Max(0, (end - StartUtc).TotalSeconds) : 0;
 
     public TelemetryRule Rule => TelemetryRuleCatalog.Find(RuleId);
 
@@ -57,24 +63,19 @@ public static class IncidentLog
             if (incident.Foreground != null)
                 writer.WriteString("fg", incident.Foreground);
 
-            if (incident.Processes.Count > 0)
+            WriteProcesses(writer, incident.Processes);
+            if (incident.Context.Count > 0)
             {
-                writer.WriteStartArray("procs");
-                foreach (IncidentProcess p in incident.Processes)
-                {
-                    writer.WriteStartObject();
-                    writer.WriteString("n", p.Name);
-                    WriteNumber(writer, "v", p.Value);
-                    writer.WriteString("u", p.Unit);
-                    writer.WriteEndObject();
-                }
-
-                writer.WriteEndArray();
+                writer.WriteStartObject("ctx");
+                foreach ((HistoryChannel channel, float value) in incident.Context)
+                    WriteNumber(writer, channel.ToString(), value);
+                writer.WriteEndObject();
             }
         });
     }
 
-    public static void AppendEnd(HistoryStore store, HistoryIncident incident)
+    /// <param name="withProcesses">The programs were only found at the end (the start line has none).</param>
+    public static void AppendEnd(HistoryStore store, HistoryIncident incident, bool withProcesses = false)
     {
         Append(store, incident.StartUtc, writer =>
         {
@@ -84,6 +85,8 @@ public static class IncidentLog
             writer.WriteString("end", (incident.EndUtc ?? DateTime.UtcNow).ToString("O", CultureInfo.InvariantCulture));
             WriteNumber(writer, "peak", incident.Peak);
             writer.WriteString("msg", incident.Message);
+            if (withProcesses)
+                WriteProcesses(writer, incident.Processes);
         });
     }
 
@@ -94,21 +97,7 @@ public static class IncidentLog
         Dictionary<string, HistoryIncident> byKey = new();
         for (DateTime day = fromUtc.Date; day <= toUtc.Date; day = day.AddDays(1))
         {
-            string path = store.IncidentsPath(day);
-            if (!File.Exists(path))
-                continue;
-
-            string text;
-            try
-            {
-                text = Encoding.UTF8.GetString(HistoryStore.ReadShared(path));
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                continue;
-            }
-
-            foreach (string line in text.Split('\n'))
+            foreach (string line in store.ReadIncidentLines(day).Split('\n'))
                 ReadLine(line, fromUtc, toUtc, incidents, byKey);
         }
 
@@ -136,6 +125,8 @@ public static class IncidentLog
                     open.Peak = ReadNumber(root, "peak");
                     if (root.TryGetProperty("msg", out JsonElement endMsg))
                         open.Message = endMsg.GetString();
+                    if (open.Processes.Count == 0)
+                        ReadProcesses(root, open.Processes);
                 }
 
                 return;
@@ -155,10 +146,14 @@ public static class IncidentLog
                 Foreground = root.TryGetProperty("fg", out JsonElement fg) ? fg.GetString() : null
             };
 
-            if (root.TryGetProperty("procs", out JsonElement procs))
+            ReadProcesses(root, incident.Processes);
+            if (root.TryGetProperty("ctx", out JsonElement context))
             {
-                foreach (JsonElement p in procs.EnumerateArray())
-                    incident.Processes.Add(new IncidentProcess(p.GetProperty("n").GetString(), ReadNumber(p, "v"), p.GetProperty("u").GetString()));
+                foreach (JsonProperty property in context.EnumerateObject())
+                {
+                    if (Enum.TryParse(property.Name, out HistoryChannel channel) && property.Value.ValueKind == JsonValueKind.Number)
+                        incident.Context[channel] = property.Value.GetSingle();
+                }
             }
 
             incidents.Add(incident);
@@ -168,6 +163,46 @@ public static class IncidentLog
         {
             // A line cut by a crash, or written by a newer version: skipped.
         }
+    }
+
+    private static void WriteProcesses(Utf8JsonWriter writer, List<IncidentProcess> processes)
+    {
+        if (processes.Count == 0)
+            return;
+
+        writer.WriteStartArray("procs");
+        foreach (IncidentProcess p in processes)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("n", p.Name);
+            WriteNumber(writer, "v", p.Value);
+            writer.WriteString("u", p.Unit);
+            if (p.Count > 1)
+                writer.WriteNumber("c", p.Count);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    // Older versions wrote one entry per process, so the same program could fill the three places: added up here.
+    private static void ReadProcesses(JsonElement root, List<IncidentProcess> result)
+    {
+        if (!root.TryGetProperty("procs", out JsonElement procs))
+            return;
+
+        foreach (JsonElement p in procs.EnumerateArray())
+        {
+            IncidentProcess read = new(p.GetProperty("n").GetString(), ReadNumber(p, "v"), p.GetProperty("u").GetString(),
+                p.TryGetProperty("c", out JsonElement count) ? count.GetInt32() : 1);
+            int same = result.FindIndex(x => x.Name == read.Name && x.Unit == read.Unit);
+            if (same < 0)
+                result.Add(read);
+            else
+                result[same] = read with { Value = result[same].Value + read.Value, Count = result[same].Count + read.Count };
+        }
+
+        result.Sort((a, b) => b.Value.CompareTo(a.Value));
     }
 
     private static void Append(HistoryStore store, DateTime startUtc, Action<Utf8JsonWriter> body)
@@ -181,9 +216,7 @@ public static class IncidentLog
         }
 
         buffer.WriteByte((byte)'\n');
-        Directory.CreateDirectory(store.Directory);
-        using FileStream stream = new(store.IncidentsPath(startUtc.Date), FileMode.Append, FileAccess.Write, FileShare.Read);
-        buffer.WriteTo(stream);
+        store.AppendIncidentLine(startUtc.Date, buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
     }
 
     private static void WriteNumber(Utf8JsonWriter writer, string name, float value)

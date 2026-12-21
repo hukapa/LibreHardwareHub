@@ -61,6 +61,18 @@ public static class HistoryChannels
         "FPS", "FPS"
     };
 
+    /// <summary>
+    /// False for readings no real machine gives: a drive that answers 0 °C while it wakes up, or the thousands of FPS of a
+    /// loading screen. They are neither recorded nor counted, or they would become the minimum and maximum of the period.
+    /// </summary>
+    public static bool IsPlausible(HistoryChannel channel, float value) => channel switch
+    {
+        HistoryChannel.CpuTemp or HistoryChannel.GpuTemp or HistoryChannel.GpuHotSpot or HistoryChannel.DiskTemp => value is > 0 and < 150,
+        HistoryChannel.Fps => value is >= 5 and <= 1000,
+        HistoryChannel.OnePercentLow => value is >= 1 and <= 1000,
+        _ => value >= 0
+    };
+
     public static string Name(HistoryChannel channel) => Names[(int)channel];
 
     public static string Unit(HistoryChannel channel) => Units[(int)channel];

@@ -12,7 +12,7 @@ namespace LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
 /// <summary>
 /// Live incident detection: every sample goes through the rule catalog. When a rule starts to hold, the process list is
-/// read once ("before"); when it is confirmed, it is read again ("after") and the three processes that used the most of
+/// read once ("before"); when it is confirmed, it is read again ("after") and the three programs that used the most of
 /// what the rule is about (CPU time between the two pictures, private memory or I/O) are written with the incident,
 /// plus the application in front. Process names are read from the kernel's list only; no process is ever opened.
 /// </summary>
@@ -20,12 +20,20 @@ public sealed partial class TelemetryHistoryService
 {
     private const int TopProcesses = 3;
 
+    // Written with every incident, so it can be read later without crossing it with the minutes.
+    private static readonly HistoryChannel[] ContextChannels =
+    {
+        HistoryChannel.CpuTemp, HistoryChannel.CpuLoad, HistoryChannel.GpuTemp, HistoryChannel.GpuLoad,
+        HistoryChannel.RamPercent, HistoryChannel.CommitPercent, HistoryChannel.DiskActivity, HistoryChannel.Fps
+    };
+
     private RuleEvaluator _rules;
     private ProcessSnapshot _processes;
     private readonly List<RuleEvent> _events = new();
     private readonly List<ProcessSample> _before = new();
     private readonly List<ProcessSample> _after = new();
     private readonly Dictionary<(int, long), ProcessSample> _beforeIndex = new();
+    private readonly Dictionary<string, (double Value, int Count)> _programs = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HistoryIncident> _open = new();
     private long _beforeTimestamp;
 
@@ -89,6 +97,7 @@ public sealed partial class TelemetryHistoryService
         _before.Clear();
         _after.Clear();
         _beforeIndex.Clear();
+        _programs.Clear();
         _open.Clear();
         _beforeTimestamp = 0;
     }
@@ -113,6 +122,12 @@ public sealed partial class TelemetryHistoryService
             Unit = e.Rule.Unit,
             Message = e.Rule.Describe(e.Peak, e.Seconds)
         };
+
+        foreach (HistoryChannel channel in ContextChannels)
+        {
+            if (!float.IsNaN(_sample[(int)channel]))
+                incident.Context[channel] = _sample[(int)channel];
+        }
 
         if (_includeProcessNames)
         {
@@ -143,7 +158,17 @@ public sealed partial class TelemetryHistoryService
         incident.EndUtc = utc;
         incident.Peak = e.Peak;
         incident.Message = e.Rule.Describe(e.Peak, (utc - incident.StartUtc).TotalSeconds);
-        Write(() => IncidentLog.AppendEnd(_store, incident));
+
+        // Nobody stood out in the seconds before the confirmation: ranked again over the whole incident.
+        bool late = _includeProcessNames && incident.Processes.Count == 0 && _beforeTimestamp != 0;
+        if (late)
+        {
+            long now = 0;
+            Capture(_after, ref now);
+            Rank(e.Rule.Dimension, Stopwatch.GetElapsedTime(_beforeTimestamp, now).TotalSeconds, incident.Processes);
+        }
+
+        Write(() => IncidentLog.AppendEnd(_store, incident, late));
     }
 
     private void Capture(List<ProcessSample> target, ref long timestamp)
@@ -157,47 +182,46 @@ public sealed partial class TelemetryHistoryService
         timestamp = Stopwatch.GetTimestamp();
     }
 
-    // Top processes of the "after" picture by the rule's dimension. Names are read before the next query.
+    // Top programs of the "after" picture by the rule's dimension, adding up the processes of the same executable (a
+    // browser or an editor runs dozens of them). Names are read before the next query.
     private void Rank(RuleDimension dimension, double elapsed, List<IncidentProcess> result)
     {
         _beforeIndex.Clear();
         foreach (ProcessSample p in _before)
             _beforeIndex[(p.Pid, p.CreateTime)] = p;
 
-        Span<int> top = stackalloc int[TopProcesses];
-        Span<double> score = stackalloc double[TopProcesses];
-        top.Fill(-1);
-        for (int i = 0; i < _after.Count; i++)
+        _programs.Clear();
+        foreach (ProcessSample p in _after)
         {
-            ProcessSample p = _after[i];
             double value = Score(dimension, p, elapsed);
-            for (int slot = 0; slot < TopProcesses; slot++)
-            {
-                if (top[slot] >= 0 && value <= score[slot])
-                    continue;
+            if (value <= 0 || _processes.NameOf(p) is not { Length: > 0 } name)
+                continue;
 
-                for (int k = TopProcesses - 1; k > slot; k--)
-                {
-                    top[k] = top[k - 1];
-                    score[k] = score[k - 1];
-                }
-
-                top[slot] = i;
-                score[slot] = value;
-                break;
-            }
+            _programs.TryGetValue(name, out (double Value, int Count) sum);
+            _programs[name] = (sum.Value + value, sum.Count + 1);
         }
 
-        string unit = dimension switch { RuleDimension.Memory => "MB", RuleDimension.Io => "MB/s", _ => "% CPU" };
-        double minimum = dimension == RuleDimension.Memory ? 1 : 0.5;
-        for (int slot = 0; slot < TopProcesses; slot++)
+        (string unit, double minimum) = dimension switch
         {
-            if (top[slot] < 0 || score[slot] < minimum)
+            RuleDimension.Memory => ("MB", 1),
+            RuleDimension.Io => ("MB/s", 0.05),
+            _ => ("% CPU", 0.5)
+        };
+
+        while (result.Count < TopProcesses)
+        {
+            string best = null;
+            foreach (KeyValuePair<string, (double Value, int Count)> pair in _programs)
+            {
+                if (pair.Value.Value >= minimum && (best == null || pair.Value.Value > _programs[best].Value))
+                    best = pair.Key;
+            }
+
+            if (best == null)
                 break;
 
-            string name = _processes.NameOf(_after[top[slot]]);
-            if (name != null)
-                result.Add(new IncidentProcess(name, (float)Math.Round(score[slot], 1), unit));
+            _programs.Remove(best, out (double Value, int Count) top);
+            result.Add(new IncidentProcess(best, (float)Math.Round(top.Value, dimension == RuleDimension.Io ? 2 : 1), unit, top.Count));
         }
     }
 

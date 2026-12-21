@@ -52,7 +52,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
     private readonly Dictionary<string, ushort> _nameIndex = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _newNames = new();
     private DateTime _namesDay;
-    private DateTime _retentionDay;
+    private DateTime _maintainedDay;
     private HistoryFlags _nextFlags = HistoryFlags.Start;
     private long _lastTick;
 
@@ -329,12 +329,14 @@ public sealed partial class TelemetryHistoryService : IDisposable
 
         try
         {
-            _store.Append(_pendingDay, _sampler.Limits, _pending.AsSpan(0, _pendingCount * HistoryFormat.RecordSize), _newNames);
-            if (_retentionDay != _pendingDay)
+            // First write of the session or of the day: older files are organised before anything is added.
+            if (_maintainedDay != _pendingDay)
             {
-                _store.ApplyRetention(_retentionDays, DateTime.UtcNow);
-                _retentionDay = _pendingDay;
+                _store.Maintain(_retentionDays, DateTime.UtcNow);
+                _maintainedDay = _pendingDay;
             }
+
+            _store.Append(_pendingDay, _sampler.Limits, _pending.AsSpan(0, _pendingCount * HistoryFormat.RecordSize), _newNames);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

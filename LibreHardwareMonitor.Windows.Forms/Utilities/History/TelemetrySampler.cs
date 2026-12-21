@@ -78,6 +78,12 @@ public sealed class TelemetrySampler
         values[(int)HistoryChannel.Fps] = fps.HasData ? fps.Fps : float.NaN;
         values[(int)HistoryChannel.OnePercentLow] = fps.HasData ? fps.OnePercentLow : float.NaN;
 
+        for (int i = 0; i < HistoryChannels.Count; i++)
+        {
+            if (!HistoryChannels.IsPlausible((HistoryChannel)i, values[i]))
+                values[i] = float.NaN;
+        }
+
         // TjMax = temperature + distance; read while both are live, so a CPU without the sensor keeps 85 °C.
         if (_cpuTemp?.Value is float t && _cpuDistanceToTjMax?.Value is float distance && distance > 0)
             CpuHotLimit = Math.Clamp(t + distance - 10f, 75f, 95f);

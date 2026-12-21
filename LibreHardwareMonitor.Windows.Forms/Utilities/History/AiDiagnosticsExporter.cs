@@ -95,10 +95,15 @@ public static class AiDiagnosticsExporter
           .Append("; Hot Spot >= ").Append(HistoryChannels.GpuHotSpotThreshold.ToString("F0", Pt)).Append(" °C ").AppendLine(Minutes(a.HotSpotAboveSeconds));
 
         sb.AppendLine().Append("## Análise automática: ").AppendLine(TelemetryRuleCatalog.Label(a.Overall));
-        if (a.Findings.Count == 0 && a.Incidents.Count == 0)
+        if (a.Problems.Count == 0)
             sb.AppendLine("- Nenhuma regra disparou no período.");
-        foreach (HistoryFinding f in a.Findings)
-            sb.Append("- [").Append(TelemetryRuleCatalog.Label(f.Rule.Severity)).Append("] ").Append(f.Describe()).Append(". ").AppendLine(f.Rule.Advice);
+        foreach (HistoryProblem p in a.Problems)
+        {
+            sb.Append("- [").Append(TelemetryRuleCatalog.Label(p.Rule.Severity)).Append("] ").Append(p.Rule.Title).Append(". ").Append(p.Describe());
+            if (names && p.Culprit != null)
+                sb.Append(' ').Append(p.DescribeCulprit());
+            sb.AppendLine();
+        }
 
         AppendIncidents(sb, a.Incidents, names, maxIncidents);
 
@@ -147,9 +152,7 @@ public static class AiDiagnosticsExporter
         {
             (HistoryIncident inc, int count) = groups[i];
             sb.Append("- ").Append(Local(inc.StartUtc));
-            if (inc.EndUtc is DateTime end)
-                sb.Append(", ").Append(TelemetryRule.FormatDuration((end - inc.StartUtc).TotalSeconds));
-            sb.Append(" [").Append(TelemetryRuleCatalog.Label(inc.Severity)).Append("] ").Append(inc.Message);
+            sb.Append(" [").Append(TelemetryRuleCatalog.Label(inc.Severity)).Append("] ").Append(inc.Rule?.Describe(inc.Peak, inc.Seconds) ?? inc.Message);
             if (count > 1)
                 sb.Append(" (x").Append(count).Append(", mais recente)");
 
@@ -160,6 +163,8 @@ public static class AiDiagnosticsExporter
                 {
                     IncidentProcess proc = inc.Processes[p];
                     sb.Append(p > 0 ? ", " : string.Empty).Append(proc.Name).Append(' ').Append(proc.Value.ToString("F1", Pt)).Append(' ').Append(proc.Unit);
+                    if (proc.Count > 1)
+                        sb.Append(" em ").Append(proc.Count).Append(" processos");
                 }
             }
 

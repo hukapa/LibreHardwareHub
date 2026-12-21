@@ -67,6 +67,10 @@ public sealed class TelemetryRule
     public string Title { get; init; }
     public RuleSeverity Severity { get; init; }
     public RuleDimension Dimension { get; init; }
+
+    /// <summary>Component the rule is about (the card of the statistics page it shows up in).</summary>
+    public HistoryArea Area { get; init; }
+
     public double SustainSeconds { get; init; }
     public string Unit { get; init; }
 
@@ -82,8 +86,12 @@ public sealed class TelemetryRule
     /// <summary>What to check, in one sentence (shown in the analysis and in the AI export).</summary>
     public string Advice { get; init; }
 
+    /// <summary>"Memória quase esgotada: chegou a 98 % e durou 13 min".</summary>
     public string Describe(float peak, double seconds) =>
-        float.IsNaN(peak) ? $"{Title} durante {FormatDuration(seconds)}" : $"{Title}: {(LowerIsWorse ? "mínimo" : "pico")} {peak:F0} {Unit} durante {FormatDuration(seconds)}";
+        float.IsNaN(peak) ? $"{Title} durante {FormatDuration(seconds)}" : $"{Title}: {FormatPeak(peak)} e durou {FormatDuration(seconds)}";
+
+    /// <summary>"chegou a 98 %" or, for clocks, "desceu a 3200 MHz".</summary>
+    public string FormatPeak(float peak) => $"{(LowerIsWorse ? "desceu a" : "chegou a")} {peak:F0} {Unit}";
 
     public static string FormatDuration(double seconds)
     {
@@ -117,93 +125,93 @@ public static class TelemetryRuleCatalog
     {
         new TelemetryRule
         {
-            Id = "cpu_hot", Title = "CPU perto do limite térmico", Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
+            Id = "cpu_hot", Title = "CPU demasiado quente", Area = HistoryArea.Cpu, Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
             SustainSeconds = 30, Unit = "°C",
             Start = i => i[HistoryChannel.CpuTemp] >= i.Limits.CpuHot,
             Stay = i => i[HistoryChannel.CpuTemp] >= i.Limits.CpuHot - 3,
             Value = i => i[HistoryChannel.CpuTemp],
-            Advice = "Verificar pó nos dissipadores, pasta térmica, assentamento do cooler e a curva das ventoinhas."
+            Advice = "Limpar o pó do dissipador, rever a pasta térmica e subir a curva das ventoinhas na página Ventoinhas."
         },
         new TelemetryRule
         {
-            Id = "gpu_hot", Title = "GPU perto do limite térmico", Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
+            Id = "gpu_hot", Title = "GPU demasiado quente", Area = HistoryArea.Gpu, Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
             SustainSeconds = 30, Unit = "°C",
             Start = i => i[HistoryChannel.GpuTemp] >= i.Limits.GpuHot,
             Stay = i => i[HistoryChannel.GpuTemp] >= i.Limits.GpuHot - 3,
             Value = i => i[HistoryChannel.GpuTemp],
-            Advice = "Verificar fluxo de ar da caixa, pó na placa gráfica e a curva de ventoinhas da GPU."
+            Advice = "Melhorar o fluxo de ar da caixa, limpar o pó da placa e subir a curva de ventoinhas da GPU."
         },
         new TelemetryRule
         {
-            Id = "cpu_throttle", Title = "CPU a reduzir a frequência por temperatura", Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
+            Id = "cpu_throttle", Title = "CPU a perder velocidade por calor", Area = HistoryArea.Cpu, Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
             SustainSeconds = 20, Unit = "MHz", LowerIsWorse = true,
             Start = i => i[HistoryChannel.CpuLoad] >= 80 && i[HistoryChannel.CpuTemp] >= i.Limits.CpuHot - 5 && i[HistoryChannel.CpuClock] < i.CpuReferenceClock * 0.85f,
             Stay = i => i[HistoryChannel.CpuLoad] >= 70 && i[HistoryChannel.CpuClock] < i.CpuReferenceClock * 0.9f,
             Value = i => i[HistoryChannel.CpuClock],
-            Advice = "Throttling térmico provável: a frequência caiu abaixo da observada com a mesma carga e a CPU fria."
+            Advice = "A CPU baixou a frequência para se proteger da temperatura. Melhorar o arrefecimento devolve o desempenho."
         },
         new TelemetryRule
         {
-            Id = "gpu_throttle", Title = "GPU a reduzir a frequência por temperatura", Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
+            Id = "gpu_throttle", Title = "GPU a perder velocidade por calor", Area = HistoryArea.Gpu, Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
             SustainSeconds = 20, Unit = "MHz", LowerIsWorse = true,
             Start = i => i[HistoryChannel.GpuLoad] >= 90 && i[HistoryChannel.GpuTemp] >= i.Limits.GpuHot - 5 && i[HistoryChannel.GpuClock] < i.GpuReferenceClock * 0.85f,
             Stay = i => i[HistoryChannel.GpuLoad] >= 80 && i[HistoryChannel.GpuClock] < i.GpuReferenceClock * 0.9f,
             Value = i => i[HistoryChannel.GpuClock],
-            Advice = "Throttling térmico provável da GPU: menos frequência com a mesma carga e temperatura alta."
+            Advice = "A GPU baixou a frequência para se proteger da temperatura. Melhorar o arrefecimento devolve o desempenho."
         },
         new TelemetryRule
         {
-            Id = "hotspot_delta", Title = "Diferença grande entre GPU Core e Hot Spot", Severity = RuleSeverity.Attention, Dimension = RuleDimension.Cpu,
+            Id = "hotspot_delta", Title = "Hot Spot da GPU muito acima do núcleo", Area = HistoryArea.Gpu, Severity = RuleSeverity.Attention, Dimension = RuleDimension.Cpu,
             SustainSeconds = 60, Unit = "°C",
             Start = i => i[HistoryChannel.GpuLoad] >= 70 && i[HistoryChannel.GpuHotSpot] - i[HistoryChannel.GpuTemp] >= 30,
             Stay = i => i[HistoryChannel.GpuLoad] >= 60 && i[HistoryChannel.GpuHotSpot] - i[HistoryChannel.GpuTemp] >= 25,
             Value = i => i[HistoryChannel.GpuHotSpot] - i[HistoryChannel.GpuTemp],
-            Advice = "Diferença acima de 25-30 °C sob carga costuma indicar pasta térmica seca ou mau contacto do dissipador da GPU."
+            Advice = "Uma diferença acima de 25-30 °C sob carga costuma indicar pasta térmica seca ou dissipador mal assente."
         },
         new TelemetryRule
         {
-            Id = "idle_cpu", Title = "CPU ocupada com o utilizador ausente", Severity = RuleSeverity.Attention, Dimension = RuleDimension.Cpu,
+            Id = "idle_cpu", Title = "CPU a trabalhar sem ninguém ao PC", Area = HistoryArea.Cpu, Severity = RuleSeverity.Attention, Dimension = RuleDimension.Cpu,
             SustainSeconds = 120, Unit = "%",
             Start = i => i.UserAway && i[HistoryChannel.CpuLoad] >= 20,
             Stay = i => i.UserAway && i[HistoryChannel.CpuLoad] >= 15,
             Value = i => i[HistoryChannel.CpuLoad],
-            Advice = "Consumo em segundo plano sem ninguém ao PC: ver os processos indicados (atualizações, indexação, software indesejado)."
+            Advice = "Ver os programas indicados: costumam ser atualizações, indexação ou software indesejado."
         },
         new TelemetryRule
         {
-            Id = "idle_gpu", Title = "GPU ocupada com o utilizador ausente", Severity = RuleSeverity.Attention, Dimension = RuleDimension.Cpu,
+            Id = "idle_gpu", Title = "GPU a trabalhar sem ninguém ao PC", Area = HistoryArea.Gpu, Severity = RuleSeverity.Attention, Dimension = RuleDimension.Cpu,
             SustainSeconds = 120, Unit = "%",
             Start = i => i.UserAway && i[HistoryChannel.GpuLoad] >= 50,
             Stay = i => i.UserAway && i[HistoryChannel.GpuLoad] >= 40,
             Value = i => i[HistoryChannel.GpuLoad],
-            Advice = "GPU carregada no ambiente de trabalho sem utilizador: um jogo minimizado, um launcher ou um minerador."
+            Advice = "Um jogo aberto em segundo plano ou um launcher é o mais comum. Se nada o justificar, analisar o PC contra mineradores."
         },
         new TelemetryRule
         {
-            Id = "idle_disk", Title = "Disco ocupado com o utilizador ausente", Severity = RuleSeverity.Attention, Dimension = RuleDimension.Io,
+            Id = "idle_disk", Title = "Disco a trabalhar sem ninguém ao PC", Area = HistoryArea.Disk, Severity = RuleSeverity.Attention, Dimension = RuleDimension.Io,
             SustainSeconds = 180, Unit = "%",
             Start = i => i.UserAway && i[HistoryChannel.DiskActivity] >= 80,
             Stay = i => i.UserAway && i[HistoryChannel.DiskActivity] >= 60,
             Value = i => i[HistoryChannel.DiskActivity],
-            Advice = "Escrita ou leitura contínua sem utilizador: ver os processos com mais I/O (cópias de segurança, antivírus, sincronização)."
+            Advice = "Costuma ser antivírus, cópias de segurança, atualizações ou sincronização. Só preocupa se for diário e longo."
         },
         new TelemetryRule
         {
-            Id = "memory_pressure", Title = "Memória comprometida quase esgotada", Severity = RuleSeverity.Alert, Dimension = RuleDimension.Memory,
+            Id = "memory_pressure", Title = "Memória quase esgotada", Area = HistoryArea.Memory, Severity = RuleSeverity.Alert, Dimension = RuleDimension.Memory,
             SustainSeconds = 30, Unit = "%",
             Start = i => i[HistoryChannel.CommitPercent] >= 90,
             Stay = i => i[HistoryChannel.CommitPercent] >= 87,
             Value = i => i[HistoryChannel.CommitPercent],
-            Advice = "A memória comprometida (RAM + ficheiro de paginação) está perto do limite: risco de bloqueios e de falhas das aplicações."
+            Advice = "Fechar os programas indicados quando não são precisos ou aumentar o ficheiro de paginação do Windows. Se for frequente, mais RAM resolve."
         },
         new TelemetryRule
         {
-            Id = "fan_stopped", Title = "Ventoinha parada com a CPU quente", Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
+            Id = "fan_stopped", Title = "Ventoinha parada com a CPU quente", Area = HistoryArea.Fans, Severity = RuleSeverity.Alert, Dimension = RuleDimension.Cpu,
             SustainSeconds = 30, Unit = "°C",
             Start = i => i[HistoryChannel.FanMinRpm] <= 0 && i[HistoryChannel.CpuTemp] >= 70,
             Stay = i => i[HistoryChannel.FanMinRpm] <= 0 && i[HistoryChannel.CpuTemp] >= 65,
             Value = i => i[HistoryChannel.CpuTemp],
-            Advice = "Uma ventoinha da motherboard que estava a rodar parou enquanto a CPU aquecia: cabo, rolamento ou curva da BIOS."
+            Advice = "Verificar o cabo e o rolamento da ventoinha e a curva definida na BIOS."
         }
     };
 

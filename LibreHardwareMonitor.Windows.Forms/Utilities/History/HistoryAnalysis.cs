@@ -30,11 +30,11 @@ public sealed class HistoryFinding
     public int Episodes { get; set; }
     public double Seconds { get; set; }
     public float Peak { get; set; } = float.NaN;
+    public DateTime PeakUtc { get; set; }
     public DateTime LastUtc { get; set; }
 
-    public string Describe() =>
-        $"{Rule.Title}: {Episodes} {(Episodes == 1 ? "episódio" : "episódios")}, {TelemetryRule.FormatDuration(Seconds)} no total" +
-        (float.IsNaN(Peak) ? string.Empty : $", {(Rule.LowerIsWorse ? "mínimo" : "pico")} {Peak:F0} {Rule.Unit}");
+    /// <summary>Local days on which the rule matched.</summary>
+    public HashSet<DateTime> Days { get; } = new();
 }
 
 /// <summary>Highest temperature of one component on one local day, with the application in front at that minute.</summary>
@@ -72,6 +72,15 @@ public sealed class HistoryAnalysis
     public long HotSpotAboveSeconds { get; private set; }
     public List<HistoryFinding> Findings { get; } = new();
     public List<DailyPeak> Peaks { get; } = new();
+
+    /// <summary>Incidents and findings as one entry per rule, worst first (what the page and the export show).</summary>
+    public List<HistoryProblem> Problems { get; private set; } = new();
+
+    /// <summary>Programs by time in front, most used first.</summary>
+    public List<AppUsage> Apps { get; private set; } = new();
+
+    /// <summary>True when the period covers several days, so it reads better day by day than minute by minute.</summary>
+    public bool IsDaily => (ToUtc - FromUtc).TotalHours > 25;
 
     /// <summary>Worst severity among the findings and the incidents of the period.</summary>
     public RuleSeverity Overall { get; private set; }
@@ -116,6 +125,9 @@ public sealed class HistoryAnalysis
 
     public static HistoryAnalysis Build(HistoryPeriod period, DateTime fromUtc, DateTime toUtc, List<HistoryBucket> buckets, List<HistoryIncident> incidents, HistoryLimits limits)
     {
+        foreach (HistoryBucket b in buckets)
+            b.DropImplausible();
+
         buckets.Sort((a, b) => a.MinuteUnix.CompareTo(b.MinuteUnix));
         incidents.Sort((a, b) => a.StartUtc.CompareTo(b.StartUtc));
         HistoryAnalysis analysis = new()
@@ -137,38 +149,18 @@ public sealed class HistoryAnalysis
                 analysis.Overall = incident.Severity;
         }
 
+        analysis.Problems = HistoryProblem.Group(incidents, analysis.Findings);
+        analysis.Apps = AppUsage.Collect(buckets);
         return analysis;
     }
 
-    /// <summary>
-    /// Averages of a channel in <paramref name="points" /> equal slices of the period; NaN where nothing was recorded, so
-    /// a chart shows the gaps instead of joining across them.
-    /// </summary>
-    public float[] Series(HistoryChannel channel, int points)
+    /// <summary>The same analysis for one local day of this period, without reading the files again.</summary>
+    public HistoryAnalysis ForDay(DateTime localDay)
     {
-        float[] series = new float[points];
-        double[] sum = new double[points];
-        int[] count = new int[points];
-        long from = new DateTimeOffset(FromUtc, TimeSpan.Zero).ToUnixTimeSeconds();
-        double span = Math.Max(60, (ToUtc - FromUtc).TotalSeconds);
-        foreach (HistoryBucket b in Buckets)
-        {
-            float v = b.Avg(channel);
-            if (float.IsNaN(v))
-                continue;
-
-            int slot = (int)((b.MinuteUnix - from) / span * points);
-            if (slot < 0 || slot >= points)
-                continue;
-
-            sum[slot] += v;
-            count[slot]++;
-        }
-
-        for (int i = 0; i < points; i++)
-            series[i] = count[i] > 0 ? (float)(sum[i] / count[i]) : float.NaN;
-
-        return series;
+        DateTime from = localDay.Date.ToUniversalTime();
+        DateTime to = localDay.Date.AddDays(1).ToUniversalTime();
+        return Build(Period, from, to < ToUtc ? to : ToUtc,
+            Buckets.FindAll(b => b.Utc >= from && b.Utc < to), Incidents.FindAll(i => i.StartUtc >= from && i.StartUtc < to), Limits);
     }
 
     private void Summarize()
@@ -266,8 +258,12 @@ public sealed class HistoryAnalysis
             finding.Episodes++;
             finding.Seconds += e.Seconds;
             finding.LastUtc = utc;
+            finding.Days.Add(utc.ToLocalTime().Date);
             if (!float.IsNaN(e.Peak) && (float.IsNaN(finding.Peak) || (e.Rule.LowerIsWorse ? e.Peak < finding.Peak : e.Peak > finding.Peak)))
+            {
                 finding.Peak = e.Peak;
+                finding.PeakUtc = utc;
+            }
         }
     }
 
