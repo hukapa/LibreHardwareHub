@@ -69,7 +69,7 @@ public class SystemTray : IDisposable
         {
             SendHideShowCommand();
         };
-        _mainIcon.Icon = EmbeddedResources.GetIcon("smallicon.ico", System.Windows.Forms.SystemInformation.SmallIconSize);
+        _mainIcon.Icon = new System.Drawing.Icon(EmbeddedResources.AppIcon, System.Windows.Forms.SystemInformation.SmallIconSize);
         _mainIcon.Text = AppInfo.Name;
     }
 

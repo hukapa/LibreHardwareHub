@@ -46,7 +46,7 @@ public class EmbeddedResources
     /// <summary>Application icon shared by every window (never disposed: it lives as long as the process).</summary>
     public static Icon AppIcon => s_appIcon ??= GetIcon("icon.ico");
 
-    public static Icon GetIcon(string name, Size size = default)
+    private static Icon GetIcon(string name)
     {
         name = $"{ResourceNamespace}." + name;
         string[] names = Assembly.GetExecutingAssembly().GetManifestResourceNames();
@@ -56,7 +56,7 @@ public class EmbeddedResources
             {
                 using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(names[i]))
                 {
-                    return size.IsEmpty ? new Icon(stream) : new Icon(stream, size);
+                    return new Icon(stream);
                 }
             }
         }
