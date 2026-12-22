@@ -22,8 +22,6 @@ public sealed class SettingsContext
 
     public UserOption MinimizeOnClose { get; init; }
 
-    public UserOption MinimizeToTray { get; init; }
-
     /// <summary>The saved theme choice: "auto" or a theme id.</summary>
     public Func<string> GetTheme { get; init; }
 

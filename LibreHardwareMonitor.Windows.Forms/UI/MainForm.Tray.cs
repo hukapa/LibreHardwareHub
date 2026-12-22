@@ -93,9 +93,14 @@ public sealed partial class MainForm
         }
         else
         {
-            ApplyAdaptivePolling();
-            TryTrimWorkingSetOnce();
+            OnHiddenToTray();
         }
+    }
+
+    private void OnHiddenToTray()
+    {
+        ApplyAdaptivePolling();
+        TryTrimWorkingSetOnce();
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -104,10 +109,7 @@ public sealed partial class MainForm
         {
             e.Cancel = true;
             Visible = false;
-            if (!_systemTray.IsMainIconEnabled)
-                _systemTray.IsMainIconEnabled = true;
-            ApplyAdaptivePolling();
-            TryTrimWorkingSetOnce();
+            OnHiddenToTray();
             return;
         }
 
@@ -152,20 +154,10 @@ public sealed partial class MainForm
             return;
         }
 
-        const int WM_SYSCOMMAND = 0x112;
         const int WM_WININICHANGE = 0x001A;
-        const int SC_CLOSE = 0xF060;
-
-        // SC_MINIMIZE is left to Windows: a click on the taskbar button sends it too, and the window has to stay there.
-        // Only the window's own minimize button goes to the tray (see RunCaptionButton).
-        int sysCmd = (int)(m.WParam.ToInt64() & 0xFFF0);
         if (m.Msg == WM_WININICHANGE && Marshal.PtrToStringUni(m.LParam) == "ImmersiveColorSet" && _settings.GetValue("theme", AutoTheme) == AutoTheme)
         {
             Theme.SetAutoTheme();
-        }
-        else if (_minimizeOnClose.Value && m.Msg == WM_SYSCOMMAND && sysCmd == SC_CLOSE)
-        {
-            SysTrayHideShow();
         }
         else
         {
@@ -185,8 +177,7 @@ public sealed partial class MainForm
         // might be lost
         _systemTray.IsMainIconEnabled = false;
         _computer.Reset();
-        // restore the MainIcon setting
-        _systemTray.IsMainIconEnabled = _minimizeToTray.Value;
+        _systemTray.IsMainIconEnabled = true;
     }
 
 }

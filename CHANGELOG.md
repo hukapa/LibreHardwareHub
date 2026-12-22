@@ -3,6 +3,11 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.15.0 - 2026-12-22
+
+### Melhorias e Correcoes
+- Minimizar mantem a aplicacao na barra de tarefas; so o botao X a leva para a bandeja (ou a termina, conforme as Definicoes). A opcao "Minimizar para a bandeja" deixa de existir.
+
 ## v0.14.0 - 2026-12-21
 
 ### Novidades

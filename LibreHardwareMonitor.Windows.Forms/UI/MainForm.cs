@@ -39,7 +39,6 @@ public sealed partial class MainForm : Form
     private readonly UserOption _excludeUsbDevices;
     private readonly UserOption _forceDriveWakeup;
     private readonly UserOption _minimizeOnClose;
-    private readonly UserOption _minimizeToTray;
     private readonly PlotPanel _plotPanel;
     private readonly UserOption _readBatterySensors;
     private readonly UserOption _readCpuSensors;
@@ -340,10 +339,8 @@ public sealed partial class MainForm : Form
         showMax.Changed += delegate { treeView.Columns[3].IsVisible = showMax.Value; };
 
         _startMinimized = new UserOption("startMinMenuItem", false, null, _settings);
-        _minimizeToTray = new UserOption("minTrayMenuItem", true, null, _settings);
-        _minimizeToTray.Changed += delegate { _systemTray.IsMainIconEnabled = _minimizeToTray.Value; };
-
         _minimizeOnClose = new UserOption("minCloseMenuItem", true, null, _settings);
+        _systemTray.IsMainIconEnabled = true;
 
         _autoStart = new UserOption(null, _startupManager.Startup, null, _settings);
         _autoStart.Changed += delegate
@@ -551,15 +548,7 @@ public sealed partial class MainForm : Form
         // From here on every option exists: the tray icon (created early) may now show or hide the window.
         _startupComplete = true;
 
-        if (_startMinimized.Value)
-        {
-            if (!_minimizeToTray.Value)
-            {
-                WindowState = FormWindowState.Minimized;
-                Show();
-            }
-        }
-        else
+        if (!_startMinimized.Value)
         {
             Show();
             BringToForeground();

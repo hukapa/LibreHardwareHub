@@ -54,7 +54,6 @@ public sealed partial class MainForm
                 SetUnit = unit => _unitManager.TemperatureUnit = unit,
                 GetTheme = () => _settings.GetValue("theme", AutoTheme),
                 SetTheme = ApplyThemeChoice,
-                MinimizeToTray = _minimizeToTray,
                 Updates = _updateService,
                 History = _history,
                 Computer = _computer
