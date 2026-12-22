@@ -28,10 +28,15 @@ public sealed partial class MainForm
     private const string ScopeSettingKey = "navigation.scope";
     private const string SidebarModeSettingKey = "navigation.sidebar";
     private const string SidebarCollapsedSettingKey = "navigation.collapsed";
+    private const string StorageSection = "Armazenamento";
     private const int SidebarLogicalWidth = 232;
     private const int SidebarCompactLogicalWidth = 56;
     private const int CompactBreakpointLogical = 860;
     private const int SearchLogicalWidth = 300;
+
+    // Ctrl+1..9 open these entries (by tag, so their place in the sidebar does not matter); null is the overview.
+    private static readonly string[] ShortcutTags =
+        { null, "fan_control", "cpu_tuning", "gpu_tuning", "overlay_hud", "disk_health", "statistics", "settings", "release_notes" };
 
     private SidebarPanel _sidebar;
     private SummaryPanel _summary;
@@ -189,7 +194,7 @@ public sealed partial class MainForm
         return type switch
         {
             HardwareType.Memory => "Memória",
-            HardwareType.Storage => "Armazenamento",
+            HardwareType.Storage => StorageSection,
             HardwareType.Network => "Rede",
             _ => "Hardware"
         };
@@ -208,7 +213,6 @@ public sealed partial class MainForm
         if (scope != null && !_root.Nodes.Contains(scope))
             scope = null;
 
-        // The first entries keep a fixed position: Ctrl+1..9 jump to them.
         const string tools = "Ferramentas";
         string savedScope = _settings.GetValue(ScopeSettingKey, string.Empty);
         List<SidebarItem> items = new()
@@ -217,17 +221,19 @@ public sealed partial class MainForm
             new SidebarItem("Ventoinhas", FluentIcons.ForSensorType(SensorType.Fan), "fan_control", tools),
             new SidebarItem("Ajuste de CPU", FluentIcons.ForHardware(HardwareType.Cpu), "cpu_tuning", tools),
             new SidebarItem("Ajuste de GPU", FluentIcons.ForSensorType(SensorType.Clock), "gpu_tuning", tools),
-            new SidebarItem("Overlay HUD", FluentIcons.ForSensorType(SensorType.Level), "overlay_hud", tools),
-            new SidebarItem("Saúde dos discos", FluentIcons.ForHardware(HardwareType.Storage), "disk_health", tools),
-            // The next two are pinned to the bottom of the pane (outside the scrolling list), still 7th and 8th for Ctrl+7 and Ctrl+8.
+            // Pinned to the bottom of the pane, outside the scrolling list.
+            new SidebarItem("Overlay HUD", FluentIcons.ForSensorType(SensorType.Level), "overlay_hud", footer: true, shortcut: "Ctrl+5"),
             new SidebarItem("Estatísticas", FluentIcons.Statistics, "statistics", footer: true, shortcut: "Ctrl+7"),
             new SidebarItem("Definições", FluentIcons.Settings, "settings", footer: true, shortcut: "Ctrl+8"),
             CreateReleaseNotesItem()
         };
 
         // Devices grouped by kind, so the many memory modules and network adapters do not bury the main components.
-        foreach (string section in new[] { "Hardware", "Memória", "Armazenamento", "Rede" })
+        foreach (string section in new[] { "Hardware", "Memória", StorageSection, "Rede" })
         {
+            if (section == StorageSection)
+                items.Add(new SidebarItem("Saúde dos discos", FluentIcons.ForHardware(HardwareType.Storage), "disk_health", section, shortcut: "Ctrl+6"));
+
             foreach (HardwareNode node in _root.Nodes.OfType<HardwareNode>())
             {
                 if (SidebarSection(node.Hardware.HardwareType) != section)
@@ -460,11 +466,10 @@ public sealed partial class MainForm
             return true;
         }
 
-        // Ctrl+1..9: overview, the six tool pages, the settings and the release notes.
         int shortcut = (int)(keyData & Keys.KeyCode) - (int)Keys.D1;
-        if ((keyData & Keys.Modifiers) == Keys.Control && shortcut is >= 0 and < 9 && _sidebar != null)
+        if ((keyData & Keys.Modifiers) == Keys.Control && shortcut >= 0 && shortcut < ShortcutTags.Length && _sidebar != null)
         {
-            _sidebar.SelectIndex(shortcut);
+            _sidebar.SelectTag(ShortcutTags[shortcut]);
             return true;
         }
 

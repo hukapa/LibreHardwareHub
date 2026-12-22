@@ -7,6 +7,7 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 
 ### Melhorias e Correcoes
 - Minimizar mantem a aplicacao na barra de tarefas; so o botao X a leva para a bandeja (ou a termina, conforme as Definicoes). A opcao "Minimizar para a bandeja" deixa de existir.
+- Barra lateral: "Saude dos discos" passa para a seccao Armazenamento e "Overlay HUD" para o fundo, junto de Estatisticas. Os atalhos `Ctrl+1` a `Ctrl+9` nao mudam.
 
 ## v0.14.0 - 2026-12-21
 

@@ -104,13 +104,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
         /// <summary>Selects the item carrying <paramref name="tag" /> and raises <see cref="SelectionChanged" /> when it changes.</summary>
         public void SelectTag(object tag) => Select(_items.Find(i => Equals(i.Tag, tag)));
 
-        /// <summary>Selects the item at <paramref name="index" /> (in the order given to <see cref="SetItems" />).</summary>
-        public void SelectIndex(int index)
-        {
-            if (index >= 0 && index < _items.Count)
-                Select(_items[index]);
-        }
-
         private void Select(SidebarItem item)
         {
             if (item == null || item == _selected)
