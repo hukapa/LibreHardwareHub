@@ -322,9 +322,9 @@ public sealed class DiskHealthCard : Control, IThemedControl
         Cursor = _toggleBounds.Contains(e.Location) || _copyBounds.Contains(e.Location) ? Cursors.Hand : Cursors.Default;
     }
 
-    protected override void OnMouseClick(MouseEventArgs e)
+    protected override void OnMouseDown(MouseEventArgs e)
     {
-        base.OnMouseClick(e);
+        base.OnMouseDown(e);
         if (e.Button != MouseButtons.Left || _report?.Smart == null)
             return;
 

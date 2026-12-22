@@ -9,6 +9,7 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 - Logotipo novo na janela, barra de tarefas, bandeja, executavel e instalador.
 
 ### Melhorias e Correcoes
+- Cartoes, grupos e tabela S.M.A.R.T. abrem e fecham assim que se carrega no botao do rato, e os cliques rapidos seguidos deixam de se perder.
 - Minimizar mantem a aplicacao na barra de tarefas; so o botao X a leva para a bandeja (ou a termina, conforme as Definicoes). A opcao "Minimizar para a bandeja" deixa de existir.
 - Barra lateral: "Saude dos discos" passa para a seccao Armazenamento e "Overlay HUD" para o fundo, junto de Estatisticas. Os atalhos `Ctrl+1` a `Ctrl+9` nao mudam.
 

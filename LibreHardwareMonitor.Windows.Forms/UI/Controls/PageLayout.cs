@@ -638,9 +638,9 @@ public sealed class GroupHeader : Control, IThemedControl
         Invalidate();
     }
 
-    protected override void OnMouseClick(MouseEventArgs e)
+    protected override void OnMouseDown(MouseEventArgs e)
     {
-        base.OnMouseClick(e);
+        base.OnMouseDown(e);
         if (_collapsible && e.Button == MouseButtons.Left)
         {
             _collapsed = !_collapsed;

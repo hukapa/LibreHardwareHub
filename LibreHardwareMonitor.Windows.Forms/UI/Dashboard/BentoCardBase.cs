@@ -246,9 +246,10 @@ public abstract partial class BentoCardBase : Control, IThemedControl, IWrapGrid
         Invalidate();
     }
 
-    protected override void OnMouseClick(MouseEventArgs e)
+    // Mouse down, not click: it answers at once, and Windows drops the click event of the second of two quick presses.
+    protected override void OnMouseDown(MouseEventArgs e)
     {
-        base.OnMouseClick(e);
+        base.OnMouseDown(e);
         if (e.Button == MouseButtons.Left)
             IsExpanded = !IsExpanded;
     }
