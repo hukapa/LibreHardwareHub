@@ -752,3 +752,11 @@
 * **Regra:** `history.retentionMonths` com 0 (nunca apagar, omissao), 1, 3, 6 ou 12. A chave antiga `history.retentionDays` e ignorada, por isso quem vinha de uma versao anterior tambem passa a nao apagar nada.
 * **Seguranca:** escolher um limite apaga logo os dias mais antigos; se houver algum, a aplicacao pede confirmacao. Os atalhos de periodo das Estatisticas passam a aparecer sempre todos.
 * **Medido (dados simulados, 401 dias):** abrir 30, 90 e 365 dias demora 0,1, 0,4 e 0,7 s e ocupa 13, 39 e 160 MB enquanto a pagina esta visivel; a primeira compressao de 400 dias demorou 5 s.
+
+---
+
+## 44. Fase 43: Minimizar, Barra Lateral, Logotipo e Cliques
+* **Minimizar:** fica sempre na barra de tarefas; so o X vai para a bandeja. A chave antiga `minTrayMenuItem` e ignorada e o icone da bandeja esta sempre ativo (cede o lugar aos sensores que o utilizador la puser).
+* **Barra lateral:** "Saude dos discos" na seccao Armazenamento e "Overlay HUD" no fundo. Os atalhos `Ctrl+1` a `Ctrl+9` passam a procurar o destino pelo nome interno (`ShortcutTags`), por isso mover entradas ja nao os altera.
+* **Logotipo:** um so `icon.ico` (16 a 256 px, transparente) serve janela, barra de tarefas, bandeja, executavel e instalador; `smallicon.ico` e `icon.xcf` sairam.
+* **Cartoes:** abrir um cartao demora cerca de 14 ms ate ao ecra; o atraso sentido era o Windows tratar o segundo clique rapido como duplo clique, que era ignorado. Os cartoes, grupos e tabela S.M.A.R.T. reagem agora em `OnMouseDown`.
