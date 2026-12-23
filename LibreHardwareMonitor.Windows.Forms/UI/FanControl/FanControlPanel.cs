@@ -271,9 +271,9 @@ public sealed class FanControlPanel : UserControl, IThemedControl
                 return;
             }
 
-            string text = $"Aplicar o perfil «{name}» a {targets} {(targets == 1 ? "canal" : "canais")}?\n\n" +
-                          "A bomba, os canais por identificar e os canais não usados não são alterados.";
-            if (MessageBox.Show(FindForm(), text, "Perfil global", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            if (!FluentConfirmDialog.Ask(FindForm(), $"Aplicar o perfil {name}?",
+                    $"{(targets == 1 ? "1 canal passa" : $"{targets} canais passam")} já para a curva deste perfil. As curvas que tiver ajustado à mão nesses canais são substituídas.\n\n" +
+                    "A bomba, os canais por identificar e os canais não usados não são alterados.", "Aplicar perfil"))
             {
                 SelectPreset(_engine.ActivePreset);
                 return;

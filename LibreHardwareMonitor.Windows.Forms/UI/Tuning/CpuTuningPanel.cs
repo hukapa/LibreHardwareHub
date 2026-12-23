@@ -389,7 +389,9 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
 
     private void BtnResetStock_Click(object sender, EventArgs e)
     {
-        if (_engine == null)
+        if (_engine == null || (!_engine.IsInTestMode && !FluentConfirmDialog.Ask(FindForm(), "Repor os valores de fábrica do processador?",
+                "Os limites de potência e os restantes ajustes feitos aqui são retirados já, e o processador volta ao comportamento de origem.\n\n" +
+                "É seguro e não precisa de reiniciar, mas os valores que tinha escolhido perdem-se.", "Repor valores")))
             return;
 
         if (_engine.ResetToStock(out string error))

@@ -466,7 +466,9 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
 
     private void BtnResetStock_Click(object sender, EventArgs e)
     {
-        if (_selectedDevice == null || _engine == null)
+        if (_selectedDevice == null || _engine == null || (!_engine.IsInTestMode && !FluentConfirmDialog.Ask(FindForm(), "Repor os valores da placa gráfica?",
+                "As frequências, os limites e os restantes ajustes feitos aqui são retirados já, e a placa volta ao comportamento de origem.\n\n" +
+                "É seguro e não precisa de reiniciar, mas os valores que tinha escolhido perdem-se.", "Repor valores")))
             return;
 
         if (_engine.ResetDeviceToStock(_selectedDevice, out string error))

@@ -11,10 +11,13 @@ using LibreHardwareMonitor.Windows.Forms.Utilities;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Controls;
 
-/// <summary>Themed yes/no question with the confirming button on the right (red for a destructive action).</summary>
+/// <summary>
+/// Themed yes/no question with the confirming button on the right (red for a destructive action). For what cannot be undone
+/// it also asks for a tick on a sentence that says so; the confirming button only works after it.
+/// </summary>
 public sealed class FluentConfirmDialog : Form
 {
-    private FluentConfirmDialog(string title, string message, string confirmText, bool destructive)
+    private FluentConfirmDialog(string title, string message, string confirmText, bool destructive, string acknowledge)
     {
         Theme theme = Theme.Current;
         Text = title;
@@ -30,7 +33,7 @@ public sealed class FluentConfirmDialog : Form
         AutoScaleMode = AutoScaleMode.None; // sizes below are already in device units
 
         int pad = LogicalToDeviceUnits(18);
-        int width = LogicalToDeviceUnits(400);
+        int width = LogicalToDeviceUnits(460);
         Size text = TextRenderer.MeasureText(message, Font, new Size(width - (pad * 2), 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
         Label body = new()
         {
@@ -46,6 +49,24 @@ public sealed class FluentConfirmDialog : Form
         int y = body.Bottom + LogicalToDeviceUnits(18);
         FluentButton cancel = PageMetrics.FitButton(new FluentButton { Text = "Cancelar" });
         FluentButton confirm = PageMetrics.FitButton(new FluentButton { Text = confirmText, Variant = destructive ? FluentButtonVariant.Danger : FluentButtonVariant.Accent });
+        if (acknowledge != null)
+        {
+            CheckBox tick = new()
+            {
+                Text = acknowledge,
+                UseMnemonic = false,
+                AutoSize = false,
+                Location = new Point(pad, y),
+                Size = new Size(width - (pad * 2), LogicalToDeviceUnits(24)),
+                BackColor = theme.BackgroundColor,
+                ForeColor = theme.ForegroundColor
+            };
+            tick.CheckedChanged += (_, _) => confirm.Enabled = tick.Checked;
+            confirm.Enabled = false;
+            Controls.Add(tick);
+            y = tick.Bottom + LogicalToDeviceUnits(18);
+        }
+
         confirm.Location = new Point(width - pad - confirm.Width, y);
         cancel.Location = new Point(confirm.Left - LogicalToDeviceUnits(8) - cancel.Width, y);
 
@@ -69,9 +90,10 @@ public sealed class FluentConfirmDialog : Form
     }
 
     /// <summary>Shows the question and returns true when the user confirmed.</summary>
-    public static bool Ask(IWin32Window owner, string title, string message, string confirmText, bool destructive = false)
+    /// <param name="acknowledge">Sentence the user has to tick before confirming; for actions that lose data for good.</param>
+    public static bool Ask(IWin32Window owner, string title, string message, string confirmText, bool destructive = false, string acknowledge = null)
     {
-        using FluentConfirmDialog dialog = new(title, message, confirmText, destructive);
+        using FluentConfirmDialog dialog = new(title, message, confirmText, destructive, acknowledge);
         return dialog.ShowDialog(owner) == DialogResult.OK;
     }
 

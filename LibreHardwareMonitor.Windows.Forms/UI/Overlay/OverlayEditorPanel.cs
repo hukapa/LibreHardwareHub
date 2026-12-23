@@ -178,6 +178,11 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
         _toolTip.SetToolTip(reset, "Repõe disposição, cores e tamanhos. Não altera as leituras escolhidas nem os atalhos.");
         reset.Click += (_, _) =>
         {
+            if (!FluentConfirmDialog.Ask(FindForm(), "Repor o aspeto do HUD?",
+                    "A disposição, a posição de cada leitura, as cores, o tamanho do texto e a margem voltam aos valores iniciais. " +
+                    "O que tiver ajustado à mão perde-se.\n\nAs leituras escolhidas e os atalhos ficam como estão.", "Repor aspeto", destructive: true))
+                return;
+
             _config.ResetAppearance();
             Changed(true);
         };
@@ -259,75 +264,6 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
                 _config.TempCritC = v;
                 _config.TempWarnC = Math.Min(_config.TempWarnC, v);
             }, linked: true));
-    }
-
-    private Control BuildPositionCard()
-    {
-        FluentSectionCard card = new()
-        {
-            Title = "Posição e interação",
-            Subtitle = "Onde o HUD fica no ecrã e se reage ao rato.",
-            AutoHeight = true
-        };
-
-        FluentButton clickThrough = new();
-        clickThrough.Click += (_, _) =>
-        {
-            _config.ClickThrough = !_config.ClickThrough;
-            Changed(true);
-        };
-        _sync.Add(() =>
-        {
-            clickThrough.Text = _config.ClickThrough ? "Bloqueado: os cliques passam para o jogo" : "Desbloqueado: arraste o HUD no ecrã";
-            clickThrough.IsActive = !_config.ClickThrough;
-        });
-
-        FluentComboBox anchor = new();
-        foreach ((OverlayAnchor _, string text) in Anchors)
-            anchor.Items.Add(text);
-        anchor.SelectedIndexChanged += (_, _) =>
-        {
-            if (_syncing || anchor.SelectedIndex < 0)
-                return;
-
-            _config.Anchor = Anchors[anchor.SelectedIndex].Anchor;
-            Changed();
-        };
-        _sync.Add(() => anchor.SelectedIndex = Array.FindIndex(Anchors, a => a.Anchor == _config.Anchor));
-
-        FluentComboBox screen = new();
-        screen.Items.Add("Ecrã principal");
-        Screen[] screens = Screen.AllScreens;
-        for (int i = 0; i < screens.Length; i++)
-            screen.Items.Add($"Ecrã {i + 1} ({screens[i].Bounds.Width} x {screens[i].Bounds.Height})");
-        screen.SelectedIndexChanged += (_, _) =>
-        {
-            if (_syncing || screen.SelectedIndex < 0)
-                return;
-
-            _config.ScreenIndex = screen.SelectedIndex - 1;
-            Changed();
-        };
-        _sync.Add(() => screen.SelectedIndex = Math.Clamp(_config.ScreenIndex + 1, 0, screen.Items.Count - 1));
-
-        // Drag mode is the exception: while the HUD is unlocked a quiet warning reminds the player to lock it.
-        ToolbarRow dragWarning = Row();
-        dragWarning.Controls.Add(new FluentBadge { Height = LogicalToDeviceUnits(24) });
-        _sync.Add(() =>
-        {
-            ((FluentBadge)dragWarning.Controls[0]).SetBadge("Modo Arrasto Ativo - Bloqueie antes de jogar", BadgeStyle.Warning);
-            dragWarning.Visible = !_config.ClickThrough;
-        });
-
-        NoteLabel note = new("Nota de jogos: para o HUD aparecer sobre jogos como League of Legends, selecione o modo Sem Bordas (Borderless) nas definições de vídeo do jogo. Zero injeção de DLLs (seguro com anti-cheats).");
-
-        return Stack(card,
-            new SettingRow("Interação com o rato", "Alterna também com o atalho Bloquear/mover", clickThrough, false) { ShowDivider = false },
-            dragWarning,
-            new SettingRow("Âncora", "Canto do ecrã onde o HUD fica preso", anchor, false),
-            new SettingRow("Ecrã", "Monitor usado pelas âncoras fixas", screen, false),
-            Slider("Margem ao ecrã", "Distância às margens nas âncoras fixas", 0, 200, "px", () => _config.Margin, v => _config.Margin = v),
-            note);
     }
 
     private ToolbarRow Row() => new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };

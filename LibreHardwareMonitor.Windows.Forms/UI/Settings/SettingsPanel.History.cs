@@ -23,6 +23,8 @@ public sealed partial class SettingsPanel
         "consumiam), nunca títulos de janelas, separadores ou linhas de comando. Com a aplicação fechada não se regista nada, e os " +
         "dados nunca saem deste PC.";
 
+    private const string KnowItIsFinal = "Compreendo que estes dados não podem ser recuperados";
+
     private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-PT");
 
     private SettingRow _historySizeRow;
@@ -73,8 +75,14 @@ public sealed partial class SettingsPanel
         FluentButton clear = PageMetrics.FitButton(new FluentButton { Text = "Apagar histórico", Variant = FluentButtonVariant.Danger });
         clear.Click += (_, _) =>
         {
-            if (!FluentConfirmDialog.Ask(FindForm(), "Apagar histórico",
-                    "Apagar todo o histórico de telemetria e os incidentes registados? Esta ação não pode ser desfeita.", "Apagar", destructive: true))
+            int days = history.RecordedDays().Count;
+            if (!FluentConfirmDialog.Ask(FindForm(), "Apagar todo o histórico?",
+                    $"Vai apagar deste PC {Days(days)} de histórico ({HistoryStorageText.Size(history.SizeOnDisk())}):\n\n" +
+                    "  -  os resumos por minuto de temperaturas, cargas, ventoinhas e FPS;\n" +
+                    "  -  os alertas e picos registados, com os nomes dos programas;\n" +
+                    "  -  tudo o que a página Estatísticas mostra até agora.\n\n" +
+                    "As definições, os perfis das ventoinhas e o Overlay não mudam. O registo continua ligado e recomeça do zero.",
+                    "Apagar tudo", destructive: true, KnowItIsFinal))
                 return;
 
             history.DeleteAll();
@@ -110,18 +118,21 @@ public sealed partial class SettingsPanel
             folder,
             _historySizeRow,
             new SettingRow("Diagnóstico para IA", "Últimos 7 dias em Markdown, para colar numa IA", exportRow, false),
-            new SettingRow("Limpar", "Remove os ficheiros e o que está em memória", clearRow, false),
+            new SettingRow("Limpar", "Apaga todos os dias guardados; pede confirmação", clearRow, false),
             new NoteLabel(HistoryExplanation));
     }
+
+    private static string Days(int count) => count == 1 ? "1 dia" : $"{count} dias";
 
     // Deleting cannot be undone, so a limit that already has older days asks first.
     private void ChooseRetention(FluentComboBox retention, int months)
     {
         TelemetryHistoryService history = _context.History;
         int lost = history.DaysOlderThan(months);
-        if (lost > 0 && !FluentConfirmDialog.Ask(FindForm(), "Apagar dados antigos",
-                $"Há {(lost == 1 ? "1 dia" : $"{lost} dias")} com mais de {HistoryStorageText.Months(months)} que vão ser apagados agora. Esta ação não pode ser desfeita.",
-                "Apagar", destructive: true))
+        if (lost > 0 && !FluentConfirmDialog.Ask(FindForm(), "Apagar os dados antigos?",
+                $"Ao escolher este prazo, {Days(lost)} com mais de {HistoryStorageText.Months(months)} {(lost == 1 ? "é apagado" : "são apagados")} agora.\n\n" +
+                $"Daqui em diante, cada dia é apagado sozinho quando passar de {HistoryStorageText.Months(months)}. Pode voltar a \"Nunca apagar\" quando quiser, mas o que já foi apagado não volta.",
+                "Apagar dados antigos", destructive: true, KnowItIsFinal))
         {
             _syncing = true;
             retention.SelectedIndex = Array.IndexOf(TelemetryHistoryService.RetentionChoices, history.RetentionMonths);
