@@ -29,6 +29,12 @@ public sealed class OverlayForm : Form
     private bool _dragging;
     private Point _dragOffset;
 
+    // Alignment while dragging: the margins, the edges and the middle of the screen under the cursor.
+    private readonly SnapAxis _snapX = new();
+    private readonly SnapAxis _snapY = new();
+    private SnapGuideWindow _guideX;
+    private SnapGuideWindow _guideY;
+
     public OverlayForm(OverlayConfig config, OverlayTelemetry telemetry)
     {
         _config = config;
@@ -240,7 +246,7 @@ public sealed class OverlayForm : Form
             return;
 
         Point cursor = Cursor.Position;
-        Location = new Point(cursor.X - _dragOffset.X, cursor.Y - _dragOffset.Y);
+        MoveSnapped(new Point(cursor.X - _dragOffset.X, cursor.Y - _dragOffset.Y), Screen.FromPoint(cursor));
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -251,16 +257,71 @@ public sealed class OverlayForm : Form
 
         _dragging = false;
         Capture = false;
-        _config.Anchor = OverlayAnchor.Custom;
+        ReleaseGuides();
         _config.CustomPosition = Location;
+        _config.Anchor = AnchorAt(Location);
         UserMoved?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Alt moves freely, without sticking to the lines.
+    private void MoveSnapped(Point position, Screen screen)
+    {
+        int? lineX = null;
+        int? lineY = null;
+        if ((ModifierKeys & Keys.Alt) == 0)
+        {
+            Rectangle area = screen.WorkingArea;
+            SetLines(_snapX, area.Left, area.Right, screen.Bounds.Left, screen.Bounds.Right);
+            SetLines(_snapY, area.Top, area.Bottom, screen.Bounds.Top, screen.Bounds.Bottom);
+            int tolerance = LogicalToDeviceUnits(12);
+            position = new Point(_snapX.Snap(position.X, Width, tolerance, out lineX), _snapY.Snap(position.Y, Height, tolerance, out lineY));
+        }
+
+        Location = position;
+        _guideX ??= new SnapGuideWindow();
+        _guideY ??= new SnapGuideWindow();
+        _guideX.ShowAt(lineX is { } x ? new Rectangle(Math.Min(x, screen.Bounds.Right - 1), screen.Bounds.Top, 1, screen.Bounds.Height) : null);
+        _guideY.ShowAt(lineY is { } y ? new Rectangle(screen.Bounds.Left, Math.Min(y, screen.Bounds.Bottom - 1), screen.Bounds.Width, 1) : null);
+    }
+
+    private void SetLines(SnapAxis axis, int start, int end, int screenStart, int screenEnd)
+    {
+        axis.Clear();
+        axis.AddEdge(start + _config.Margin);
+        axis.AddEdge(end - _config.Margin);
+        axis.AddEdge(screenStart);
+        axis.AddEdge(screenEnd);
+        axis.AddCenter(start + ((end - start) / 2));
+    }
+
+    // Dropped exactly on a corner or on the middle of an edge, the HUD stays anchored there when its size changes.
+    private OverlayAnchor AnchorAt(Point location)
+    {
+        foreach (OverlayAnchor anchor in Enum.GetValues<OverlayAnchor>())
+        {
+            _config.Anchor = anchor;
+            if (anchor != OverlayAnchor.Custom && ResolveLocation(Size) == location)
+                return anchor;
+        }
+
+        return OverlayAnchor.Custom;
+    }
+
+    private void ReleaseGuides()
+    {
+        _guideX?.Dispose();
+        _guideY?.Dispose();
+        _guideX = _guideY = null;
     }
 
     protected override void Dispose(bool disposing)
     {
         ReleaseSurface();
         if (disposing)
+        {
+            ReleaseGuides();
             _renderer.Dispose();
+        }
 
         base.Dispose(disposing);
     }
