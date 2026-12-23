@@ -93,7 +93,7 @@ public sealed class OverlayMetricChip : Control, IThemedControl
             return;
 
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        RectangleF bounds = new(0.5f, 0.5f, Width - 1f, Height - 1f);
+        RectangleF bounds = FluentStyle.Outline(Size);
         float radius = LogicalToDeviceUnits(FluentStyle.ControlCornerLogical);
         Color fill = _hovered ? FluentStyle.Blend(theme.SubtleSurfaceColor, theme.AccentColor, 0.14) : theme.SubtleSurfaceColor;
         Color border = _hovered ? FluentStyle.Blend(theme.SurfaceStrokeColor, theme.AccentColor, 0.55) : theme.SurfaceStrokeColor;

@@ -140,7 +140,7 @@ public sealed class SegmentedBar : Control, IThemedControl
         g.Clear(parent);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         float radius = LogicalToDeviceUnits(FluentStyle.ControlCornerLogical);
-        RectangleF track = new(0.5f, 0.5f, Width - 1f, Height - 1f);
+        RectangleF track = FluentStyle.Outline(Size);
         FluentStyle.FillRounded(g, FluentStyle.Blend(parent, theme.ForegroundColor, 0.05), track, radius);
         FluentStyle.DrawRounded(g, Focused && ShowFocusCues ? theme.AccentColor : theme.SurfaceStrokeColor, track, radius);
 

@@ -52,7 +52,7 @@ public sealed class StatTile : Control, IThemedControl, IWrapGridItem
         Graphics g = e.Graphics;
         g.Clear(theme.BackgroundColor);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        RectangleF bounds = new(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        RectangleF bounds = FluentStyle.Outline(Size);
         FluentStyle.FillRounded(g, theme.SurfaceColor, bounds, LogicalToDeviceUnits(theme.CornerRadius + 2));
         FluentStyle.DrawRounded(g, theme.SurfaceStrokeColor, bounds, LogicalToDeviceUnits(theme.CornerRadius + 2));
 

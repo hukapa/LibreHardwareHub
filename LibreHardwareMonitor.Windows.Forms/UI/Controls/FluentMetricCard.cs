@@ -195,7 +195,7 @@ public sealed class FluentMetricCard : Control, IThemedControl
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         float radius = LogicalToDeviceUnits(theme.CornerRadius + 2);
-        RectangleF card = new(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        RectangleF card = FluentStyle.Outline(Size);
 
         // Hover matches SummaryPanel exactly: only surface changes to HoverBackgroundColor, stroke stays SurfaceStrokeColor
         Color surface = _isHovered ? theme.HoverBackgroundColor : theme.SurfaceColor;

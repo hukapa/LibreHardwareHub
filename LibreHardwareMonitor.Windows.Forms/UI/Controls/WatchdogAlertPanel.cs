@@ -66,7 +66,7 @@ public sealed class WatchdogAlertPanel : Panel, IThemedControl
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         float radius = Math.Max(4f, LogicalToDeviceUnits(theme.CornerRadius + 2));
-        RectangleF bounds = new(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        RectangleF bounds = FluentStyle.Outline(Size);
 
         FluentStyle.FillRounded(g, AlertColor(theme), bounds, radius);
         FluentStyle.DrawRounded(g, Tint(theme), bounds, radius, 1f);

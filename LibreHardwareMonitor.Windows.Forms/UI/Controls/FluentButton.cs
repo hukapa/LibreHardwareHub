@@ -129,8 +129,7 @@ public class FluentButton : ButtonBase, IThemedControl
             return;
 
         float radius = Math.Max(3f, LogicalToDeviceUnits(FluentStyle.ControlCornerLogical));
-        // Crisp 1px border on pixel centers, covering the whole control (same geometry as the combo box beside it).
-        RectangleF bounds = new(0.5f, 0.5f, client.Width - 1f, client.Height - 1f);
+        RectangleF bounds = FluentStyle.Outline(client.Size);
 
         // Hover/pressed are checked against the real pointer, not only the enter/leave events: a modal dialog opened by
         // this button swallows the leave event and the button would stay highlighted afterwards.
@@ -198,7 +197,7 @@ public class FluentButton : ButtonBase, IThemedControl
         }
 
         FluentStyle.FillRounded(g, bg, bounds, radius);
-        FluentStyle.DrawRounded(g, border, bounds, radius, _isActive ? 1.5f : 1f);
+        FluentStyle.DrawRounded(g, border, bounds, radius);
 
         // Text
         Font font = (_variant == FluentButtonVariant.Accent || _isActive) ? FluentStyle.UiFontSemibold : Font;

@@ -22,7 +22,7 @@ internal static class InputFrame
         g.Clear(control.Parent?.BackColor ?? theme.BackgroundColor);
 
         float radius = Math.Max(3f, control.LogicalToDeviceUnits(FluentStyle.ControlCornerLogical));
-        RectangleF bounds = new(0.5f, 0.5f, control.Width - 1f, control.Height - 1f);
+        RectangleF bounds = FluentStyle.Outline(control.Size);
         Color fill = control.Enabled ? FluentComboBox.Fill(theme, hovered) : theme.SurfaceColor;
 
         FluentStyle.FillRounded(g, fill, bounds, radius);

@@ -393,7 +393,7 @@ public sealed class FluentColorButton : Control, IThemedControl
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         float radius = LogicalToDeviceUnits(FluentStyle.ControlCornerLogical);
-        RectangleF bounds = new(0.5f, 0.5f, Width - 1f, Height - 1f);
+        RectangleF bounds = FluentStyle.Outline(Size);
         bool active = _hovered || IsPopupOpen;
         FluentStyle.FillRounded(g, FluentComboBox.Fill(theme, active), bounds, radius);
         FluentStyle.DrawRounded(g, active ? FluentStyle.Blend(FluentComboBox.Border(theme), theme.AccentColor, 0.55) : FluentComboBox.Border(theme), bounds, radius);

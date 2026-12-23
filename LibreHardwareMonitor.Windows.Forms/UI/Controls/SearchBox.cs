@@ -121,7 +121,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             float radius = LogicalToDeviceUnits(FluentStyle.ControlCornerLogical);
             if (Width <= 2 || Height <= 2)
                 return;
-            RectangleF box = new(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+            RectangleF box = FluentStyle.Outline(Size);
             FluentStyle.FillRounded(g, theme.SurfaceColor, box, radius);
             FluentStyle.DrawRounded(g, theme.SurfaceStrokeColor, box, radius);
 

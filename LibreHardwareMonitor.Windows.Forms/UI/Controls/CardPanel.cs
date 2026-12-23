@@ -33,7 +33,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
             float radius = LogicalToDeviceUnits(theme.CornerRadius + 2);
-            RectangleF bounds = new(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+            RectangleF bounds = FluentStyle.Outline(Size);
             FluentStyle.FillRounded(e.Graphics, theme.SurfaceColor, bounds, radius);
             FluentStyle.DrawRounded(e.Graphics, theme.SurfaceStrokeColor, bounds, radius);
         }

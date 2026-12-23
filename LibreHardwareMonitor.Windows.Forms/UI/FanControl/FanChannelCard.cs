@@ -545,7 +545,7 @@ public sealed class FanChannelCard : Panel, IThemedControl
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         float radius = LogicalToDeviceUnits(theme.CornerRadius + 2);
-        RectangleF card = new(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        RectangleF card = FluentStyle.Outline(Size);
         FluentStyle.FillRounded(g, theme.SurfaceColor, card, radius);
         FluentStyle.DrawRounded(g, theme.SurfaceStrokeColor, card, radius);
 

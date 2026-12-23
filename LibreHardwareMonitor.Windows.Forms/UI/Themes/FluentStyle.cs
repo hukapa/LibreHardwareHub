@@ -162,6 +162,12 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
             return path;
         }
 
+        /// <summary>
+        /// Outline of a control for a 1px border. GDI+ centres a line on whole coordinates, so half-pixel bounds blur the
+        /// top and left edges over two pixels and cut the bottom and right ones.
+        /// </summary>
+        public static RectangleF Outline(Size size) => new(0f, 0f, size.Width - 1f, size.Height - 1f);
+
         public static void FillRounded(Graphics g, Color color, RectangleF bounds, float radius)
         {
             using GraphicsPath path = RoundedRectangle(bounds, radius);

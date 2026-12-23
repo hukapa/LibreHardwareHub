@@ -256,7 +256,7 @@ public class FluentComboBox : ComboBox, IThemedControl
         g.Clear(Parent?.BackColor ?? theme.BackgroundColor);
 
         float radius = Math.Max(3f, LogicalToDeviceUnits(FluentStyle.ControlCornerLogical));
-        RectangleF bounds = new(0.5f, 0.5f, client.Width - 1.5f, client.Height - 1.5f);
+        RectangleF bounds = FluentStyle.Outline(client.Size);
         bool active = Focused || IsPopupOpen;
 
         FluentStyle.FillRounded(g, Enabled ? Fill(theme, _isHovered || IsPopupOpen) : theme.SurfaceColor, bounds, radius);

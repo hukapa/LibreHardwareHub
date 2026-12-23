@@ -254,7 +254,7 @@ public sealed class RangeCalendar : Control
         else
             TextRenderer.DrawText(g, "Escolha um dia, ou dois para um intervalo", FluentStyle.UiFontSmall, ApplyBounds, theme.MutedForegroundColor, Center);
 
-        FluentStyle.DrawRounded(g, theme.SurfaceStrokeColor, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 1);
+        FluentStyle.DrawRounded(g, theme.SurfaceStrokeColor, FluentStyle.Outline(Size), 1);
     }
 
     protected override void OnGotFocus(EventArgs e)

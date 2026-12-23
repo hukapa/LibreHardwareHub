@@ -108,6 +108,8 @@ public static class PageMetrics
 /// </summary>
 public class StackPanel : Panel, IThemedControl
 {
+    private bool _repeating;
+
     public StackPanel()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
@@ -154,9 +156,25 @@ public class StackPanel : Panel, IThemedControl
             any = true;
         }
 
-        int height = y + Padding.Bottom;
+        FitHeight(y + Padding.Bottom, e);
+    }
+
+    /// <summary>
+    /// Takes the height of the content. A new height may show or hide the scrollbar, which changes the width while this
+    /// layout is still running; WinForms drops that nested layout, so it is repeated here once.
+    /// </summary>
+    protected void FitHeight(int height, LayoutEventArgs e)
+    {
+        int width = Width;
         if (Height != height)
             Height = height;
+
+        if (Width == width || _repeating)
+            return;
+
+        _repeating = true;
+        OnLayout(e);
+        _repeating = false;
     }
 
     protected override void OnVisibleChanged(EventArgs e)
@@ -413,8 +431,10 @@ public sealed class WrapGrid : StackPanel
 
             if (c is IWrapGridItem { FullRow: true })
             {
-                // Placed above the row being filled: an expanded card keeps the vertical position it was
-                // clicked at, and the cards that shared its row close ranks below it instead of leaving a hole.
+                if (_row.Count == columns)
+                    y = PlaceRow(_row, y, gap, ref any, ColumnWidth);
+
+                // Placed above the row being filled, so it never leaves a hole in a half-filled row.
                 _single.Add(c);
                 y = PlaceRow(_single, y, gap, ref any, width);
                 continue;
@@ -428,9 +448,7 @@ public sealed class WrapGrid : StackPanel
 
         y = PlaceRow(_row, y, gap, ref any, ColumnWidth);
 
-        int height = y + Padding.Bottom;
-        if (Height != height)
-            Height = height;
+        FitHeight(y + Padding.Bottom, e);
     }
 
     // Positions the pending row at y, clears it and returns the y after it.
@@ -797,7 +815,8 @@ public sealed class SettingRow : Panel, IThemedControl
         Color fore = enabled ? theme.ForegroundColor : theme.MutedForegroundColor;
         TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
 
-        int textWidth = TextColumnWidth;
+        // Everything up to the editor (or the value) belongs to the text, so descriptions are only cut when there is no room.
+        int textWidth = Math.Max(0, (_editor?.Left ?? Width - LogicalToDeviceUnits(ValueLogicalWidth)) - LogicalToDeviceUnits(16));
         int titleHeight = FluentStyle.UiFont.Height;
         int detailHeight = DetailFont.Height;
         bool hasDescription = _description.Length > 0;
