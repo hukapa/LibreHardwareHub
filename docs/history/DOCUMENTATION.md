@@ -760,3 +760,13 @@
 * **Barra lateral:** "Saude dos discos" na seccao Armazenamento e "Overlay HUD" no fundo. Os atalhos `Ctrl+1` a `Ctrl+9` passam a procurar o destino pelo nome interno (`ShortcutTags`), por isso mover entradas ja nao os altera.
 * **Logotipo:** um so `icon.ico` (16 a 256 px, transparente) serve janela, barra de tarefas, bandeja, executavel e instalador; `smallicon.ico` e `icon.xcf` sairam.
 * **Cartoes:** abrir um cartao demora cerca de 14 ms ate ao ecra; o atraso sentido era o Windows tratar o segundo clique rapido como duplo clique, que era ignorado. Os cartoes, grupos e tabela S.M.A.R.T. reagem agora em `OnMouseDown`.
+
+---
+
+## 45. Fase 44: Visao Geral Fixa, Paginas de Componente e Encaixe do Overlay
+* **Visao geral (`HardwareBentoPanel`, `BentoCardBase`):** a expansao em linha inteira saiu; um cartao so desenha o resumo e um clique abre a pagina do componente (Esc, Alt+Esquerda ou "Voltar" regressam). `SensorGroupCard` mostra atual, minimo e maximo por tipo de sensor; mais de 10 sensores ocupam a linha inteira em varias colunas.
+* **Resumo do dia:** `HistoryActions.Load` le o dia fora da thread da interface ao abrir a pagina e de 5 em 5 minutos, no ciclo de leitura ja existente (sem temporizador). Com o historico desligado nada e lido nem mostrado; ao sair da pagina os dados sao libertados.
+* **Overlay (`SnapAxis`, `SnapGuideWindow`):** o mesmo calculo de encaixe serve a pre-visualizacao e o HUD no ecra. Largado num canto ou no centro de uma borda, o HUD fica ancorado nesse ponto. As linhas no ecra so existem durante o arrasto e nao recebem foco nem cliques.
+* **Confirmacoes (`FluentConfirmDialog`):** o parametro `acknowledge` pede um visto antes de ativar o botao; usado no que apaga dados. Repor valores de CPU ou GPU durante um teste continua imediato.
+* **Correcoes de base:** `FluentStyle.Outline` e o unico calculo de contorno (meio pixel de desvio esborratava duas margens e cortava as outras); `StackPanel.FitHeight` repete o calculo quando a barra de deslocamento aparece a meio, o que cortava os cartoes a direita.
+* **Medido:** abrir a pagina de um componente demora 8 a 25 ms ate ao ecra.

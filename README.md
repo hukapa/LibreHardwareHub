@@ -24,7 +24,8 @@ Built as an advanced fork of LibreHardwareMonitor, LibreHardwareHub unifies the 
 
 ### 1. Responsive Bento Card Dashboard
 * **Dynamic Grid Layout:** High-density Bento cards for CPU, GPU, Memory, Storage, and Motherboard/Network with uniform row height.
-* **Full-Row Expansion:** Clicking any card smoothly expands it across the full width of the window, displaying all detailed sensors grouped by type without disrupting page flow.
+* **Device Pages:** Clicking a card opens the page of that component: today's chart plus one table per sensor type with the current, minimum and maximum values.
+* **Day at a Glance:** The overview opens with the state of the PC and the highlights of the day, taken from the local telemetry history.
 * **CPU Core Matrix:** Real-time per-core load matrix and frequencies.
 * **Unified Sensor Formatting:** Centralized lookup via `SensorLookup` with zero LINQ allocations on the telemetry path.
 

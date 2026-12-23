@@ -3,6 +3,19 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.16.0 - 2026-12-23
+
+### Novidades
+- Visao geral redesenhada: os cartoes tem tamanho fixo e ja nao abrem nem fecham no sitio. No topo aparece o resumo do dia (estado do PC, maximos de CPU e GPU e programa mais usado) e cada cartao mostra a media e o maximo de hoje.
+- Pagina propria para cada componente, ao clicar no cartao ou na barra lateral: grafico de hoje e uma tabela por tipo de sensor com o valor atual, o minimo e o maximo. Inclui rede, modulos de memoria e outros que antes nao mostravam nada.
+- Overlay: ao arrastar, as leituras encaixam nas linhas das outras e o HUD encaixa nas margens, bordas e centro do ecra, com linhas-guia. Alt move sem encaixar e as setas do teclado afinam ao pixel.
+
+### Melhorias e Correcoes
+- Apagar o historico ou dias antigos explica o que se perde e o que fica, e so avanca depois de marcar que se compreende que nao ha volta.
+- Repor o aspeto do Overlay, repor os valores de CPU e GPU e aplicar um perfil de ventoinhas passam a explicar o que muda antes de avancar.
+- Botoes, caixas e cartoes com contorno nitido e completo; os botoes ativos pareciam cortados. As descricoes das Definicoes usam todo o espaco livre em vez de terminarem em reticencias.
+- Clicar numa leitura na pre-visualizacao do Overlay ja nao muda a disposicao; so muda ao arrastar.
+
 ## v0.15.0 - 2026-12-22
 
 ### Novidades

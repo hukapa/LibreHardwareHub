@@ -56,14 +56,15 @@ LibreHardwareMonitor/
 |   |   +-- AboutBox.cs                        # Dialogo "Sobre" com informacoes de versao e creditos
 |   |   +-- ParameterForm.cs                   # Dialogo para ajuste fino de parametros de calibracao
 |   |   +-- Dashboard/                         # Painel de Cartoes Bento Inteligentes (Substituicao de Tabelas Brutas)
-|   |   |   +-- BentoCardBase.cs               # Base dos cartoes: cabecalho, expansao em linha inteira e lista de sensores agrupada
+|   |   |   +-- BentoCardBase.cs               # Base dos cartoes: cabecalho, resumo de altura fixa e rodape com o dia
 |   |   |   +-- BentoCardBase.Drawing.cs       # Classe parcial: tiles KPI, barras de uso, legendas e badge
 |   |   |   +-- CpuBentoCard.cs                # Cartao de CPU com KPIs de Package e Matriz de Nucleos (Core Matrix)
 |   |   |   +-- GpuBentoCard.cs                # Cartao de GPU com Core/Hotspot, carga, consumo e barra visual de VRAM
 |   |   |   +-- MemoryBentoCard.cs             # Cartao de RAM com barra segmentada Usada/Livre, swap e modulos
 |   |   |   +-- StorageBentoCard.cs            # Cartao de Armazenamento com saude SMART, espaco e taxa de leitura/escrita
 |   |   |   +-- SystemBentoCard.cs             # Cartao de Motherboard com tensoes principais (+12V, +5V, etc.), ventoinhas e rede
-|   |   |   \-- HardwareBentoPanel.cs          # Contentor responsivo de cartoes Bento com suporte a filtros e escopos
+|   |   |   +-- HardwareBentoPanel.cs          # Visao geral (dia e cartoes) e pagina de cada componente
+|   |   |   \-- SensorGroupCard.cs            # Tabela de sensores do mesmo tipo: atual, minimo e maximo
 |   |   +-- Overlay/                           # In-Game Overlay (HUD) e Keybind Global
 |   |   |   +-- GlobalHotkeyManager.cs         # Gestor nativo de atalhos globais via user32.dll RegisterHotKey (Zero Input Lag)
 |   |   |   +-- OverlayConfig.cs               # Opcoes do HUD e persistencia (a ordem da lista de leituras e a ordem de exibicao)
@@ -75,7 +76,9 @@ LibreHardwareMonitor/
 |   |   |   |   +-- EtwNative.cs               # P/Invoke de advapi32/user32 e estruturas x64 escritas em offsets documentados
 |   |   |   |   +-- FrameTimeBuffer.cs         # Buffer circular sem alocacoes, FpsSnapshot e calculo do 1% Low
 |   |   |   |   \-- FpsMonitorService.cs       # Sessao ETW "LibreHardwareHub_FPS_ETW", thread de leitura e filtro do jogo em primeiro plano
-|   |   |   +-- OverlayPreviewCanvas.cs        # Pre-visualizacao ao vivo com arrasto de leituras (disposicao livre)
+|   |   |   +-- OverlayPreviewCanvas.cs        # Pre-visualizacao ao vivo com arrasto, encaixe e teclas (disposicao livre)
+|   |   |   +-- SnapAxis.cs                    # Linhas de alinhamento de um eixo e encaixe na mais proxima
+|   |   |   +-- SnapGuideWindow.cs             # Linha-guia no ecra enquanto o HUD e arrastado
 |   |   |   +-- OverlayEditorPanel.cs          # Estudio do HUD: toolbar, pre-visualizacao, aspeto, severidade e posicao
 |   |   |   +-- OverlayMetricRow.cs            # Linha compacta de uma leitura ativa: pega, nome, cores, pills, setas, ocultar e gesto de arrasto
 |   |   |   +-- OverlayMetricList.cs           # Lista das leituras ativas: indice de insercao, linha guia, scroll automatico e Esc no arrasto
@@ -110,7 +113,7 @@ LibreHardwareMonitor/
 |   |   +-- Controls/                          # Controlos Fluent personalizados
 |   |   |   +-- CardPanel.cs                   # Contentor de superficie arredondada com contorno suave
 |   |   |   +-- FluentBadge.cs                 # Indicador visual moderno em formato pilula (status, seguranca e alertas)
-|   |   |   +-- FluentConfirmDialog.cs         # Pergunta Sim/Nao com tema (Cancelar por omissao, acao destrutiva a vermelho)
+|   |   |   +-- FluentConfirmDialog.cs         # Pergunta Sim/Nao com tema (Cancelar por omissao, acao destrutiva a vermelho, visto obrigatorio opcional)
 |   |   |   +-- FluentTitleBar.cs              # Barra de titulo de 32 px: icone, titulo e botoes de 46 x 32 px desenhados no cliente
 |   |   |   +-- FluentComboBox.cs              # Caixa de selecao suspensa Fluent com cantos arredondados e chevron nativo
 |   |   |   +-- FluentColorPicker.cs           # Botao de cor com amostra e flyout HSV (quadrado, matiz, paleta, hex)
@@ -262,7 +265,7 @@ LibreHardwareMonitor/
 | `UI/Updates/UpdateService.cs` | Estado da verificacao, descarga opcional em segundo plano e dialogo de reinicio; nada corre entre verificacoes. | <= 200 lin | `AppUpdater`, `UpdateApplier`, `UpdateDialog` |
 | `Utilities/AppUpdater.cs` | Consulta as Releases do GitHub (um `HttpClient`, 15 s, `User-Agent`), compara versoes, descarrega e valida o ZIP portatil. | <= 250 lin | `System.Net.Http`, `System.Text.Json` |
 | `Utilities/UpdateApplier.cs` | Troca o executavel com `--apply-update PID DESTINO` e limpa `%TEMP%` com `--cleanup-update`, sem tocar em `portable.txt`, definicoes nem registos. | <= 250 lin | `AppInfo`, `AppUpdater` |
-| `UI/Dashboard/BentoCardBase.cs` | Geometria dos cartoes (`IWrapGridItem`), recolha de sensores detalhados apenas quando expandido e layout unico para medir e pintar. | <= 400 lin | `WrapGrid`, `SensorLookup` |
+| `UI/Dashboard/BentoCardBase.cs` | Geometria fixa dos cartoes (`IWrapGridItem`): cabecalho, resumo da subclasse e rodape; o clique abre a pagina do componente. | <= 400 lin | `WrapGrid`, `SensorLookup` |
 | `UI/Controls/SidebarPanel.cs` | Linhas de navegacao por seccao, estado recolhido persistente, selecao por rato e teclado. | <= 400 lin | `SidebarItem`, `Theme` |
 | `UI/MainForm.Tray.cs` | Controlo da barra de notificacoes (System Tray), intercepcao do comando fechar no botao 'X' e esvaziamento unico de WorkingSet. | <= 150 lin | `SystemTray`, `FormClosingEventArgs`, `psapi.dll` |
 | `UI/MainForm.Plot.cs` | Sincronizacao do formulario ou painel embutido de graficos, selecao de cores de sensores e rotacao de logs. | <= 300 lin | `PlotPanel`, `OxyPlot`, `Logger` |
