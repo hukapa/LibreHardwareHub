@@ -48,6 +48,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
     private StatisticsDetailView _detail;
     private Control _detailSource;
     private int _loadVersion;
+    private HistoryArea? _pendingArea;
 
     public StatisticsPanel(TelemetryHistoryService history, Func<IComputer> computer)
     {
@@ -114,6 +115,14 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         ApplyTheme(Theme.Current);
     }
 
+    /// <summary>Shows today, with the detail of <paramref name="area" /> open when one is given (used by the overview).</summary>
+    public void OpenToday(HistoryArea? area)
+    {
+        CloseDetail();
+        _pendingArea = area;
+        _period.Choose(HistoryPeriod.Today);
+    }
+
     /// <summary>Reads the selected period again (page opened, period changed, history switched on).</summary>
     public void RefreshData()
     {
@@ -129,20 +138,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
             return;
         }
 
-        // The files are read on the thread pool; the result is handed back to the UI thread explicitly, whatever the caller's context.
-        HistoryRange range = _period.Range;
-        Task.Run(() => HistoryAnalysis.Load(_history, range, DateTime.UtcNow)).ContinueWith(task =>
-        {
-            try
-            {
-                if (!IsDisposed && IsHandleCreated)
-                    BeginInvoke(new Action(() => ShowResult(version, task)));
-            }
-            catch (InvalidOperationException)
-            {
-                // The page was closed while the history was being read.
-            }
-        }, TaskScheduler.Default);
+        HistoryActions.Load(_history, _period.Range, this, task => ShowResult(version, task));
     }
 
     protected override void OnVisibleChanged(EventArgs e)
@@ -228,6 +224,15 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         Relayout();
 
         _detail?.SetAnalysis(a);
+        if (_pendingArea is not { } area)
+            return;
+
+        _pendingArea = null;
+        foreach (Control card in _grid.Controls)
+        {
+            if (((StatisticsCard)card).Area == area)
+                OpenDetail(area, card);
+        }
     }
 
     private void SetContentVisible(bool visible)

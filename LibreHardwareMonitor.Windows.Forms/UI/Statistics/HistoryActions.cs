@@ -26,6 +26,26 @@ internal static class HistoryActions
     public const string CopiedText = "Copiado!";
     public const string BusyText = "Tente de novo";
 
+    /// <summary>
+    /// Reads and analyses a period on the thread pool; the result is handed back to the UI thread of <paramref name="owner" />
+    /// explicitly, whatever the caller's context, and dropped when the owner is gone.
+    /// </summary>
+    public static void Load(TelemetryHistoryService history, HistoryRange range, Control owner, Action<Task<HistoryAnalysis>> done)
+    {
+        Task.Run(() => HistoryAnalysis.Load(history, range, DateTime.UtcNow)).ContinueWith(task =>
+        {
+            try
+            {
+                if (!owner.IsDisposed && owner.IsHandleCreated)
+                    owner.BeginInvoke(new Action(() => done(task)));
+            }
+            catch (InvalidOperationException)
+            {
+                // The page was closed while the history was being read.
+            }
+        }, TaskScheduler.Default);
+    }
+
     /// <summary>Hardware names are read here (UI thread); the files are read and analysed on the thread pool.</summary>
     public static Task<string> BuildMarkdownAsync(TelemetryHistoryService history, IComputer computer, HistoryRange range)
     {

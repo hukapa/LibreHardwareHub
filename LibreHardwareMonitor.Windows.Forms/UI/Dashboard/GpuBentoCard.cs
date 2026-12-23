@@ -41,6 +41,7 @@ public sealed class GpuBentoCard : BentoCardBase
         if (gpu == null)
             return;
 
+        Hardware = gpu;
         Title = gpu.Name;
         Icon = FluentIcons.ForHardware(gpu.HardwareType);
 
@@ -62,8 +63,6 @@ public sealed class GpuBentoCard : BentoCardBase
 
         SetBadge(_coreTemp, 70f, 83f, "Fresca", "Média", "Elevada");
 
-        BeginDetails();
-        AddDetails(gpu);
         EndUpdate();
     }
 

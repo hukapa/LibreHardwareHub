@@ -37,13 +37,13 @@ public sealed class MemoryBentoCard : BentoCardBase
             return;
 
         IHardware physical = SensorLookup.PhysicalMemory(hardware);
+        Hardware = physical;
         _usedGb = SensorLookup.ToGigabytes(SensorLookup.Find(physical, SensorType.Data, "Memory Used")?.Value);
         _availableGb = SensorLookup.ToGigabytes(SensorLookup.Find(physical, SensorType.Data, "Memory Available")?.Value);
         _loadPercent = SensorLookup.Find(physical, SensorType.Load, "Memory")?.Value;
 
         _virtualUsedGb = null;
         _dimmTemp = null;
-        BeginDetails();
         foreach (IHardware hw in hardware)
         {
             if (hw.HardwareType != HardwareType.Memory)
@@ -55,8 +55,6 @@ public sealed class MemoryBentoCard : BentoCardBase
             // Hottest module.
             if (SensorLookup.FindOrFirst(hw, SensorType.Temperature)?.Value is float temp && temp > _dimmTemp.GetValueOrDefault())
                 _dimmTemp = temp;
-
-            AddDetails(hw, hw.Name);
         }
 
         SetBadge(_loadPercent, 75f, 90f, "Disponível", "Alta", "Saturada");

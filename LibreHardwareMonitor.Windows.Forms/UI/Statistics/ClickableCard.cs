@@ -13,7 +13,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 
 /// <summary>
 /// Rounded surface that behaves like a button: hand cursor, accent outline on hover and focus, click, Enter and Space.
-/// Derived cards only draw their content.
+/// Derived cards only draw their content; one that is not <see cref="Clickable" /> is a plain surface.
 /// </summary>
 public abstract class ClickableCard : Control, IThemedControl
 {
@@ -27,6 +27,23 @@ public abstract class ClickableCard : Control, IThemedControl
         TabStop = true;
         Cursor = Cursors.Hand;
         AccessibleRole = AccessibleRole.PushButton;
+    }
+
+    private bool _clickable = true;
+
+    public bool Clickable
+    {
+        get => _clickable;
+        set
+        {
+            if (_clickable == value)
+                return;
+
+            _clickable = TabStop = value;
+            Cursor = value ? Cursors.Hand : Cursors.Default;
+            Hovered = false;
+            Invalidate();
+        }
     }
 
     protected bool Hovered { get; private set; }
@@ -51,7 +68,7 @@ public abstract class ClickableCard : Control, IThemedControl
         Graphics g = e.Graphics;
         g.Clear(Parent?.BackColor ?? theme.BackgroundColor);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        RectangleF bounds = new(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        RectangleF bounds = FluentStyle.Outline(Size);
         float radius = LogicalToDeviceUnits(theme.CornerRadius + 2);
         FluentStyle.FillRounded(g, Surface, bounds, radius);
         Color stroke = Focused && ShowFocusCues ? theme.AccentColor : Hovered ? FluentStyle.Blend(theme.SurfaceStrokeColor, theme.AccentColor, 0.6) : theme.SurfaceStrokeColor;
@@ -76,7 +93,7 @@ public abstract class ClickableCard : Control, IThemedControl
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
-        Hovered = true;
+        Hovered = _clickable;
         Invalidate();
     }
 
@@ -103,6 +120,12 @@ public abstract class ClickableCard : Control, IThemedControl
     {
         base.OnLostFocus(e);
         Invalidate();
+    }
+
+    protected override void OnClick(EventArgs e)
+    {
+        if (_clickable)
+            base.OnClick(e);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

@@ -13,7 +13,7 @@ using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 
-/// <summary>Top of the statistics page: the verdict of the period in one sentence and three figures that give it context.</summary>
+/// <summary>The verdict of a period in one sentence and three figures that give it context (statistics page and overview).</summary>
 public sealed class HealthHeader : Control, IThemedControl
 {
     private const int LogicalHeight = 92;
@@ -35,14 +35,6 @@ public sealed class HealthHeader : Control, IThemedControl
 
     public void SetData(HistoryAnalysis a)
     {
-        _severity = a.Problems.Count > 0 ? a.Problems[0].Rule.Severity : RuleSeverity.Stable;
-        int alerts = a.Problems.FindAll(p => p.Rule.Severity == RuleSeverity.Alert).Count;
-        _title = alerts > 0 ? alerts == 1 ? "Há um problema a resolver" : $"Há {alerts} problemas a resolver"
-            : a.Problems.Count > 0 ? a.Problems.Count == 1 ? "Tudo estável, com um ponto a rever" : $"Tudo estável, com {a.Problems.Count} pontos a rever"
-            : "Está tudo bem com o PC";
-        _subtitle = a.Problems.Count > 0 ? "O principal: " + a.Problems[0].Rule.Title.ToLowerFirst() + ". Veja o que fazer mais abaixo."
-            : "Temperaturas, memória e consumo em segundo plano dentro do normal.";
-
         HashSet<DateTime> days = new();
         foreach (HistoryBucket b in a.Buckets)
             days.Add(b.Utc.ToLocalTime().Date);
@@ -53,6 +45,27 @@ public sealed class HealthHeader : Control, IThemedControl
         foreach (HistoryProblem p in a.Problems)
             episodes += p.Episodes;
         _figures[2] = (episodes.ToString(), episodes == 1 ? "ocorrência" : "ocorrências");
+        SetVerdict(a, "Veja o que fazer mais abaixo.");
+    }
+
+    /// <summary>The day so far, for the overview: hottest moments and the program used the most.</summary>
+    public void SetToday(HistoryAnalysis a)
+    {
+        _figures[0] = (ChartData.Format(HistoryChannel.CpuTemp, a.Channels[(int)HistoryChannel.CpuTemp].Max), "CPU, máximo hoje");
+        _figures[1] = (ChartData.Format(HistoryChannel.GpuTemp, a.Channels[(int)HistoryChannel.GpuTemp].Max), "GPU, máximo hoje");
+        _figures[2] = a.Apps.Count > 0 ? (a.Apps[0].Name, "mais usado hoje") : (ChartData.FormatMinutes(a.RecordedMinutes), "registadas hoje");
+        SetVerdict(a, "Clique para ver o que fazer.");
+    }
+
+    private void SetVerdict(HistoryAnalysis a, string hint)
+    {
+        _severity = a.Problems.Count > 0 ? a.Problems[0].Rule.Severity : RuleSeverity.Stable;
+        int alerts = a.Problems.FindAll(p => p.Rule.Severity == RuleSeverity.Alert).Count;
+        _title = alerts > 0 ? alerts == 1 ? "Há um problema a resolver" : $"Há {alerts} problemas a resolver"
+            : a.Problems.Count > 0 ? a.Problems.Count == 1 ? "Tudo estável, com um ponto a rever" : $"Tudo estável, com {a.Problems.Count} pontos a rever"
+            : "Está tudo bem com o PC";
+        _subtitle = a.Problems.Count > 0 ? $"O principal: {a.Problems[0].Rule.Title.ToLowerFirst()}. {hint}"
+            : "Temperaturas, memória e consumo em segundo plano dentro do normal.";
         AccessibleName = _title + ". " + _subtitle;
         Invalidate();
     }
@@ -72,7 +85,7 @@ public sealed class HealthHeader : Control, IThemedControl
         g.Clear(theme.BackgroundColor);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         Color state = AreaSummary.ColorOf(theme, _severity);
-        RectangleF bounds = new(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+        RectangleF bounds = FluentStyle.Outline(Size);
         float radius = LogicalToDeviceUnits(theme.CornerRadius + 2);
         FluentStyle.FillRounded(g, FluentStyle.Blend(theme.SurfaceColor, state, 0.06), bounds, radius);
         FluentStyle.DrawRounded(g, FluentStyle.Blend(theme.SurfaceStrokeColor, state, 0.25), bounds, radius);

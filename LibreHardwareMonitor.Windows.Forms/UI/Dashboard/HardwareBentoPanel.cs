@@ -5,150 +5,231 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
+using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
+using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 
 /// <summary>
-/// Responsive Bento card container presenting hardware telemetry in intelligent,
-/// high-density cards using a responsive WrapGrid and thin Fluent scrollbar.
+/// Visual page of the hardware. The overview shows how the day went and one card of fixed size per component; the page of a
+/// device shows its card, its day and a table per kind of sensor with the current value, the minimum and the maximum.
 /// </summary>
 public sealed class HardwareBentoPanel : Panel, IThemedControl
 {
+    private const int OverviewColumnLogical = 380;
+    private const int DeviceColumnLogical = 440;
+    private static readonly TimeSpan TodayInterval = TimeSpan.FromMinutes(5);
+
+    // Order of the tables on a device page; anything else goes last.
+    private static readonly SensorType[] GroupOrder =
+    {
+        SensorType.Temperature, SensorType.Load, SensorType.Clock, SensorType.Frequency, SensorType.Power, SensorType.Energy, SensorType.Fan, SensorType.Flow,
+        SensorType.Control, SensorType.Voltage, SensorType.Current, SensorType.Throughput, SensorType.Data, SensorType.Level
+    };
+
+    private readonly Func<TelemetryHistoryService> _history;
     private readonly CpuBentoCard _cpuCard;
     private readonly GpuBentoCard _gpuCard;
     private readonly MemoryBentoCard _memoryCard;
     private readonly SystemBentoCard _systemCard;
     private readonly List<StorageBentoCard> _storageCards = new();
+    private readonly List<SensorGroupCard> _groups = new();
+    private readonly List<ISensor> _sensors = new();
 
+    private readonly ToolbarRow _navigation;
+    private readonly FluentButton _back;
+    private readonly GroupHeader _deviceTitle;
+    private readonly HealthHeader _health;
+    private readonly StatisticsCard _dayCard;
     private readonly WrapGrid _grid;
+    private readonly StackPanel _page;
     private readonly ScrollHost _host;
 
-    private HardwareNode _currentScope;
+    private IHardware _scope;
     private Computer _computer;
-    private bool _scoping;
-    private string _filterQuery = string.Empty;
+    private HistoryAnalysis _today;
+    private DateTime _todayTime;
+    private int _readableSensors;
+    private string _filter = string.Empty;
 
-    public HardwareBentoPanel()
+    public HardwareBentoPanel(Func<TelemetryHistoryService> history)
     {
+        _history = history;
         DoubleBuffered = true;
         Dock = DockStyle.Fill;
 
-        _grid = new WrapGrid
-        {
-            Dock = DockStyle.Top,
-            MinColumnWidth = 380,
-            Gap = PageMetrics.Gap,
-            Padding = new Padding(0, 0, 0, 16)
-        };
+        _back = PageMetrics.FitButton(new FluentButton { Text = "Voltar" });
+        _back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
+        _deviceTitle = new GroupHeader { Tag = PageMetrics.Fill, Detail = "mínimos e máximos desde que a aplicação abriu" };
+        _navigation = new ToolbarRow { Visible = false };
+        _navigation.Controls.Add(_back);
+        _navigation.Controls.Add(_deviceTitle);
 
+        _health = new HealthHeader { Visible = false, Cursor = Cursors.Hand };
+        _health.Click += (_, _) => StatisticsRequested?.Invoke(null);
+        _dayCard = new StatisticsCard(HistoryArea.Cpu) { Visible = false };
+        _dayCard.Click += (_, _) => StatisticsRequested?.Invoke(_dayCard.Area);
+
+        _grid = new WrapGrid { Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(16)) };
         _cpuCard = AddCard(new CpuBentoCard());
         _gpuCard = AddCard(new GpuBentoCard());
         _memoryCard = AddCard(new MemoryBentoCard());
         _systemCard = AddCard(new SystemBentoCard());
+        _grid.Controls.Add(_dayCard);
 
-        _host = new ScrollHost(_grid) { Dock = DockStyle.Fill };
+        _page = new StackPanel { Dock = DockStyle.Top };
+        _page.Controls.AddRange(new Control[] { _navigation, _health, _grid });
+        _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
         Controls.Add(_host);
     }
 
-    // A card that was just expanded collects its detailed sensors right away instead of waiting for the next tick.
+    /// <summary>Raised when a card of the overview is opened.</summary>
+    public event EventHandler<IHardware> HardwareSelected;
+
+    /// <summary>Raised when the user leaves the page of a device.</summary>
+    public event EventHandler BackRequested;
+
+    /// <summary>Raised when the day is opened: the area to detail, or null for all of them.</summary>
+    public event Action<HistoryArea?> StatisticsRequested;
+
     private T AddCard<T>(T card) where T : BentoCardBase
     {
-        card.ExpansionChanged += delegate
+        card.Click += (_, _) =>
         {
-            if (card.IsExpanded && !_scoping)
-                UpdateTelemetry(_computer);
+            if (card.Hardware == null)
+                return;
+
+            HardwareSelected?.Invoke(this, card.Hardware);
+            _back.Focus();
         };
         _grid.Controls.Add(card);
         return card;
     }
 
-    /// <summary>
-    /// Shows every card collapsed ("All devices") or only the card of one device, expanded with all its sensors.
-    /// </summary>
+    /// <summary>Shows the overview (null) or the page of one device.</summary>
     public void SetScope(HardwareNode scope)
     {
-        _currentScope = scope;
-        ApplyFiltering(true);
+        _scope = scope?.Hardware;
+        Rebuild();
+        _host.ScrollIntoView(0, 0);
     }
 
+    /// <summary>Filters the cards of the overview, or the sensors of a device page.</summary>
     public void ApplyFilter(string query)
     {
-        _filterQuery = query ?? string.Empty;
-        ApplyFiltering(false);
+        _filter = query?.Trim() ?? string.Empty;
+        Rebuild();
     }
 
-    private void ApplyFiltering(bool scopeChanged)
-    {
-        IHardware target = _currentScope?.Hardware;
-        HardwareType? type = target?.HardwareType;
-        bool all = target == null;
-
-        _scoping = true;
-        _grid.SuspendLayout();
-
-        Show(_cpuCard, all || type == HardwareType.Cpu, "cpu processador intel amd ryzen core");
-        Show(_gpuCard, all || (type.HasValue && SensorLookup.IsGpu(type.Value)), "gpu placa grafica nvidia geforce rtx gtx radeon video vram");
-        Show(_memoryCard, all || type == HardwareType.Memory, "ram memoria memory dimm ddr4 ddr5 swap");
-        Show(_systemCard, all || type is HardwareType.Motherboard or HardwareType.SuperIO or HardwareType.Network, "motherboard placa mae fan ventilacao superio rede network ethernet wifi vcore");
-        foreach (StorageBentoCard card in _storageCards)
-            Show(card, all || (type == HardwareType.Storage && (card.Hardware == target || card.Title == target.Name)), "disco storage ssd nvme hdd smart");
-
-        _scoping = false;
-        _grid.ResumeLayout(false);
-        UpdateTelemetry(_computer);
-        _grid.PerformLayout();
-
-        void Show(BentoCardBase card, bool inScope, string keywords)
-        {
-            bool visible = inScope && MatchesCard(card, keywords);
-            card.Visible = visible;
-            // A single device is always shown with its details; going back to the overview collapses everything.
-            if (!all)
-                card.IsExpanded = visible;
-            else if (scopeChanged)
-                card.IsExpanded = false;
-        }
-    }
-
-    private bool MatchesCard(BentoCardBase card, string extraKeywords)
-    {
-        if (string.IsNullOrWhiteSpace(_filterQuery))
-            return true;
-
-        string query = _filterQuery.Trim();
-        if (card.Title?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-            return true;
-
-        if (card.Subtitle?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-            return true;
-
-        if (!string.IsNullOrEmpty(extraKeywords) && extraKeywords.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-            return true;
-
-        return false;
-    }
-
+    /// <summary>Called after every sensor update.</summary>
     public void UpdateTelemetry(Computer computer)
     {
         _computer = computer ?? _computer;
         if (!Visible || _computer == null)
             return;
 
-        IList<IHardware> hardware = _computer.Hardware;
-        if (_cpuCard.Visible)
-            _cpuCard.UpdateSensors(SensorLookup.First(hardware, HardwareType.Cpu));
-        if (_gpuCard.Visible)
-            _gpuCard.UpdateSensors(SensorLookup.PrimaryGpu(hardware));
-        if (_memoryCard.Visible)
-            _memoryCard.UpdateSensors(hardware);
-        if (_systemCard.Visible)
-            _systemCard.UpdateSensors(hardware);
+        if (UpdateCards() || CountReadable() != _readableSensors)
+        {
+            Rebuild();
+        }
+        else
+        {
+            foreach (SensorGroupCard group in _groups)
+                group.Invalidate();
+        }
 
-        // One card per drive, created the first time the drive shows up.
+        // The day is read again on this same cycle, never on a timer of its own.
+        if (DateTime.UtcNow - _todayTime >= TodayInterval)
+            LoadToday();
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (Visible)
+        {
+            Rebuild();
+        }
+        else
+        {
+            _today = null;
+            _todayTime = default;
+        }
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (_scope != null && keyData is Keys.Escape or (Keys.Alt | Keys.Left))
+        {
+            BackRequested?.Invoke(this, EventArgs.Empty);
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    // ---- Content ----
+
+    private void Rebuild()
+    {
+        if (!Visible || _computer == null)
+            return;
+
+        _page.SuspendLayout();
+        _grid.SuspendLayout();
+        UpdateCards();
+
+        BentoCardBase device = _scope == null ? null : CardOf(_scope);
+        ShowCard(_cpuCard, "cpu processador intel amd ryzen core");
+        ShowCard(_gpuCard, "gpu placa grafica nvidia geforce rtx gtx radeon video vram");
+        ShowCard(_memoryCard, "ram memoria memory dimm ddr4 ddr5 swap");
+        ShowCard(_systemCard, "motherboard placa mae fan ventilacao superio rede network ethernet wifi vcore");
+        foreach (StorageBentoCard card in _storageCards)
+            ShowCard(card, "disco storage ssd nvme hdd smart");
+
+        _navigation.Visible = _scope != null;
+        _deviceTitle.Text = _scope?.Name ?? string.Empty;
+        _grid.MinColumnWidth = _scope == null ? OverviewColumnLogical : DeviceColumnLogical;
+        RebuildGroups();
+        ShowToday();
+
+        _grid.ResumeLayout(true);
+        _page.ResumeLayout(true);
+        _host.PerformLayout();
+
+        void ShowCard(BentoCardBase card, string keywords)
+        {
+            card.Clickable = _scope == null;
+            card.Visible = _scope == null ? Matches(card.Title) || Matches(card.Subtitle) || Matches(keywords) : card == device;
+        }
+    }
+
+    private bool Matches(string text) => _filter.Length == 0 || text.Contains(_filter, StringComparison.OrdinalIgnoreCase);
+
+    private BentoCardBase CardOf(IHardware hardware) => hardware.HardwareType switch
+    {
+        HardwareType.Cpu => _cpuCard,
+        HardwareType.Motherboard => _systemCard,
+        HardwareType.Memory => hardware == _memoryCard.Hardware ? _memoryCard : null,
+        HardwareType.Storage => _storageCards.Find(c => c.Hardware == hardware),
+        _ => SensorLookup.IsGpu(hardware.HardwareType) ? _gpuCard : null
+    };
+
+    /// <summary>Reads the sensors into the cards; true when a new drive got its card.</summary>
+    private bool UpdateCards()
+    {
+        IList<IHardware> hardware = _computer.Hardware;
+        _cpuCard.UpdateSensors(_scope is { HardwareType: HardwareType.Cpu } ? _scope : SensorLookup.First(hardware, HardwareType.Cpu));
+        _gpuCard.UpdateSensors(_scope != null && SensorLookup.IsGpu(_scope.HardwareType) ? _scope : SensorLookup.PrimaryGpu(hardware));
+        _memoryCard.UpdateSensors(hardware);
+        _systemCard.UpdateSensors(hardware);
+
         int drives = 0;
         bool added = false;
         foreach (IHardware hw in hardware)
@@ -161,26 +242,110 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
                 StorageBentoCard card = AddCard(new StorageBentoCard());
                 card.ApplyTheme(Theme.Current);
                 _storageCards.Add(card);
+                _grid.Controls.SetChildIndex(_dayCard, _grid.Controls.Count - 1);
                 added = true;
             }
 
             _storageCards[drives++].UpdateSensors(hw);
         }
 
-        if (added)
-            ApplyFiltering(false);
+        return added;
     }
+
+    private int CountReadable()
+    {
+        _sensors.Clear();
+        SensorLookup.Collect(_scope, _sensors);
+        _sensors.RemoveAll(s => !s.Value.HasValue);
+        return _sensors.Count;
+    }
+
+    // One table per kind of sensor that has a reading. Sensors may show up a few cycles after the device.
+    private void RebuildGroups()
+    {
+        foreach (SensorGroupCard group in _groups)
+        {
+            _grid.Controls.Remove(group);
+            group.Dispose();
+        }
+
+        _groups.Clear();
+        _readableSensors = CountReadable();
+        foreach (IGrouping<string, ISensor> kind in _sensors.Where(s => Matches(s.Name)).OrderBy(s => (uint)Array.IndexOf(GroupOrder, s.SensorType)).GroupBy(s => SensorLookup.GroupName(s.SensorType)))
+        {
+            SensorGroupCard group = new(kind.Key, kind.ToList());
+            _groups.Add(group);
+            _grid.Controls.Add(group);
+        }
+    }
+
+    // ---- The day so far (from the telemetry history) ----
+
+    private void LoadToday()
+    {
+        _todayTime = DateTime.UtcNow;
+        if (_history() is not { Enabled: true } history)
+        {
+            SetToday(null);
+            return;
+        }
+
+        HistoryActions.Load(history, HistoryPeriod.Today, this, task =>
+        {
+            if (Visible)
+                SetToday(task.IsCompletedSuccessfully && !task.Result.IsEmpty ? task.Result : null);
+        });
+    }
+
+    private void SetToday(HistoryAnalysis today)
+    {
+        _today = today;
+        ShowToday();
+        _grid.PerformLayout();
+        _page.PerformLayout();
+    }
+
+    private void ShowToday()
+    {
+        _health.Visible = _today != null && _scope == null && _filter.Length == 0;
+        if (_health.Visible)
+            _health.SetToday(_today);
+
+        _cpuCard.Note = DayNote(HistoryChannel.CpuTemp);
+        _gpuCard.Note = DayNote(HistoryChannel.GpuTemp);
+        _memoryCard.Note = DayNote(HistoryChannel.RamPercent);
+        _systemCard.Note = DayNote(HistoryChannel.FanAvgRpm);
+
+        HistoryArea? area = _scope == null ? null : AreaOf(_scope);
+        _dayCard.Visible = _today != null && area != null && _filter.Length == 0;
+        if (_dayCard.Visible)
+        {
+            _dayCard.Area = area.Value;
+            _dayCard.Text = "Hoje: " + HistoryAreas.Title(area.Value).ToLowerFirst();
+            _dayCard.SetData(_today);
+        }
+    }
+
+    private string DayNote(HistoryChannel channel)
+    {
+        if (_scope != null || _today?.Channels[(int)channel] is not { HasData: true } day)
+            return string.Empty;
+
+        return $"Hoje: média {ChartData.Format(channel, day.Avg)}, máximo {ChartData.Format(channel, day.Max)}";
+    }
+
+    private HistoryArea? AreaOf(IHardware hardware) => hardware.HardwareType switch
+    {
+        HardwareType.Cpu => HistoryArea.Cpu,
+        HardwareType.Motherboard => HistoryArea.Fans,
+        HardwareType.Storage => HistoryArea.Disk,
+        HardwareType.Memory => hardware == _memoryCard.Hardware ? HistoryArea.Memory : null,
+        _ => SensorLookup.IsGpu(hardware.HardwareType) ? HistoryArea.Gpu : null
+    };
 
     public void ApplyTheme(Theme theme)
     {
         BackColor = theme.BackgroundColor;
-        _grid.ApplyTheme(theme);
         _host.ApplyTheme(theme);
-
-        foreach (Control c in _grid.Controls)
-        {
-            if (c is IThemedControl tc)
-                tc.ApplyTheme(theme);
-        }
     }
 }

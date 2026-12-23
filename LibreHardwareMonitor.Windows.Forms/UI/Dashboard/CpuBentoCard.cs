@@ -40,14 +40,12 @@ public sealed class CpuBentoCard : BentoCardBase
     // Two KPI rows, the matrix caption and the matrix itself.
     protected override int SummaryHeight => 104 + 14 + 18 + (MatrixRows * 28);
 
-    // The per-thread loads are already plotted by the matrix.
-    protected override bool IncludeDetail(ISensor sensor) => !(sensor.SensorType == SensorType.Load && sensor.Name.StartsWith(CorePrefix));
-
     public void UpdateSensors(IHardware cpu)
     {
         if (cpu == null)
             return;
 
+        Hardware = cpu;
         Title = cpu.Name;
         ISensor temperature = SensorLookup.CpuTemperature(cpu);
         _packageTemp = temperature?.Value;
@@ -68,8 +66,6 @@ public sealed class CpuBentoCard : BentoCardBase
 
         SetBadge(_packageTemp, 70f, 85f, "Normal", "Quente", "Crítico");
 
-        BeginDetails();
-        AddDetails(cpu);
         EndUpdate();
     }
 

@@ -33,7 +33,7 @@ public sealed class StatisticsCard : ClickableCard, IWrapGridItem
         ApplyTheme(Theme.Current);
     }
 
-    public HistoryArea Area { get; }
+    public HistoryArea Area { get; set; }
 
     public bool FullRow => false;
 

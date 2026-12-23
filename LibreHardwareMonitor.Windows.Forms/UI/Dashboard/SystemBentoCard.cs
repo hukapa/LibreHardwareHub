@@ -45,26 +45,27 @@ public sealed class SystemBentoCard : BentoCardBase
         _netDownBytes = _netUpBytes = 0f;
         _fans.Clear();
 
-        BeginDetails();
         foreach (IHardware hw in hardware)
         {
             if (hw.HardwareType is HardwareType.Motherboard or HardwareType.SuperIO)
             {
-                if (hw.HardwareType == HardwareType.Motherboard && !string.IsNullOrEmpty(hw.Name))
-                    Title = hw.Name;
+                if (hw.HardwareType == HardwareType.Motherboard)
+                {
+                    Hardware = hw;
+                    if (!string.IsNullOrEmpty(hw.Name))
+                        Title = hw.Name;
+                }
 
                 _vcore ??= SensorLookup.Find(hw, SensorType.Voltage, "Vcore", "CPU VDD", "Core")?.Value;
                 _rail ??= SensorLookup.Find(hw, SensorType.Voltage, "12V", "5V")?.Value;
                 _boardTemp ??= SensorLookup.FindOrFirst(hw, SensorType.Temperature, "System", "Motherboard", "Mainboard")?.Value;
                 SensorLookup.Collect(hw, _fans, SensorType.Fan);
-                AddDetails(hw);
             }
             else if (hw.HardwareType == HardwareType.Network)
             {
                 // Total over every adapter: the active connection is whichever one is carrying traffic.
                 _netDownBytes += SensorLookup.Find(hw, SensorType.Throughput, "Download")?.Value ?? 0f;
                 _netUpBytes += SensorLookup.Find(hw, SensorType.Throughput, "Upload")?.Value ?? 0f;
-                AddDetails(hw, hw.Name);
             }
         }
 

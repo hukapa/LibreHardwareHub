@@ -63,7 +63,14 @@ public sealed partial class MainForm
         _treeCard = new CardPanel { Dock = DockStyle.Fill };
         _treeCard.Controls.Add(splitContainer);
 
-        _hardwareBentoPanel = new HardwareBentoPanel { Dock = DockStyle.Fill, Visible = true, Padding = new Padding(0, LogicalToDeviceUnits(8), 0, 0) };
+        _hardwareBentoPanel = new HardwareBentoPanel(() => _history) { Dock = DockStyle.Fill, Visible = true, Padding = new Padding(0, LogicalToDeviceUnits(8), 0, 0) };
+        _hardwareBentoPanel.HardwareSelected += Summary_CardClicked;
+        _hardwareBentoPanel.BackRequested += delegate { _sidebar.SelectTag(null); };
+        _hardwareBentoPanel.StatisticsRequested += area =>
+        {
+            _sidebar.SelectTag("statistics");
+            _statisticsPanel.OpenToday(area);
+        };
         _overlayEditorPanel = new OverlayEditorPanel(_overlayConfig, _overlayTelemetry, () => _computer, ApplyOverlayConfig) { Dock = DockStyle.Fill, Visible = false };
         _fanControlPanel = new FanControlPanel { Dock = DockStyle.Fill, Visible = false };
         _gpuTuningPanel = new GpuTuningPanel { Dock = DockStyle.Fill, Visible = false };

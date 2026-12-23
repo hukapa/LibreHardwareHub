@@ -70,7 +70,7 @@ public sealed class PeriodSelector : Panel, IThemedControl
         _ => $"{((HistoryRange)period).DayCount} dias"
     };
 
-    private void Choose(HistoryRange range)
+    public void Choose(HistoryRange range)
     {
         Range = range;
         Sync();

@@ -270,12 +270,15 @@ public static class SensorLookup
     }
 
     /// <summary>Value with its unit, at the precision that makes sense for the sensor type.</summary>
-    public static string Format(ISensor sensor)
+    public static string Format(ISensor sensor) => sensor == null ? "--" : Format(sensor.SensorType, sensor.Value);
+
+    /// <inheritdoc cref="Format(ISensor)" />
+    public static string Format(SensorType type, float? value)
     {
-        if (sensor?.Value is not float v)
+        if (value is not float v)
             return "--";
 
-        return sensor.SensorType switch
+        return type switch
         {
             SensorType.Voltage => $"{v:F3} V",
             SensorType.Current => $"{v:F2} A",

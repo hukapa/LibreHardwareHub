@@ -36,8 +36,6 @@ public sealed class StorageBentoCard : BentoCardBase
         Subtitle = "Saúde SMART e ocupação";
     }
 
-    public IHardware Hardware { get; private set; }
-
     // Two KPI rows are 2 x 48 + the 10 px KPI gap tall.
     private const int KpiRowsLogical = 106;
 
@@ -96,8 +94,6 @@ public sealed class StorageBentoCard : BentoCardBase
             SetBadge(_temp, 65f, 80f, "Saudável", "Quente", "Crítico");
         }
 
-        BeginDetails();
-        AddDetails(storage);
         EndUpdate();
     }
 
