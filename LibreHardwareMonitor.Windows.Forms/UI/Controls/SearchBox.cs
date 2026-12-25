@@ -18,7 +18,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
 
         private readonly TextBox _textBox;
         private readonly Timer _debounce;
-        private string _placeholder = "Search sensors";
+        private string _placeholder = L("Procurar sensores");
 
         public SearchBox()
         {

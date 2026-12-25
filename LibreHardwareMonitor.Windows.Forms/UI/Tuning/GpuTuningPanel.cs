@@ -79,11 +79,11 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
 
         // 1. KPI strip
         _metrics = new MetricStrip();
-        _coreClockCard = NewCard(FluentIcons.ForSensorType(SensorType.Clock), "Frequência do núcleo", "MHz", "GPU Core");
-        _memClockCard = NewCard(FluentIcons.ForHardware(HardwareType.Memory), "Frequência da VRAM", "MHz", "Memória de vídeo");
-        _tempCard = NewCard(FluentIcons.ForSensorType(SensorType.Temperature), "Temperatura", "°C", "GPU Core");
-        _powerCard = NewCard(FluentIcons.ForSensorType(SensorType.Power), "Potência", "W", "Consumo atual");
-        _loadCard = NewCard(FluentIcons.ForSensorType(SensorType.Load), "Carga", "%", "GPU Core");
+        _coreClockCard = NewCard(FluentIcons.ForSensorType(SensorType.Clock), L("Frequência do núcleo"), "MHz", "GPU Core");
+        _memClockCard = NewCard(FluentIcons.ForHardware(HardwareType.Memory), L("Frequência da VRAM"), "MHz", L("Memória de vídeo"));
+        _tempCard = NewCard(FluentIcons.ForSensorType(SensorType.Temperature), L("Temperatura"), "°C", "GPU Core");
+        _powerCard = NewCard(FluentIcons.ForSensorType(SensorType.Power), L("Potência"), "W", L("Consumo atual"));
+        _loadCard = NewCard(FluentIcons.ForSensorType(SensorType.Load), L("Carga"), "%", "GPU Core");
         _metrics.AddCard(_coreClockCard);
         _metrics.AddCard(_memClockCard);
         _metrics.AddCard(_tempCard);
@@ -92,11 +92,11 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
 
         // 2. Toolbar: card selector on the left, safety state on the right.
         _toolbar = new ToolbarRow();
-        _gpuSelectLabel = new Label { Text = "Placa gráfica", AutoSize = true, Font = FluentStyle.UiFont };
+        _gpuSelectLabel = new Label { Text = L("Placa gráfica"), AutoSize = true, Font = FluentStyle.UiFont };
         _gpuCombo = new FluentComboBox { Width = LogicalToDeviceUnits(280) };
         _gpuCombo.SelectedIndexChanged += GpuCombo_SelectedIndexChanged;
         _safetyBadge = new FluentBadge { Height = LogicalToDeviceUnits(24), Tag = PageMetrics.AlignRight };
-        _safetyBadge.SetBadge("Proteção VBIOS ativa · watchdog de 15 s", BadgeStyle.Success);
+        _safetyBadge.SetBadge(L("Proteção VBIOS ativa · watchdog de 15 s"), BadgeStyle.Success);
         _toolbar.Controls.Add(_gpuSelectLabel);
         _toolbar.Controls.Add(_gpuCombo);
         _toolbar.Controls.Add(_safetyBadge);
@@ -104,11 +104,11 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
 
         // 3. Watchdog banner
         _watchdogBanner = new WatchdogAlertPanel { Visible = false };
-        _watchdogLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFontSemibold, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = "Perfil em teste. Reverte automaticamente em 15 s." };
-        _btnKeep = PageMetrics.FitButton(new FluentButton { Text = "Confirmar e manter", Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
+        _watchdogLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFontSemibold, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = L("Perfil em teste. Reverte automaticamente em 15 s.") };
+        _btnKeep = PageMetrics.FitButton(new FluentButton { Text = L("Confirmar e manter"), Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
         _btnKeep.Click += (_, _) => _engine?.ConfirmProfile();
-        _btnRevert = PageMetrics.FitButton(new FluentButton { Text = "Reverter agora", Tag = PageMetrics.AlignRight });
-        _btnRevert.Click += (_, _) => _engine?.CancelTestAndRevert("Revertido manualmente pelo utilizador.");
+        _btnRevert = PageMetrics.FitButton(new FluentButton { Text = L("Reverter agora"), Tag = PageMetrics.AlignRight });
+        _btnRevert.Click += (_, _) => _engine?.CancelTestAndRevert(L("Revertido manualmente pelo utilizador."));
         _watchdogBanner.Controls.Add(_watchdogLabel);
         _watchdogBanner.Controls.Add(_btnKeep);
         _watchdogBanner.Controls.Add(_btnRevert);
@@ -116,17 +116,17 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
         // 4. Settings card
         _settingsCard = new FluentSectionCard
         {
-            Title = "Frequências e limites",
-            Subtitle = "Intervalos limitados pela VBIOS. Se o sistema reiniciar durante um teste, o overclock é desativado.",
+            Title = L("Frequências e limites"),
+            Subtitle = L("Intervalos limitados pela VBIOS. Se o sistema reiniciar durante um teste, o overclock é desativado."),
             AutoHeight = true
         };
 
         ToolbarRow presets = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
-        _btnEco = PageMetrics.FitButton(new FluentButton { Text = "Silencioso" });
+        _btnEco = PageMetrics.FitButton(new FluentButton { Text = L("Silencioso") });
         _btnEco.Click += (_, _) => ApplyPreset(0);
-        _btnBalanced = PageMetrics.FitButton(new FluentButton { Text = "Padrão de fábrica" });
+        _btnBalanced = PageMetrics.FitButton(new FluentButton { Text = L("Padrão de fábrica") });
         _btnBalanced.Click += (_, _) => ApplyPreset(1);
-        _btnMaxPerf = PageMetrics.FitButton(new FluentButton { Text = "Desempenho" });
+        _btnMaxPerf = PageMetrics.FitButton(new FluentButton { Text = L("Desempenho") });
         _btnMaxPerf.Click += (_, _) => ApplyPreset(2);
         presets.Controls.Add(_btnEco);
         presets.Controls.Add(_btnBalanced);
@@ -141,13 +141,13 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
         _tempLimitSlider = new FluentSlider { Minimum = 65, Maximum = 88, Value = StockTempLimitC, SmallChange = 1, LargeChange = 5 };
         _tempLimitSlider.Scroll += (_, _) => { UpdateValueLabels(); MarkCustom(); };
 
-        _coreRow = new SettingRow("Offset do núcleo", "Desvio da frequência do GPU", _coreSlider);
-        _memRow = new SettingRow("Offset da VRAM", "Desvio da frequência da memória", _memSlider);
-        _powerRow = new SettingRow("Limite de potência", "Percentagem do TDP de fábrica", _powerSlider);
-        _tempLimitRow = new SettingRow("Limite térmico", "Temperatura alvo antes de reduzir frequência", _tempLimitSlider);
+        _coreRow = new SettingRow(L("Offset do núcleo"), L("Desvio da frequência do GPU"), _coreSlider);
+        _memRow = new SettingRow(L("Offset da VRAM"), L("Desvio da frequência da memória"), _memSlider);
+        _powerRow = new SettingRow(L("Limite de potência"), L("Percentagem do TDP de fábrica"), _powerSlider);
+        _tempLimitRow = new SettingRow(L("Limite térmico"), L("Temperatura alvo antes de reduzir frequência"), _tempLimitSlider);
 
         StackPanel rows = new() { Dock = DockStyle.Top, Gap = 0, OnSurface = true };
-        rows.Controls.Add(new SettingRow("Perfil rápido", "Configurações pré-testadas", presets, false) { ShowDivider = false });
+        rows.Controls.Add(new SettingRow(L("Perfil rápido"), L("Configurações pré-testadas"), presets, false) { ShowDivider = false });
         rows.Controls.Add(_coreRow);
         rows.Controls.Add(_memRow);
         rows.Controls.Add(_powerRow);
@@ -157,11 +157,11 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
 
         // 5. Actions
         _actions = new ToolbarRow();
-        _btnTest = PageMetrics.FitButton(new FluentButton { Text = "Testar durante 15 s", Variant = FluentButtonVariant.Accent });
+        _btnTest = PageMetrics.FitButton(new FluentButton { Text = L("Testar durante 15 s"), Variant = FluentButtonVariant.Accent });
         _btnTest.Click += BtnTest_Click;
-        _btnResetStock = PageMetrics.FitButton(new FluentButton { Text = "Repor valores da placa" });
+        _btnResetStock = PageMetrics.FitButton(new FluentButton { Text = L("Repor valores da placa") });
         _btnResetStock.Click += BtnResetStock_Click;
-        _chkApplyStartup = new CheckBox { Text = "Aplicar no arranque do Windows", AutoSize = true, Font = FluentStyle.UiFont, Tag = PageMetrics.AlignRight };
+        _chkApplyStartup = new CheckBox { Text = L("Aplicar no arranque do Windows"), AutoSize = true, Font = FluentStyle.UiFont, Tag = PageMetrics.AlignRight };
         _chkApplyStartup.CheckedChanged += (_, _) =>
         {
             if (_selectedDevice == null)
@@ -232,7 +232,7 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
         _gpuCombo.Items.Clear();
         if (_engine == null || _engine.Devices.Count == 0)
         {
-            _gpuCombo.Items.Add("Nenhuma GPU compatível");
+            _gpuCombo.Items.Add(L("Nenhuma GPU compatível"));
             _gpuCombo.SelectedIndex = 0;
             _selectedDevice = null;
             UpdateUiFromState();
@@ -261,10 +261,10 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
 
     private void UpdateValueLabels()
     {
-        _coreRow.SetValue($"{FormatSigned(_coreSlider.Value)} MHz", "Padrão +0 MHz");
-        _memRow.SetValue($"{FormatSigned(_memSlider.Value)} MHz", "Padrão +0 MHz");
-        _powerRow.SetValue($"{_powerSlider.Value} %", "Padrão 100 %");
-        _tempLimitRow.SetValue($"{_tempLimitSlider.Value} °C", $"Padrão {StockTempLimitC} °C");
+        _coreRow.SetValue($"{FormatSigned(_coreSlider.Value)} MHz", L("Padrão +0 MHz"));
+        _memRow.SetValue($"{FormatSigned(_memSlider.Value)} MHz", L("Padrão +0 MHz"));
+        _powerRow.SetValue($"{_powerSlider.Value} %", L("Padrão 100 %"));
+        _tempLimitRow.SetValue($"{_tempLimitSlider.Value} °C", L($"Padrão {StockTempLimitC} °C"));
     }
 
     private void UpdateUiFromState()
@@ -294,11 +294,11 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
         Configure(_powerSlider, c.CanAdjustPowerLimit, c.MinPowerLimitPercent, c.MaxPowerLimitPercent, s.PowerLimitPercent);
         Configure(_tempLimitSlider, c.CanAdjustTempLimit, c.MinTempLimitC, c.MaxTempLimitC, s.TempLimitC);
 
-        const string unsupported = "Não suportado nesta placa / versão";
-        _coreRow.Description = c.CanAdjustCoreClock ? "Desvio da frequência do GPU" : unsupported;
-        _memRow.Description = c.CanAdjustMemoryClock ? "Desvio da frequência da memória" : unsupported;
-        _powerRow.Description = c.CanAdjustPowerLimit ? "Percentagem do TDP de fábrica" : unsupported;
-        _tempLimitRow.Description = c.CanAdjustTempLimit ? "Temperatura alvo antes de reduzir frequência" : unsupported;
+        string unsupported = L("Não suportado nesta placa / versão");
+        _coreRow.Description = c.CanAdjustCoreClock ? L("Desvio da frequência do GPU") : unsupported;
+        _memRow.Description = c.CanAdjustMemoryClock ? L("Desvio da frequência da memória") : unsupported;
+        _powerRow.Description = c.CanAdjustPowerLimit ? L("Percentagem do TDP de fábrica") : unsupported;
+        _tempLimitRow.Description = c.CanAdjustTempLimit ? L("Temperatura alvo antes de reduzir frequência") : unsupported;
 
         bool anyAdjustable = c.IsSupported && (c.CanAdjustCoreClock || c.CanAdjustMemoryClock || c.CanAdjustPowerLimit || c.CanAdjustTempLimit);
         _btnTest.Enabled = anyAdjustable;
@@ -460,26 +460,26 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
         }
         else
         {
-            ShowStatus(error ?? "Não foi possível iniciar o teste.", Theme.Current.StateHotColor);
+            ShowStatus(error ?? L("Não foi possível iniciar o teste."), Theme.Current.StateHotColor);
         }
     }
 
     private void BtnResetStock_Click(object sender, EventArgs e)
     {
-        if (_selectedDevice == null || _engine == null || (!_engine.IsInTestMode && !FluentConfirmDialog.Ask(FindForm(), "Repor os valores da placa gráfica?",
-                "As frequências, os limites e os restantes ajustes feitos aqui são retirados já, e a placa volta ao comportamento de origem.\n\n" +
-                "É seguro e não precisa de reiniciar, mas os valores que tinha escolhido perdem-se.", "Repor valores")))
+        if (_selectedDevice == null || _engine == null || (!_engine.IsInTestMode && !FluentConfirmDialog.Ask(FindForm(), L("Repor os valores da placa gráfica?"),
+                L("As frequências, os limites e os restantes ajustes feitos aqui são retirados já, e a placa volta ao comportamento de origem.\n\n" +
+                "É seguro e não precisa de reiniciar, mas os valores que tinha escolhido perdem-se."), L("Repor valores"))))
             return;
 
         if (_engine.ResetDeviceToStock(_selectedDevice, out string error))
         {
             UpdateUiFromState();
             _watchdogBanner.Visible = false;
-            ShowStatus("Valores de fábrica da placa repostos.", Theme.Current.StateCoolColor);
+            ShowStatus(L("Valores de fábrica da placa repostos."), Theme.Current.StateCoolColor);
         }
         else
         {
-            ShowStatus(error ?? "Não foi possível repor os valores.", Theme.Current.StateHotColor);
+            ShowStatus(error ?? L("Não foi possível repor os valores."), Theme.Current.StateHotColor);
         }
     }
 
@@ -491,7 +491,7 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
             return;
         }
 
-        _watchdogLabel.Text = $"Perfil em teste. Reverte automaticamente em {seconds} s se não confirmar.";
+        _watchdogLabel.Text = L($"Perfil em teste. Reverte automaticamente em {seconds} s se não confirmar.");
     }
 
     private void Engine_WatchdogReverted(object sender, string reason)
@@ -517,7 +517,7 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
 
         _watchdogBanner.Visible = false;
         RefreshActions();
-        ShowStatus("Perfil confirmado e gravado.", Theme.Current.StateCoolColor);
+        ShowStatus(L("Perfil confirmado e gravado."), Theme.Current.StateCoolColor);
     }
 
     public void UpdateTelemetry()
@@ -530,57 +530,57 @@ public sealed class GpuTuningPanel : UserControl, IThemedControl
         if (t.CoreClockMhz is > 0f)
         {
             float clock = t.CoreClockMhz.Value;
-            _coreClockCard.SetMetric("Frequência do núcleo", $"{clock:F0}", "MHz", Caption(t.CoreClockSource, "GPU Core"), MetricCardSeverity.Normal, clock / 2500f);
+            _coreClockCard.SetMetric(L("Frequência do núcleo"), $"{clock:F0}", "MHz", Caption(t.CoreClockSource, "GPU Core"), MetricCardSeverity.Normal, clock / 2500f);
         }
         else
         {
-            _coreClockCard.SetMetric("Frequência do núcleo", "-", "MHz", Caption(t.CoreClockSource, "GPU Core"));
+            _coreClockCard.SetMetric(L("Frequência do núcleo"), "-", "MHz", Caption(t.CoreClockSource, "GPU Core"));
         }
 
         if (t.MemoryClockMhz is > 0f)
         {
             float mem = t.MemoryClockMhz.Value;
-            _memClockCard.SetMetric("Frequência da VRAM", $"{mem:F0}", "MHz", "Memória de vídeo", MetricCardSeverity.Normal, mem / 10000f);
+            _memClockCard.SetMetric(L("Frequência da VRAM"), $"{mem:F0}", "MHz", L("Memória de vídeo"), MetricCardSeverity.Normal, mem / 10000f);
         }
         else
         {
-            _memClockCard.SetMetric("Frequência da VRAM", "-", "MHz", "Memória de vídeo");
+            _memClockCard.SetMetric(L("Frequência da VRAM"), "-", "MHz", L("Memória de vídeo"));
         }
 
         if (t.TemperatureC is > 0f)
         {
             float temp = t.TemperatureC.Value;
             MetricCardSeverity sev = temp >= 83f ? MetricCardSeverity.Hot : (temp >= 72f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal);
-            _tempCard.SetMetric("Temperatura", $"{temp:F0}", "°C", Caption(t.TemperatureSource, "GPU Core"), sev, temp / 100f);
+            _tempCard.SetMetric(L("Temperatura"), $"{temp:F0}", "°C", Caption(t.TemperatureSource, "GPU Core"), sev, temp / 100f);
         }
         else
         {
-            _tempCard.SetMetric("Temperatura", "-", "°C", Caption(t.TemperatureSource, "GPU Core"));
+            _tempCard.SetMetric(L("Temperatura"), "-", "°C", Caption(t.TemperatureSource, "GPU Core"));
         }
 
         if (t.PowerWatts is > 0f)
         {
             float power = t.PowerWatts.Value;
-            _powerCard.SetMetric("Potência", $"{power:F1}", "W", "Consumo atual", power > 250f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal, power / 350f);
+            _powerCard.SetMetric(L("Potência"), $"{power:F1}", "W", L("Consumo atual"), power > 250f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal, power / 350f);
         }
         else if (t.PowerPercent is > 0f)
         {
             float pct = t.PowerPercent.Value;
-            _powerCard.SetMetric("Potência", $"{pct:F0}", "%", "do limite TDP", pct > 100f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal, pct / 120f);
+            _powerCard.SetMetric(L("Potência"), $"{pct:F0}", "%", L("do limite TDP"), pct > 100f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal, pct / 120f);
         }
         else
         {
-            _powerCard.SetMetric("Potência", "-", "W", "Consumo atual");
+            _powerCard.SetMetric(L("Potência"), "-", "W", L("Consumo atual"));
         }
 
         if (t.LoadPercent.HasValue)
         {
             float load = t.LoadPercent.Value;
-            _loadCard.SetMetric("Carga", $"{load:F0}", "%", Caption(t.LoadSource, "GPU Core"), load > 85f ? MetricCardSeverity.Hot : MetricCardSeverity.Normal, load / 100f);
+            _loadCard.SetMetric(L("Carga"), $"{load:F0}", "%", Caption(t.LoadSource, "GPU Core"), load > 85f ? MetricCardSeverity.Hot : MetricCardSeverity.Normal, load / 100f);
         }
         else
         {
-            _loadCard.SetMetric("Carga", "-", "%", Caption(t.LoadSource, "GPU Core"));
+            _loadCard.SetMetric(L("Carga"), "-", "%", Caption(t.LoadSource, "GPU Core"));
         }
     }
 

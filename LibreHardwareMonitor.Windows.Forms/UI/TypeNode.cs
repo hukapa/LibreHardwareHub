@@ -26,64 +26,64 @@ public sealed class TypeNode : Node, IExpandPersistNode
         switch (sensorType)
         {
             case SensorType.Voltage:
-                Text = "Voltages";
+                Text = L("Tensões");
                 break;
             case SensorType.Current:
-                Text = "Currents";
+                Text = L("Correntes");
                 break;
             case SensorType.Energy:
-                Text = "Capacities";
+                Text = L("Capacidades");
                 break;
             case SensorType.Clock:
-                Text = "Clocks";
+                Text = L("Frequências");
                 break;
             case SensorType.Load:
-                Text = "Load";
+                Text = L("Cargas");
                 break;
             case SensorType.Temperature:
-                Text = "Temperatures";
+                Text = L("Temperaturas");
                 break;
             case SensorType.Fan:
-                Text = "Fans";
+                Text = L("Ventoinhas");
                 break;
             case SensorType.Flow:
-                Text = "Flows";
+                Text = L("Caudais");
                 break;
             case SensorType.Control:
-                Text = "Controls";
+                Text = L("Controlos");
                 break;
             case SensorType.Level:
-                Text = "Levels";
+                Text = L("Níveis");
                 break;
             case SensorType.Power:
-                Text = "Powers";
+                Text = L("Potência");
                 break;
             case SensorType.Data:
-                Text = "Data";
+                Text = L("Dados");
                 break;
             case SensorType.Factor:
-                Text = "Factors";
+                Text = L("Fatores");
                 break;
             case SensorType.Frequency:
-                Text = "Frequencies";
+                Text = L("Frequências");
                 break;
             case SensorType.Throughput:
-                Text = "Throughput";
+                Text = L("Débito");
                 break;
             case SensorType.TimeSpan:
-                Text = "Times";
+                Text = L("Tempos");
                 break;
             case SensorType.Timing:
-                Text = "Timings";
+                Text = L("Temporizações");
                 break;
             case SensorType.Noise:
-                Text = "Noise Levels";
+                Text = L("Níveis de ruído");
                 break;
             case SensorType.Conductivity:
-                Text = "Conductivities";
+                Text = L("Condutividades");
                 break;
             case SensorType.Humidity:
-                Text = "Humidity Levels";
+                Text = L("Níveis de humidade");
                 break;
         }
 

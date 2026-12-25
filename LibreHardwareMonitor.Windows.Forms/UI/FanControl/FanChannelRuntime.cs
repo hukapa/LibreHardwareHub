@@ -102,7 +102,7 @@ public sealed class FanChannelRuntime
         _cal.Start(nowMs);
     }
 
-    public void CancelCalibration(string reason = "Cancelada pelo utilizador") => _cal?.Abort(reason);
+    public void CancelCalibration(string reason = null) => _cal?.Abort(reason ?? L("Cancelada pelo utilizador"));
 
     public long IdentifyRemainingMs(long nowMs) => _identifyUntilMs > nowMs ? _identifyUntilMs - nowMs : 0;
 
@@ -112,13 +112,13 @@ public sealed class FanChannelRuntime
         get
         {
             if (InEmergencyOverride)
-                return "Emergência térmica · 100 %";
+                return L("Emergência térmica · 100 %");
 
             if (Stalled)
-                return FanRolePolicy.IsCritical(Config.Role) ? "Parou de rodar · verifique já a ligação" : "Parou de rodar";
+                return FanRolePolicy.IsCritical(Config.Role) ? L("Parou de rodar · verifique já a ligação") : L("Parou de rodar");
 
             if (SensorLost && IsManaged)
-                return "Sem leitura de temperatura · 100 %";
+                return L("Sem leitura de temperatura · 100 %");
 
             return null;
         }
@@ -162,7 +162,7 @@ public sealed class FanChannelRuntime
         {
             string abort = calibrationAbortReason;
             if (abort == null && !FanRolePolicy.AllowsCurve(Config.Role))
-                abort = "A função do canal mudou";
+                abort = L("A função do canal mudou");
 
             if (abort != null)
                 _cal.Abort(abort);
@@ -363,7 +363,7 @@ public sealed class FanChannelRuntime
 
         _holdsManualControl = false;
         _identifyUntilMs = 0;
-        _cal?.Abort("Canal reposto");
+        _cal?.Abort(L("Canal reposto"));
         InEmergencyOverride = false;
         SensorLost = false;
         LastAppliedPwm = 0f;

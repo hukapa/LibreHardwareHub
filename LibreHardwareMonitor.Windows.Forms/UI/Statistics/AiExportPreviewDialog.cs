@@ -5,7 +5,6 @@
 
 using System;
 using System.Drawing;
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
@@ -23,7 +22,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 /// </summary>
 public sealed class AiExportPreviewDialog : Form
 {
-    private const string CopyText = "Copiar para a área de transferência";
+    private static readonly string CopyText = L("Copiar para a área de transferência");
 
     private readonly Font _titleFont = FluentStyle.CreateUiFont(FontStyle.Bold, 13f);
     private readonly Font _textFont = FluentStyle.CreateMonoFont(9.5f, FontStyle.Regular);
@@ -35,7 +34,7 @@ public sealed class AiExportPreviewDialog : Form
     {
         _markdown = markdown;
         Theme theme = Theme.Current;
-        Text = "Diagnóstico para IA";
+        Text = L("Diagnóstico para IA");
         FormBorderStyle = FormBorderStyle.Sizable;
         StartPosition = FormStartPosition.CenterParent;
         MinimizeBox = false;
@@ -50,18 +49,18 @@ public sealed class AiExportPreviewDialog : Form
         Padding = new Padding(LogicalToDeviceUnits(20), LogicalToDeviceUnits(16), LogicalToDeviceUnits(20), LogicalToDeviceUnits(16));
 
         // Header: title, one line on what to do with it, then size and privacy as badges.
-        Label title = new() { Text = "Diagnóstico pronto para a IA", AutoSize = true, Font = _titleFont, ForeColor = theme.ForegroundColor };
+        Label title = new() { Text = L("Diagnóstico pronto para a IA"), AutoSize = true, Font = _titleFont, ForeColor = theme.ForegroundColor };
         Label subtitle = new()
         {
-            Text = "Resumo do histórico em Markdown, pronto a colar num assistente de IA. Nada é enviado pela aplicação.",
+            Text = L("Resumo do histórico em Markdown, pronto a colar num assistente de IA. Nada é enviado pela aplicação."),
             AutoSize = true,
             ForeColor = theme.MutedForegroundColor
         };
         int bytes = Encoding.UTF8.GetByteCount(markdown);
         FluentBadge size = new();
-        size.SetBadge(string.Format(CultureInfo.GetCultureInfo("pt-PT"), "{0:F1} KB de {1:F0} KB", bytes / 1024.0, AiDiagnosticsExporter.MaxBytes / 1024.0), BadgeStyle.Neutral);
+        size.SetBadge(string.Format(Loc.Culture, L("{0:F1} KB de {1:F0} KB"), bytes / 1024.0, AiDiagnosticsExporter.MaxBytes / 1024.0), BadgeStyle.Neutral);
         FluentBadge privacy = new();
-        privacy.SetBadge(includesNames ? "Nomes de processos incluídos" : "Nomes de processos ocultos", includesNames ? BadgeStyle.Neutral : BadgeStyle.Success);
+        privacy.SetBadge(includesNames ? L("Nomes de processos incluídos") : L("Nomes de processos ocultos"), includesNames ? BadgeStyle.Neutral : BadgeStyle.Success);
 
         Panel header = new() { Dock = DockStyle.Top, BackColor = theme.BackgroundColor };
         header.Controls.AddRange(new Control[] { title, subtitle, size, privacy });
@@ -97,12 +96,12 @@ public sealed class AiExportPreviewDialog : Form
 
         // Footer: shortcuts on the left, the primary copy button and Fechar on the right.
         _copy = PageMetrics.FitButton(new FeedbackButton { Text = CopyText, Variant = FluentButtonVariant.Accent });
-        FluentButton close = PageMetrics.FitButton(new FluentButton { Text = "Fechar" });
+        FluentButton close = PageMetrics.FitButton(new FluentButton { Text = L("Fechar") });
         _copy.Click += (_, _) => Copy();
         close.Click += (_, _) => Close();
         Label hint = new()
         {
-            Text = "Ctrl+C copia tudo  ·  Esc fecha",
+            Text = L("Ctrl+C copia tudo  ·  Esc fecha"),
             AutoSize = false,
             AutoEllipsis = true,
             TextAlign = ContentAlignment.MiddleLeft,

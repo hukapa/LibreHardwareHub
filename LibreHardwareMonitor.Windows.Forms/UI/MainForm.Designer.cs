@@ -159,7 +159,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             // value
             //
-            this.value.Header = "Value";
+            this.value.Header = L("Valor");
             this.value.SortOrder = System.Windows.Forms.SortOrder.None;
             this.value.TooltipText = null;
             this.value.Width = 150;
@@ -167,7 +167,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             // min
             //
-            this.min.Header = "Min";
+            this.min.Header = L("Mínimo");
             this.min.SortOrder = System.Windows.Forms.SortOrder.None;
             this.min.TooltipText = null;
             this.min.Width = 100;
@@ -175,7 +175,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             // max
             //
-            this.max.Header = "Max";
+            this.max.Header = L("Máximo");
             this.max.SortOrder = System.Windows.Forms.SortOrder.None;
             this.max.TooltipText = null;
             this.max.Width = 100;
@@ -253,13 +253,13 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.exitMenuItem});
             this.fileMenuItem.Name = "fileMenuItem";
             this.fileMenuItem.Size = new System.Drawing.Size(37, 20);
-            this.fileMenuItem.Text = "File";
+            this.fileMenuItem.Text = L("Ficheiro");
             //
             // resetMenuItem
             //
             this.resetMenuItem.Name = "resetMenuItem";
             this.resetMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.resetMenuItem.Text = "Reset";
+            this.resetMenuItem.Text = L("Reiniciar leitura");
             this.resetMenuItem.Click += new System.EventHandler(this.ResetClick);
             //
             // menuItem5
@@ -307,31 +307,31 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             this.powerMonitorMenuItem.Name = "powerMonitorMenuItem";
             this.powerMonitorMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.powerMonitorMenuItem.Text = "Power Monitors";
+            this.powerMonitorMenuItem.Text = L("Medidores de energia");
             //
             // fanControllerMenuItem
             //
             this.fanControllerMenuItem.Name = "fanControllerMenuItem";
             this.fanControllerMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.fanControllerMenuItem.Text = "Fan Controllers";
+            this.fanControllerMenuItem.Text = L("Controladores de ventoinhas");
             //
             // hddMenuItem
             //
             this.hddMenuItem.Name = "hddMenuItem";
             this.hddMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.hddMenuItem.Text = "Storage Devices";
+            this.hddMenuItem.Text = L("Armazenamento");
             //
             // nicMenuItem
             //
             this.nicMenuItem.Name = "nicMenuItem";
             this.nicMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.nicMenuItem.Text = "Network";
+            this.nicMenuItem.Text = L("Rede");
             //
             // psuMenuItem
             //
             this.psuMenuItem.Name = "psuMenuItem";
             this.psuMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.psuMenuItem.Text = "Power supplies";
+            this.psuMenuItem.Text = L("Fontes de alimentação");
             //
             // menuItem6
             //
@@ -342,7 +342,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             this.exitMenuItem.Name = "exitMenuItem";
             this.exitMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.exitMenuItem.Text = "Exit";
+            this.exitMenuItem.Text = L("Sair");
             this.exitMenuItem.Click += new System.EventHandler(this.ExitClick);
             //
             // viewMenuItem
@@ -362,34 +362,34 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.columnsMenuItem});
             this.viewMenuItem.Name = "viewMenuItem";
             this.viewMenuItem.Size = new System.Drawing.Size(44, 20);
-            this.viewMenuItem.Text = "View";
+            this.viewMenuItem.Text = L("Ver");
             //
             // resetMinMaxMenuItem
             //
             this.resetMinMaxMenuItem.Name = "resetMinMaxMenuItem";
             this.resetMinMaxMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.resetMinMaxMenuItem.Text = "Reset Min/Max";
+            this.resetMinMaxMenuItem.Text = L("Repor mínimos e máximos");
             this.resetMinMaxMenuItem.Click += new System.EventHandler(this.ResetMinMaxMenuItem_Click);
             //
             // expandAllNodesMenuItem
             //
             this.expandAllNodesMenuItem.Name = "expandAllNodesMenuItem";
             this.expandAllNodesMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.expandAllNodesMenuItem.Text = "Expand All Nodes";
+            this.expandAllNodesMenuItem.Text = L("Expandir tudo");
             this.expandAllNodesMenuItem.Click += new System.EventHandler(this.ExpandAllNodes_Click);
             //
             // collpaseAllNodesMenuItem
             //
             this.collpaseAllNodesMenuItem.Name = "collpaseAllNodesMenuItem";
             this.collpaseAllNodesMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.collpaseAllNodesMenuItem.Text = "Collapse All Nodes";
+            this.collpaseAllNodesMenuItem.Text = L("Recolher tudo");
             this.collpaseAllNodesMenuItem.Click += new System.EventHandler(this.CollapseAllNodes_Click);
             //
             // resetPlotMenuItem
             //
             this.resetPlotMenuItem.Name = "resetPlotMenuItem";
             this.resetPlotMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.resetPlotMenuItem.Text = "Reset Plot";
+            this.resetPlotMenuItem.Text = L("Repor gráfico");
             this.resetPlotMenuItem.Click += new System.EventHandler(this.resetPlotMenuItem_Click);
             //
             // MenuItem3
@@ -401,13 +401,13 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             this.hiddenMenuItem.Name = "hiddenMenuItem";
             this.hiddenMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.hiddenMenuItem.Text = "Show Hidden Sensors";
+            this.hiddenMenuItem.Text = L("Mostrar sensores ocultos");
             //
             // plotMenuItem
             //
             this.plotMenuItem.Name = "plotMenuItem";
             this.plotMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.plotMenuItem.Text = "Show Plot";
+            this.plotMenuItem.Text = L("Mostrar gráfico");
             //
             // MenuItem1
             //
@@ -422,25 +422,25 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.maxMenuItem});
             this.columnsMenuItem.Name = "columnsMenuItem";
             this.columnsMenuItem.Size = new System.Drawing.Size(188, 22);
-            this.columnsMenuItem.Text = "Columns";
+            this.columnsMenuItem.Text = L("Colunas");
             //
             // valueMenuItem
             //
             this.valueMenuItem.Name = "valueMenuItem";
             this.valueMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.valueMenuItem.Text = "Value";
+            this.valueMenuItem.Text = L("Valor");
             //
             // minMenuItem
             //
             this.minMenuItem.Name = "minMenuItem";
             this.minMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.minMenuItem.Text = "Min";
+            this.minMenuItem.Text = L("Mínimo");
             //
             // maxMenuItem
             //
             this.maxMenuItem.Name = "maxMenuItem";
             this.maxMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.maxMenuItem.Text = "Max";
+            this.maxMenuItem.Text = L("Máximo");
             //
             // optionsMenuItem
             //
@@ -454,7 +454,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.storageMenuItem});
             this.optionsMenuItem.Name = "optionsMenuItem";
             this.optionsMenuItem.Size = new System.Drawing.Size(61, 20);
-            this.optionsMenuItem.Text = "Options";
+            this.optionsMenuItem.Text = L("Opções");
             //
             // plotLocationMenuItem
             //
@@ -464,28 +464,28 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.plotRightMenuItem});
             this.plotLocationMenuItem.Name = "plotLocationMenuItem";
             this.plotLocationMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.plotLocationMenuItem.Text = "Plot Location";
+            this.plotLocationMenuItem.Text = L("Posição do gráfico");
             //
             // plotWindowMenuItem
             //
             this.plotWindowMenuItem.CheckOnClick = true;
             this.plotWindowMenuItem.Name = "plotWindowMenuItem";
             this.plotWindowMenuItem.Size = new System.Drawing.Size(118, 22);
-            this.plotWindowMenuItem.Text = "Window";
+            this.plotWindowMenuItem.Text = L("Janela própria");
             //
             // plotBottomMenuItem
             //
             this.plotBottomMenuItem.CheckOnClick = true;
             this.plotBottomMenuItem.Name = "plotBottomMenuItem";
             this.plotBottomMenuItem.Size = new System.Drawing.Size(118, 22);
-            this.plotBottomMenuItem.Text = "Bottom";
+            this.plotBottomMenuItem.Text = L("Em baixo");
             //
             // plotRightMenuItem
             //
             this.plotRightMenuItem.CheckOnClick = true;
             this.plotRightMenuItem.Name = "plotRightMenuItem";
             this.plotRightMenuItem.Size = new System.Drawing.Size(118, 22);
-            this.plotRightMenuItem.Text = "Right";
+            this.plotRightMenuItem.Text = L("À direita");
             //
             // strokeThicknessMenuItem
             //
@@ -496,7 +496,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.strokeThickness4ptMenuItem});
             this.strokeThicknessMenuItem.Name = "strokeThicknessMenuItem";
             this.strokeThicknessMenuItem.Size = new System.Drawing.Size(278, 22);
-            this.strokeThicknessMenuItem.Text = "Stroke Thickness";
+            this.strokeThicknessMenuItem.Text = L("Espessura das linhas");
             //
             // strokeThickness1ptMenuItem
             //
@@ -534,28 +534,28 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.splitPanelFixedSensorScalingMenuItem});
             this.splitPlotPanelScalingMenuItem.Name = "attachedPlotPanelScalingMenuItem";
             this.splitPlotPanelScalingMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.splitPlotPanelScalingMenuItem.Text = "Split Panel Scaling Mode";
+            this.splitPlotPanelScalingMenuItem.Text = L("Divisão entre sensores e gráfico");
             //
             // attachedPanelPercentageScalingMenuItem
             //
             this.splitPanelPercentageScalingMenuItem.CheckOnClick = true;
             this.splitPanelPercentageScalingMenuItem.Name = "attachedPlotPanelPercentageScalingMenuItem";
             this.splitPanelPercentageScalingMenuItem.Size = new System.Drawing.Size(118, 22);
-            this.splitPanelPercentageScalingMenuItem.Text = "Percentage Scaling";
+            this.splitPanelPercentageScalingMenuItem.Text = L("Proporcional");
             //
             // attachedPanelFixedWidthPlotPanelScalingMenuItem
             //
             this.splitPanelFixedPlotScalingMenuItem.CheckOnClick = true;
             this.splitPanelFixedPlotScalingMenuItem.Name = "attachedBottomMenuItem";
             this.splitPanelFixedPlotScalingMenuItem.Size = new System.Drawing.Size(118, 22);
-            this.splitPanelFixedPlotScalingMenuItem.Text = "Fixed Size Plot Panel";
+            this.splitPanelFixedPlotScalingMenuItem.Text = L("Gráfico com tamanho fixo");
             //
             // attachedPanelFixedWidthSensorPanelScalingMenuItem
             //
             this.splitPanelFixedSensorScalingMenuItem.CheckOnClick = true;
             this.splitPanelFixedSensorScalingMenuItem.Name = "attachedRightMenuItem";
             this.splitPanelFixedSensorScalingMenuItem.Size = new System.Drawing.Size(118, 22);
-            this.splitPanelFixedSensorScalingMenuItem.Text = "Fixed Size Sensor Panel";
+            this.splitPanelFixedSensorScalingMenuItem.Text = L("Sensores com tamanho fixo");
             //
             // logSeparatorMenuItem
             //
@@ -566,7 +566,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             this.logSensorsMenuItem.Name = "logSensorsMenuItem";
             this.logSensorsMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.logSensorsMenuItem.Text = "Log Sensors";
+            this.logSensorsMenuItem.Text = L("Registar sensores em CSV");
             //
             // storageMenuItem
             //
@@ -575,19 +575,19 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.excludeUsbDevicesItem});
             this.storageMenuItem.Name = "storageMenuItem";
             this.storageMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.storageMenuItem.Text = "Storage";
+            this.storageMenuItem.Text = L("Armazenamento");
             //
             // forceDriveWakeupItem
             //
             this.forceDriveWakeupItem.Name = "forceDriveWakeupItem";
             this.forceDriveWakeupItem.Size = new System.Drawing.Size(221, 22);
-            this.forceDriveWakeupItem.Text = "Force Drive Wakeup";
+            this.forceDriveWakeupItem.Text = L("Acordar discos em repouso");
             //
             // excludeUsbDevicesItem
             //
             this.excludeUsbDevicesItem.Name = "excludeUsbDevicesItem";
             this.excludeUsbDevicesItem.Size = new System.Drawing.Size(221, 22);
-            this.excludeUsbDevicesItem.Text = "Exclude USB Devices";
+            this.excludeUsbDevicesItem.Text = L("Ignorar dispositivos USB");
             //
             // fileRotationMethod
             //
@@ -596,16 +596,16 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.dailyFileRotationMenuItem});
             this.fileRotationMethod.Name = "fileRotationMethod";
             this.fileRotationMethod.Size = new System.Drawing.Size(246, 24);
-            this.fileRotationMethod.Text = "File rotation method";
-            this.fileRotationMethod.ToolTipText = "Determine how the log file should rotate.";
+            this.fileRotationMethod.Text = L("Ficheiros do registo");
+            this.fileRotationMethod.ToolTipText = L("Quando é criado um novo ficheiro de registo.");
             //
             // perSessionFileRotationMenuItem
             //
             this.perSessionFileRotationMenuItem.CheckOnClick = true;
             this.perSessionFileRotationMenuItem.Name = "perSessionFileRotationMenuItem";
             this.perSessionFileRotationMenuItem.Size = new System.Drawing.Size(198, 24);
-            this.perSessionFileRotationMenuItem.Text = "Per session";
-            this.perSessionFileRotationMenuItem.ToolTipText = "Create a new log file for each logging session";
+            this.perSessionFileRotationMenuItem.Text = L("Um por sessão");
+            this.perSessionFileRotationMenuItem.ToolTipText = L("Cria um ficheiro novo em cada sessão de registo");
             this.perSessionFileRotationMenuItem.Click += new System.EventHandler(this.perSessionFileRotationMenuItem_Click);
             //
             // dailyFileRotationMenuItem
@@ -613,8 +613,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.dailyFileRotationMenuItem.CheckOnClick = true;
             this.dailyFileRotationMenuItem.Name = "dailyFileRotationMenuItem";
             this.dailyFileRotationMenuItem.Size = new System.Drawing.Size(198, 24);
-            this.dailyFileRotationMenuItem.Text = "Daily";
-            this.dailyFileRotationMenuItem.ToolTipText = "Create a new log file every day.\n If a file already exists for the current day, new data will be appended at the end.";
+            this.dailyFileRotationMenuItem.Text = L("Um por dia");
+            this.dailyFileRotationMenuItem.ToolTipText = L("Cria um ficheiro novo por dia.\nSe já existir um ficheiro de hoje, os dados novos são acrescentados no fim.");
             this.dailyFileRotationMenuItem.Click += new System.EventHandler(this.dailyFileRotationMenuItem_Click);
             //
             // loggingIntervalMenuItem
@@ -635,7 +635,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.log6hMenuItem});
             this.loggingIntervalMenuItem.Name = "loggingIntervalMenuItem";
             this.loggingIntervalMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.loggingIntervalMenuItem.Text = "Logging Interval";
+            this.loggingIntervalMenuItem.Text = L("Intervalo do registo");
             //
             // log1sMenuItem
             //
@@ -740,7 +740,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.throttleSmartUpdateMenuItem});
             this.updateIntervalMenuItem.Name = "updateIntervalMenuItem";
             this.updateIntervalMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.updateIntervalMenuItem.Text = "Update Interval";
+            this.updateIntervalMenuItem.Text = L("Intervalo de leitura");
             //
             // updateInterval250msMenuItem
             //
@@ -794,42 +794,42 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.smartUpdate100CyclesMenuItem});
             this.throttleSmartUpdateMenuItem.Name = "throttleSmartUpdateMenuItem";
             this.throttleSmartUpdateMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.throttleSmartUpdateMenuItem.Text = "Throttle Disk S.M.A.R.T. Updates";
+            this.throttleSmartUpdateMenuItem.Text = L("Leituras S.M.A.R.T. dos discos");
             //
             // smartUpdateFollowUpdateIntervalMenuItem
             //
             this.smartUpdateFollowUpdateIntervalMenuItem.CheckOnClick = true;
             this.smartUpdateFollowUpdateIntervalMenuItem.Name = "smartUpdateFollowUpdateIntervalMenuItem";
             this.smartUpdateFollowUpdateIntervalMenuItem.Size = new System.Drawing.Size(197, 22);
-            this.smartUpdateFollowUpdateIntervalMenuItem.Text = "Follow Update Interval";
+            this.smartUpdateFollowUpdateIntervalMenuItem.Text = L("A cada leitura");
             //
             // smartUpdate10CyclesMenuItem
             //
             this.smartUpdate10CyclesMenuItem.CheckOnClick = true;
             this.smartUpdate10CyclesMenuItem.Name = "smartUpdate10CyclesMenuItem";
             this.smartUpdate10CyclesMenuItem.Size = new System.Drawing.Size(197, 22);
-            this.smartUpdate10CyclesMenuItem.Text = "Every 10 Cycles";
+            this.smartUpdate10CyclesMenuItem.Text = L("A cada 10 leituras");
             //
             // smartUpdate25CyclesMenuItem
             //
             this.smartUpdate25CyclesMenuItem.CheckOnClick = true;
             this.smartUpdate25CyclesMenuItem.Name = "smartUpdate25CyclesMenuItem";
             this.smartUpdate25CyclesMenuItem.Size = new System.Drawing.Size(197, 22);
-            this.smartUpdate25CyclesMenuItem.Text = "Every 25 Cycles";
+            this.smartUpdate25CyclesMenuItem.Text = L("A cada 25 leituras");
             //
             // smartUpdate50CyclesMenuItem
             //
             this.smartUpdate50CyclesMenuItem.CheckOnClick = true;
             this.smartUpdate50CyclesMenuItem.Name = "smartUpdate50CyclesMenuItem";
             this.smartUpdate50CyclesMenuItem.Size = new System.Drawing.Size(197, 22);
-            this.smartUpdate50CyclesMenuItem.Text = "Every 50 Cycles";
+            this.smartUpdate50CyclesMenuItem.Text = L("A cada 50 leituras");
             //
             // smartUpdate100CyclesMenuItem
             //
             this.smartUpdate100CyclesMenuItem.CheckOnClick = true;
             this.smartUpdate100CyclesMenuItem.Name = "smartUpdate100CyclesMenuItem";
             this.smartUpdate100CyclesMenuItem.Size = new System.Drawing.Size(197, 22);
-            this.smartUpdate100CyclesMenuItem.Text = "Every 100 Cycles";
+            this.smartUpdate100CyclesMenuItem.Text = L("A cada 100 leituras");
             //
             // sensorValuesTimeWindowMenuItem
             //
@@ -847,7 +847,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.timeWindow24hMenuItem});
             this.sensorValuesTimeWindowMenuItem.Name = "sensorValuesTimeWindowMenuItem";
             this.sensorValuesTimeWindowMenuItem.Size = new System.Drawing.Size(221, 22);
-            this.sensorValuesTimeWindowMenuItem.Text = "Sensor Values Time Window";
+            this.sensorValuesTimeWindowMenuItem.Text = L("Período guardado no gráfico");
             //
             // timeWindow30sMenuItem
             //
@@ -932,13 +932,13 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.aboutMenuItem});
             this.helpMenuItem.Name = "helpMenuItem";
             this.helpMenuItem.Size = new System.Drawing.Size(44, 20);
-            this.helpMenuItem.Text = "Help";
+            this.helpMenuItem.Text = L("Ajuda");
             //
             // aboutMenuItem
             //
             this.aboutMenuItem.Name = "aboutMenuItem";
             this.aboutMenuItem.Size = new System.Drawing.Size(107, 22);
-            this.aboutMenuItem.Text = "About";
+            this.aboutMenuItem.Text = L("Sobre");
             this.aboutMenuItem.Click += new System.EventHandler(this.AboutMenuItem_Click);
             //
             // treeContextMenu
@@ -1010,7 +1010,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             //
             this.batteryMenuItem.Name = "batteryMenuItem";
             this.batteryMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.batteryMenuItem.Text = "Batteries";
+            this.batteryMenuItem.Text = L("Baterias");
             //
             // MainForm
             //

@@ -95,7 +95,7 @@ public sealed class ChartPainter : IDisposable
         Theme theme = Theme.Current;
         if (_data == null || !_data.HasData)
         {
-            TextRenderer.DrawText(g, "Sem leituras neste período", FluentStyle.UiFontSmall, bounds, theme.MutedForegroundColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(g, L("Sem leituras neste período"), FluentStyle.UiFontSmall, bounds, theme.MutedForegroundColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             return;
         }
 

@@ -33,7 +33,7 @@ public sealed class ReleaseNotesView : Control, IThemedControl
 
     private readonly List<Row> _rows = new();
     private List<ReleaseNoteEntry> _entries = new();
-    private string _emptyText = "Sem notas de versão disponíveis.";
+    private string _emptyText = L("Sem notas de versão disponíveis.");
 
     public ReleaseNotesView()
     {

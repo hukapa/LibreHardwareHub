@@ -53,28 +53,28 @@ public static class SummaryMetrics
         if (cpu != null)
         {
             ISensor cpuLoad = SensorLookup.FindOrFirst(cpu, SensorType.Load, "Total", "CPU Total", "CPU");
-            Add(metrics, "Carga CPU", cpu, cpuLoad);
+            Add(metrics, L("Carga CPU"), cpu, cpuLoad);
         }
 
         // 2. CPU Temperature
         if (cpu != null)
         {
             ISensor cpuTemp = SensorLookup.CpuTemperature(cpu);
-            Add(metrics, "Temp. CPU", cpu, cpuTemp, () => DetailFor(cpu, cpuTemp, CpuTemperatureNames));
+            Add(metrics, L("Temp. CPU"), cpu, cpuTemp, () => DetailFor(cpu, cpuTemp, CpuTemperatureNames));
         }
 
         // 3. GPU Load
         if (gpu != null)
         {
             ISensor gpuLoad = SensorLookup.GpuCoreLoad(gpu);
-            Add(metrics, "Carga GPU", gpu, gpuLoad, () => DetailFor(gpu, gpuLoad, CoreNames));
+            Add(metrics, L("Carga GPU"), gpu, gpuLoad, () => DetailFor(gpu, gpuLoad, CoreNames));
         }
 
         // 4. GPU Temperature (the core, never silently the hot spot)
         if (gpu != null)
         {
             ISensor gpuTemp = SensorLookup.GpuCoreTemperature(gpu);
-            Add(metrics, "Temp. GPU", gpu, gpuTemp, () => DetailFor(gpu, gpuTemp, CoreNames));
+            Add(metrics, L("Temp. GPU"), gpu, gpuTemp, () => DetailFor(gpu, gpuTemp, CoreNames));
         }
 
         // 5. Memory (RAM)
@@ -83,14 +83,14 @@ public static class SummaryMetrics
             ISensor memLoad = SensorLookup.FindOrFirst(memory, SensorType.Load, "Memory");
             ISensor used = SensorLookup.Find(memory, SensorType.Data, "Memory Used");
             ISensor available = SensorLookup.Find(memory, SensorType.Data, "Memory Available");
-            Add(metrics, "Memória RAM", memory, memLoad, () => FormatMemoryDetail(memory, used, available));
+            Add(metrics, L("Memória RAM"), memory, memLoad, () => FormatMemoryDetail(memory, used, available));
         }
 
         // 6. CPU Power
         if (cpu != null)
         {
             ISensor cpuPower = SensorLookup.FindOrFirst(cpu, SensorType.Power, "Package", "CPU Package", "Power");
-            Add(metrics, "Consumo CPU", cpu, cpuPower);
+            Add(metrics, L("Consumo CPU"), cpu, cpuPower);
         }
 
         // 7. CPU Voltage (Check CPU first, fallback to Motherboard SuperIO)
@@ -101,7 +101,7 @@ public static class SummaryMetrics
                 cpuVolt = SensorLookup.FindOrFirst(motherboard, SensorType.Voltage, "VCore", "CPU VCore", "CPU Core", "Core");
 
             if (cpuVolt != null)
-                Add(metrics, "Voltagem CPU", cpu, cpuVolt);
+                Add(metrics, L("Voltagem CPU"), cpu, cpuVolt);
         }
 
         return metrics;

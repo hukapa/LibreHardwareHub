@@ -21,10 +21,10 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
 {
     private static readonly (string Id, string Text)[] Themes =
     {
-        ("auto", "Automático (Windows)"),
-        ("dark", "Escuro"),
-        ("black", "Preto OLED"),
-        ("light", "Claro")
+        ("auto", L("Automático (Windows)")),
+        ("dark", L("Escuro")),
+        ("black", L("Preto OLED")),
+        ("light", L("Claro"))
     };
 
     private readonly SettingsContext _context;
@@ -45,8 +45,8 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         Dock = DockStyle.Fill;
 
         _statusNote = new NoteLabel(context.Updates.StatusText);
-        _checkButton = PageMetrics.FitButton(new FluentButton { Text = "Procurar Atualizações Agora", Variant = FluentButtonVariant.Accent });
-        _viewButton = PageMetrics.FitButton(new FluentButton { Text = "Ver atualização" });
+        _checkButton = PageMetrics.FitButton(new FluentButton { Text = L("Procurar atualizações agora"), Variant = FluentButtonVariant.Accent });
+        _viewButton = PageMetrics.FitButton(new FluentButton { Text = L("Ver atualização") });
 
         _page = new StackPanel { Dock = DockStyle.Top, Gap = PageMetrics.Gap };
         _page.Controls.Add(BuildSystemCard());
@@ -104,7 +104,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         _viewButton.Visible = updates.Latest != null;
         if (updates.Latest != null)
         {
-            _viewButton.Text = $"Ver v{updates.Latest.VersionText}";
+            _viewButton.Text = L($"Ver v{updates.Latest.VersionText}");
             PageMetrics.FitButton(_viewButton);
         }
 
@@ -116,12 +116,12 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
     {
         FluentSectionCard card = new()
         {
-            Title = "Sistema e arranque",
-            Subtitle = "Como o LibreHardwareHub arranca, fecha e se apresenta.",
+            Title = L("Sistema e arranque"),
+            Subtitle = L("Como o LibreHardwareHub arranca, fecha e se apresenta."),
             AutoHeight = true
         };
 
-        SettingRow startup = new("Iniciar com o Windows", _context.StartupAvailable ? "Arranque automático sem pedido de administrador (UAC)" : "Indisponível neste sistema",
+        SettingRow startup = new(L("Iniciar com o Windows"), _context.StartupAvailable ? L("Arranque automático sem pedido de administrador (UAC)") : L("Indisponível neste sistema"),
             Toggle(() => _context.Startup.Value, v => _context.Startup.Value = v, _context.StartupAvailable), false) { ShowDivider = false };
 
         FluentComboBox theme = new();
@@ -133,6 +133,21 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
                 _context.SetTheme(Themes[theme.SelectedIndex].Id);
         };
         _sync.Add(() => theme.SelectedIndex = Math.Max(0, Array.FindIndex(Themes, t => t.Id == _context.GetTheme())));
+
+        List<string> languages = Loc.Available();
+        FluentComboBox language = new();
+        language.Items.Add(L("Automático (Windows)"));
+        foreach (string name in languages)
+            language.Items.Add(Loc.NativeName(name));
+        language.SelectedIndexChanged += (_, _) =>
+        {
+            if (_syncing || language.SelectedIndex < 0)
+                return;
+
+            _context.SetLanguage(language.SelectedIndex == 0 ? Loc.Automatic : languages[language.SelectedIndex - 1]);
+            SyncState();
+        };
+        _sync.Add(() => language.SelectedIndex = languages.IndexOf(_context.GetLanguage()) + 1);
 
         FluentComboBox unit = new();
         unit.Items.Add("Celsius (°C)");
@@ -146,22 +161,23 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
 
         return Stack(card,
             startup,
-            new SettingRow("Iniciar minimizado na bandeja", "A janela não abre ao arrancar", Toggle(() => _context.StartMinimized.Value, v => _context.StartMinimized.Value = v), false),
-            new SettingRow("Fechar para a bandeja", "O botão X esconde a janela em vez de terminar", Toggle(() => _context.MinimizeOnClose.Value, v => _context.MinimizeOnClose.Value = v), false),
-            new SettingRow("Tema da interface", "Aplica-se de imediato", theme, false),
-            new SettingRow("Unidade de temperatura", "Janela, bandeja e gráficos", unit, false));
+            new SettingRow(L("Iniciar minimizado na bandeja"), L("A janela não abre ao arrancar"), Toggle(() => _context.StartMinimized.Value, v => _context.StartMinimized.Value = v), false),
+            new SettingRow(L("Fechar para a bandeja"), L("O botão X esconde a janela em vez de terminar"), Toggle(() => _context.MinimizeOnClose.Value, v => _context.MinimizeOnClose.Value = v), false),
+            new SettingRow(L("Idioma"), L("A aplicação reinicia para mudar de idioma"), language, false),
+            new SettingRow(L("Tema da interface"), L("Aplica-se de imediato"), theme, false),
+            new SettingRow(L("Unidade de temperatura"), L("Janela, bandeja e gráficos"), unit, false));
     }
 
     private Control BuildUpdatesCard()
     {
         FluentSectionCard card = new()
         {
-            Title = "Atualizações",
-            Subtitle = "Uma única consulta às Releases do GitHub, sem serviços em segundo plano.",
+            Title = L("Atualizações"),
+            Subtitle = L("Uma única consulta às Releases do GitHub, sem serviços em segundo plano."),
             AutoHeight = true
         };
 
-        SettingRow installed = new("Versão instalada", AppInfo.IsPortable ? "Modo portátil" : "Modo instalado", null);
+        SettingRow installed = new(L("Versão instalada"), AppInfo.IsPortable ? L("Modo portátil") : L("Modo instalado"), null);
         installed.SetValue($"v{AppInfo.Version}");
 
         _checkButton.Click += OnCheckNow;
@@ -173,11 +189,11 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
 
         return Stack(card,
             installed,
-            new SettingRow("Procurar atualizações no arranque", "Seis segundos depois de abrir, uma única vez",
+            new SettingRow(L("Procurar atualizações no arranque"), L("Seis segundos depois de abrir, uma única vez"),
                 Toggle(() => _context.Updates.CheckOnStartup, v => _context.Updates.CheckOnStartup = v), false),
-            new SettingRow("Descarregar atualizações automaticamente", "Descarrega em segundo plano e pergunta se quer reiniciar",
+            new SettingRow(L("Descarregar atualizações automaticamente"), L("Descarrega em segundo plano e pergunta se quer reiniciar"),
                 Toggle(() => _context.Updates.AutoDownload, v => _context.Updates.AutoDownload = v), false),
-            new SettingRow("Procurar agora", "Consulta o GitHub imediatamente", buttons, false),
+            new SettingRow(L("Procurar agora"), L("Consulta o GitHub imediatamente"), buttons, false),
             _statusNote);
     }
 
@@ -197,11 +213,11 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
     // On/off switch: an accent button that reads "Ativado" or "Desativado", wrapped in a row so the setting row does not stretch it.
     private ToolbarRow Toggle(Func<bool> get, Action<bool> set, bool enabled = true)
     {
-        FluentButton button = PageMetrics.FitButton(new FluentButton { Text = "Desativado", Enabled = enabled });
+        FluentButton button = PageMetrics.FitButton(new FluentButton { Text = L("Desativado"), Enabled = enabled });
         void Refresh()
         {
             bool on = get();
-            button.Text = on ? "Ativado" : "Desativado";
+            button.Text = on ? L("Ativado") : L("Desativado");
             button.IsActive = on;
         }
 

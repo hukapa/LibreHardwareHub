@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
@@ -31,8 +30,7 @@ public sealed class RangeCalendar : Control
     private const int NextHit = -3;
     private const int ApplyHit = -4;
     private const TextFormatFlags Center = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
-    private static readonly string[] Week = { "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom" };
+    private static readonly string[] Week = { L("Seg"), L("Ter"), L("Qua"), L("Qui"), L("Sex"), L("Sáb"), L("Dom") };
 
     private readonly HashSet<DateTime> _recorded;
     private readonly Action<HistoryRange> _choose;
@@ -54,7 +52,7 @@ public sealed class RangeCalendar : Control
         _cursor = _end ?? DateTime.Today;
         _month = MonthOf(_cursor);
         _firstMonth = MonthOf(recorded.Count > 0 ? recorded.Min() : DateTime.Today);
-        AccessibleName = "Calendário";
+        AccessibleName = L("Calendário");
         Size = new Size(LogicalToDeviceUnits((CellWidth * 7) + (Pad * 2)), LogicalToDeviceUnits(HeaderHeight + WeekHeight + (CellHeight * 6) + FooterHeight + Pad));
     }
 
@@ -211,7 +209,7 @@ public sealed class RangeCalendar : Control
         g.SmoothingMode = SmoothingMode.AntiAlias;
         float radius = LogicalToDeviceUnits(FluentStyle.ControlCornerLogical);
 
-        TextRenderer.DrawText(g, _month.ToString("MMMM 'de' yyyy", Pt).ToUpper(Pt)[..1] + _month.ToString("MMMM 'de' yyyy", Pt)[1..], FluentStyle.UiFontSemibold,
+        TextRenderer.DrawText(g, _month.ToString(L("MMMM 'de' yyyy"), Loc.Culture).ToUpper(Loc.Culture)[..1] + _month.ToString(L("MMMM 'de' yyyy"), Loc.Culture)[1..], FluentStyle.UiFontSemibold,
             new Rectangle(0, PreviousBounds.Y, Width, PreviousBounds.Height), theme.ForegroundColor, Center);
         TextRenderer.DrawText(g, "<", FluentStyle.UiFontSemibold, PreviousBounds, _month > _firstMonth ? theme.ForegroundColor : theme.SurfaceStrokeColor, Center);
         TextRenderer.DrawText(g, ">", FluentStyle.UiFontSemibold, NextBounds, _month < MonthOf(DateTime.Today) ? theme.ForegroundColor : theme.SurfaceStrokeColor, Center);
@@ -249,10 +247,10 @@ public sealed class RangeCalendar : Control
         if (_start != null && _end == null)
         {
             FluentStyle.FillRounded(g, FluentStyle.Blend(theme.SurfaceColor, theme.ForegroundColor, _hover == ApplyHit ? 0.15 : 0.07), ApplyBounds, radius);
-            TextRenderer.DrawText(g, "Ver só este dia", FluentStyle.UiFontSemibold, ApplyBounds, theme.ForegroundColor, Center);
+            TextRenderer.DrawText(g, L("Ver só este dia"), FluentStyle.UiFontSemibold, ApplyBounds, theme.ForegroundColor, Center);
         }
         else
-            TextRenderer.DrawText(g, "Escolha um dia, ou dois para um intervalo", FluentStyle.UiFontSmall, ApplyBounds, theme.MutedForegroundColor, Center);
+            TextRenderer.DrawText(g, L("Escolha um dia, ou dois para um intervalo"), FluentStyle.UiFontSmall, ApplyBounds, theme.MutedForegroundColor, Center);
 
         FluentStyle.DrawRounded(g, theme.SurfaceStrokeColor, FluentStyle.Outline(Size), 1);
     }

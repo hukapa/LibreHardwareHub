@@ -6,7 +6,6 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Globalization;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
@@ -71,7 +70,6 @@ public sealed class StatTile : Control, IThemedControl, IWrapGridItem
 public sealed class IncidentRow : Control, IThemedControl
 {
     private const TextFormatFlags Flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
 
     private readonly bool _divider;
     private readonly string _when;
@@ -85,7 +83,7 @@ public sealed class IncidentRow : Control, IThemedControl
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
         _divider = divider;
         _when = HistoryProblem.FormatWhen(incident.StartUtc);
-        _duration = incident.Seconds > 0 ? "durou " + TelemetryRule.FormatDuration(incident.Seconds) : "fim não registado";
+        _duration = incident.Seconds > 0 ? L($"durou {TelemetryRule.FormatDuration(incident.Seconds)}") : L("fim não registado");
         _peak = float.IsNaN(incident.Peak) || incident.Rule is not { } rule ? string.Empty : rule.FormatPeak(incident.Peak);
         _programs = (showTitle ? incident.Title + ". " : string.Empty) + DescribePrograms(incident);
         _context = DescribeContext(incident);
@@ -103,16 +101,16 @@ public sealed class IncidentRow : Control, IThemedControl
     private static string DescribePrograms(HistoryIncident incident)
     {
         if (incident.Processes.Count == 0)
-            return incident.Foreground == null ? "Nenhum programa se destacou" : $"Nenhum programa se destacou; {AppUsage.DisplayName(incident.Foreground)} estava à frente";
+            return incident.Foreground == null ? L("Nenhum programa se destacou") : L($"Nenhum programa se destacou; {AppUsage.DisplayName(incident.Foreground)} estava à frente");
 
         List<string> parts = new();
         foreach (IncidentProcess p in incident.Processes)
         {
-            string value = p.Unit == "MB" && p.Value >= 1024 ? string.Format(Pt, "{0:F1} GB", p.Value / 1024)
-                : p.Unit == "MB" ? string.Format(Pt, "{0:F0} MB", p.Value)
-                : p.Unit == "% CPU" ? string.Format(Pt, "{0:0.#} % da CPU", p.Value)
-                : string.Format(Pt, "{0:0.0#} {1}", p.Value, p.Unit);
-            parts.Add($"{AppUsage.DisplayName(p.Name)} {value}" + (p.Count > 1 ? $" ({p.Count} processos)" : string.Empty));
+            string value = p.Unit == "MB" && p.Value >= 1024 ? string.Format(Loc.Culture, "{0:F1} GB", p.Value / 1024)
+                : p.Unit == "MB" ? string.Format(Loc.Culture, "{0:F0} MB", p.Value)
+                : p.Unit == "% CPU" ? string.Format(Loc.Culture, L("{0:0.#} % da CPU"), p.Value)
+                : string.Format(Loc.Culture, "{0:0.0#} {1}", p.Value, p.Unit);
+            parts.Add($"{AppUsage.DisplayName(p.Name)} {value}" + (p.Count > 1 ? L($" ({p.Count} processos)") : string.Empty));
         }
 
         return string.Join(", ", parts);
@@ -122,7 +120,7 @@ public sealed class IncidentRow : Control, IThemedControl
     {
         List<string> parts = new();
         if (incident.Foreground != null && incident.Processes.Count > 0)
-            parts.Add("À frente: " + AppUsage.DisplayName(incident.Foreground));
+            parts.Add(L($"À frente: {AppUsage.DisplayName(incident.Foreground)}"));
         foreach ((HistoryChannel channel, float value) in incident.Context)
             parts.Add($"{HistoryChannels.Name(channel)} {ChartData.Format(channel, value)}");
 

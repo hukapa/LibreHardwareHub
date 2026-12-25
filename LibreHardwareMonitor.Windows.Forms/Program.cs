@@ -31,9 +31,14 @@ public static class Program
         catch { }
     }
 
+    /// <summary>Argument of the instance started by a restart: opens the window even when the application starts in the tray.</summary>
+    private const string ShowArgument = "--show";
+
     [STAThread]
     public static void Main(string[] args)
     {
+        Loc.Use(Loc.Automatic);
+
         AppDomain.CurrentDomain.UnhandledException += (s, e) =>
         {
             UI.FanControl.FanControlEngine.RestoreAllControlsToDefault();
@@ -42,7 +47,7 @@ public static class Program
                 LogCrash("Unhandled Exception", ex);
                 try
                 {
-                    MessageBox.Show($"Ocorreu um erro ao iniciar o {AppInfo.Name}:\n\n{ex.Message}\n\nDetalhes em {AppInfo.CrashLogFile}", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(L($"Ocorreu um erro ao iniciar o {AppInfo.Name}:\n\n{ex.Message}\n\nDetalhes em {AppInfo.CrashLogFile}"), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 catch { }
             }
@@ -55,7 +60,7 @@ public static class Program
             LogCrash("Thread Exception", e.Exception);
             try
             {
-                MessageBox.Show($"Ocorreu um erro no {AppInfo.Name}:\n\n{e.Exception.Message}\n\nDetalhes em {AppInfo.CrashLogFile}", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(L($"Ocorreu um erro no {AppInfo.Name}:\n\n{e.Exception.Message}\n\nDetalhes em {AppInfo.CrashLogFile}"), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             catch { }
         };
@@ -117,6 +122,9 @@ public static class Program
             Environment.Exit(0);
 
         AppInfo.MigrateLegacyConfig();
+        PersistentSettings settings = new();
+        settings.Load(AppInfo.ConfigFile);
+        Loc.Use(settings.GetValue(Loc.SettingKey, Loc.Automatic));
 
         // Arranque logo apos uma atualizacao: apaga a pasta temporaria da qual o executavel novo correu.
         if (args != null)
@@ -126,7 +134,8 @@ public static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         // Lets "--exit" (installer, uninstaller, update scripts) close this instance cleanly.
         using EventWaitHandle exitEvent = new(false, EventResetMode.AutoReset, AppInfo.ExitEventName);
-        using (MainForm form = new MainForm())
+        bool restart;
+        using (MainForm form = new(settings, args != null && Array.IndexOf(args, ShowArgument) >= 0))
         {
             ThreadPool.RegisterWaitForSingleObject(exitEvent, delegate
             {
@@ -144,6 +153,14 @@ public static class Program
                 Application.Exit();
             };
             Application.Run();
+            restart = form.RestartRequested;
+        }
+
+        if (restart)
+        {
+            // The new instance only starts when this one no longer holds the single-instance mutex.
+            mutex.Dispose();
+            using Process next = Process.Start(new ProcessStartInfo(Application.ExecutablePath, ShowArgument) { UseShellExecute = false });
         }
     }
 
@@ -265,8 +282,7 @@ public static class Program
         if (File.Exists(path + assemblyName + ".dll"))
             return true;
 
-        MessageBox.Show("The following component could not be found: " + assemblyName +
-                        "\nPlease extract all files from the archive.", "Error",
+        MessageBox.Show(L($"Falta um componente da aplicação: {assemblyName}\nExtraia todos os ficheiros do pacote."), L("Erro"),
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
         return false;
     }

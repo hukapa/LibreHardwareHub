@@ -20,13 +20,13 @@ public sealed class AmdGpuTuningDevice : GenericGpuTuningDevice
         if (hardware.HardwareType != HardwareType.GpuAmd)
         {
             Capabilities.IsSupported = false;
-            Capabilities.UnsupportedReason = "Dispositivo nao e uma placa de video AMD compativel.";
+            Capabilities.UnsupportedReason = L("O dispositivo não é uma placa gráfica AMD compatível.");
             return;
         }
 
         // No AMD driver write path is implemented (ApplyTuning only stores values): report it honestly.
         Capabilities.IsSupported = false;
-        Capabilities.UnsupportedReason = "O ajuste de placas AMD ainda nao esta implementado nesta versao.";
+        Capabilities.UnsupportedReason = L("O ajuste de placas AMD ainda não está disponível nesta versão.");
 
         // Limites de seguranca rigorosos
         Capabilities.CanAdjustCoreClock = false;
@@ -77,7 +77,7 @@ public sealed class AmdGpuTuningDevice : GenericGpuTuningDevice
         }
         catch (Exception ex)
         {
-            errorMessage = $"Falha ao comunicar com o driver AMD: {ex.Message}";
+            errorMessage = L($"Falha ao comunicar com o driver AMD: {ex.Message}");
             return false;
         }
     }
@@ -96,7 +96,7 @@ public sealed class AmdGpuTuningDevice : GenericGpuTuningDevice
         }
         catch (Exception ex)
         {
-            errorMessage = $"Erro ao repor valores de fabrica: {ex.Message}";
+            errorMessage = L($"Erro ao repor os valores de fábrica: {ex.Message}");
             return false;
         }
     }

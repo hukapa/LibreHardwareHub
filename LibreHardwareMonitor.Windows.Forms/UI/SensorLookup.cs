@@ -306,19 +306,19 @@ public static class SensorLookup
     {
         return type switch
         {
-            SensorType.Temperature => "Temperaturas",
-            SensorType.Load => "Cargas",
-            SensorType.Clock or SensorType.Frequency => "Frequências",
-            SensorType.Voltage => "Tensões",
-            SensorType.Current => "Correntes",
-            SensorType.Power or SensorType.Energy => "Potência",
-            SensorType.Fan or SensorType.Flow => "Ventoinhas",
-            SensorType.Control => "Controlos",
-            SensorType.Level => "Níveis",
-            SensorType.Data => "Dados",
-            SensorType.Throughput => "Débito",
-            SensorType.Timing or SensorType.TimeSpan => "Temporizações",
-            _ => "Outros"
+            SensorType.Temperature => L("Temperaturas"),
+            SensorType.Load => L("Cargas"),
+            SensorType.Clock or SensorType.Frequency => L("Frequências"),
+            SensorType.Voltage => L("Tensões"),
+            SensorType.Current => L("Correntes"),
+            SensorType.Power or SensorType.Energy => L("Potência"),
+            SensorType.Fan or SensorType.Flow => L("Ventoinhas"),
+            SensorType.Control => L("Controlos"),
+            SensorType.Level => L("Níveis"),
+            SensorType.Data => L("Dados"),
+            SensorType.Throughput => L("Débito"),
+            SensorType.Timing or SensorType.TimeSpan => L("Temporizações"),
+            _ => L("Outros")
         };
     }
 }

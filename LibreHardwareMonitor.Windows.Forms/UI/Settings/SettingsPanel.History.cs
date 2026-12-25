@@ -4,7 +4,6 @@
 // All Rights Reserved.
 
 using System;
-using System.Globalization;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
@@ -16,16 +15,14 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Settings;
 /// <summary>"Historico e Diagnostico" card: the telemetry history switch, its retention, privacy and disk use.</summary>
 public sealed partial class SettingsPanel
 {
-    private const string HistoryExplanation =
-        "Enquanto a aplicação está aberta (também na bandeja), guarda um resumo por minuto (mínimo, média e máximo) da CPU, GPU, " +
+    private static readonly string HistoryExplanation =
+        L("Enquanto a aplicação está aberta (também na bandeja), guarda um resumo por minuto (mínimo, média e máximo) da CPU, GPU, " +
         "memória, disco, ventoinhas e FPS. Escreve em lotes de 5 em 5 minutos para poupar o SSD, organiza os ficheiros por mês, comprime " +
         "os dias anteriores e só apaga dados antigos se escolher um prazo. Dos processos guarda apenas o nome do executável (a app em primeiro plano e, em picos anómalos, os que mais " +
         "consumiam), nunca títulos de janelas, separadores ou linhas de comando. Com a aplicação fechada não se regista nada, e os " +
-        "dados nunca saem deste PC.";
+        "dados nunca saem deste PC.");
 
-    private const string KnowItIsFinal = "Compreendo que estes dados não podem ser recuperados";
-
-    private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-PT");
+    private static readonly string KnowItIsFinal = L("Compreendo que estes dados não podem ser recuperados");
 
     private SettingRow _historySizeRow;
 
@@ -34,12 +31,12 @@ public sealed partial class SettingsPanel
         TelemetryHistoryService history = _context.History;
         FluentSectionCard card = new()
         {
-            Title = "Histórico e diagnóstico",
-            Subtitle = "Caixa negra local para perceber picos, aquecimento e consumo em idle.",
+            Title = L("Histórico e diagnóstico"),
+            Subtitle = L("Caixa negra local para perceber picos, aquecimento e consumo em idle."),
             AutoHeight = true
         };
 
-        SettingRow enabled = new("Registar histórico de telemetria", "Resumos de 1 em 1 minuto enquanto a aplicação está aberta",
+        SettingRow enabled = new(L("Registar histórico de telemetria"), L("Resumos de 1 em 1 minuto enquanto a aplicação está aberta"),
             Toggle(() => history.Enabled, v =>
             {
                 history.Enabled = v;
@@ -48,7 +45,7 @@ public sealed partial class SettingsPanel
 
         FluentComboBox retention = new();
         foreach (int months in TelemetryHistoryService.RetentionChoices)
-            retention.Items.Add(months == TelemetryHistoryService.KeepForever ? "Nunca apagar" : $"Após {HistoryStorageText.Months(months)}");
+            retention.Items.Add(months == TelemetryHistoryService.KeepForever ? L("Nunca apagar") : L($"Após {HistoryStorageText.Months(months)}"));
         retention.SelectedIndexChanged += (_, _) =>
         {
             if (_syncing || retention.SelectedIndex < 0)
@@ -59,30 +56,30 @@ public sealed partial class SettingsPanel
         _sync.Add(() => retention.SelectedIndex = Math.Max(0, Array.IndexOf(TelemetryHistoryService.RetentionChoices, history.RetentionMonths)));
 
         ToolbarRow namesToggle = Toggle(() => history.IncludeProcessNames, v => history.IncludeProcessNames = v);
-        SettingRow names = new("Incluir nomes de processos em picos", "Só o nome do executável; desligado, nenhum nome é guardado", namesToggle, false);
+        SettingRow names = new(L("Incluir nomes de processos em picos"), L("Só o nome do executável; desligado, nenhum nome é guardado"), namesToggle, false);
         _sync.Add(() =>
         {
             namesToggle.Enabled = history.Enabled;
             names.Invalidate();
         });
 
-        SettingRow folder = new("Pasta dos dados", AppInfo.IsPortable ? "Junto da aplicação (modo portátil)" : "Uma subpasta por mês, dias anteriores comprimidos",
+        SettingRow folder = new(L("Pasta dos dados"), AppInfo.IsPortable ? L("Junto da aplicação (modo portátil)") : L("Uma subpasta por mês, dias anteriores comprimidos"),
             HistoryActions.FolderRow(history.Directory, true), false);
 
-        _historySizeRow = new SettingRow("Espaço ocupado", string.Empty, null);
+        _historySizeRow = new SettingRow(L("Espaço ocupado"), string.Empty, null);
         _sync.Add(UpdateHistorySize);
 
-        FluentButton clear = PageMetrics.FitButton(new FluentButton { Text = "Apagar histórico", Variant = FluentButtonVariant.Danger });
+        FluentButton clear = PageMetrics.FitButton(new FluentButton { Text = L("Apagar histórico"), Variant = FluentButtonVariant.Danger });
         clear.Click += (_, _) =>
         {
             int days = history.RecordedDays().Count;
-            if (!FluentConfirmDialog.Ask(FindForm(), "Apagar todo o histórico?",
-                    $"Vai apagar deste PC {Days(days)} de histórico ({HistoryStorageText.Size(history.SizeOnDisk())}):\n\n" +
-                    "  -  os resumos por minuto de temperaturas, cargas, ventoinhas e FPS;\n" +
-                    "  -  os alertas e picos registados, com os nomes dos programas;\n" +
-                    "  -  tudo o que a página Estatísticas mostra até agora.\n\n" +
-                    "As definições, os perfis das ventoinhas e o Overlay não mudam. O registo continua ligado e recomeça do zero.",
-                    "Apagar tudo", destructive: true, KnowItIsFinal))
+            if (!FluentConfirmDialog.Ask(FindForm(), L("Apagar todo o histórico?"),
+                    L($"Vai apagar deste PC {Days(days)} de histórico ({HistoryStorageText.Size(history.SizeOnDisk())}):\n\n" +
+                    $"  -  os resumos por minuto de temperaturas, cargas, ventoinhas e FPS;\n" +
+                    $"  -  os alertas e picos registados, com os nomes dos programas;\n" +
+                    $"  -  tudo o que a página Estatísticas mostra até agora.\n\n" +
+                    $"As definições, os perfis das ventoinhas e o Overlay não mudam. O registo continua ligado e recomeça do zero."),
+                    L("Apagar tudo"), destructive: true, KnowItIsFinal))
                 return;
 
             history.DeleteAll();
@@ -91,7 +88,7 @@ public sealed partial class SettingsPanel
         ToolbarRow clearRow = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
         clearRow.Controls.Add(clear);
 
-        FeedbackButton copy = PageMetrics.FitButton(new FeedbackButton { Text = "Copiar resumo" });
+        FeedbackButton copy = PageMetrics.FitButton(new FeedbackButton { Text = L("Copiar resumo") });
         copy.Click += async (_, _) =>
         {
             copy.Enabled = false;
@@ -105,7 +102,7 @@ public sealed partial class SettingsPanel
                 copy.Enabled = true;
             }
         };
-        FluentButton export = PageMetrics.FitButton(new FluentButton { Text = "Pré-visualizar..." });
+        FluentButton export = PageMetrics.FitButton(new FluentButton { Text = L("Pré-visualizar...") });
         export.Click += (_, _) => AiExportPreviewDialog.ShowFor(export, history, _context.Computer, HistoryPeriod.Days7);
         ToolbarRow exportRow = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
         exportRow.Controls.Add(copy);
@@ -113,26 +110,26 @@ public sealed partial class SettingsPanel
 
         return Stack(card,
             enabled,
-            new SettingRow("Apagar dados antigos", "Por omissão o histórico é guardado para sempre", retention, false),
+            new SettingRow(L("Apagar dados antigos"), L("Por omissão o histórico é guardado para sempre"), retention, false),
             names,
             folder,
             _historySizeRow,
-            new SettingRow("Diagnóstico para IA", "Últimos 7 dias em Markdown, para colar numa IA", exportRow, false),
-            new SettingRow("Limpar", "Apaga todos os dias guardados; pede confirmação", clearRow, false),
+            new SettingRow(L("Diagnóstico para IA"), L("Últimos 7 dias em Markdown, para colar numa IA"), exportRow, false),
+            new SettingRow(L("Limpar"), L("Apaga todos os dias guardados; pede confirmação"), clearRow, false),
             new NoteLabel(HistoryExplanation));
     }
 
-    private static string Days(int count) => count == 1 ? "1 dia" : $"{count} dias";
+    private static string Days(int count) => count == 1 ? L("1 dia") : L($"{count} dias");
 
     // Deleting cannot be undone, so a limit that already has older days asks first.
     private void ChooseRetention(FluentComboBox retention, int months)
     {
         TelemetryHistoryService history = _context.History;
         int lost = history.DaysOlderThan(months);
-        if (lost > 0 && !FluentConfirmDialog.Ask(FindForm(), "Apagar os dados antigos?",
-                $"Ao escolher este prazo, {Days(lost)} com mais de {HistoryStorageText.Months(months)} {(lost == 1 ? "é apagado" : "são apagados")} agora.\n\n" +
-                $"Daqui em diante, cada dia é apagado sozinho quando passar de {HistoryStorageText.Months(months)}. Pode voltar a \"Nunca apagar\" quando quiser, mas o que já foi apagado não volta.",
-                "Apagar dados antigos", destructive: true, KnowItIsFinal))
+        if (lost > 0 && !FluentConfirmDialog.Ask(FindForm(), L("Apagar os dados antigos?"),
+                L($"Ao escolher este prazo, {Days(lost)} com mais de {HistoryStorageText.Months(months)} {(lost == 1 ? L("é apagado") : L("são apagados"))} agora.\n\n" +
+                $"Daqui em diante, cada dia é apagado sozinho quando passar de {HistoryStorageText.Months(months)}. Pode voltar a \"Nunca apagar\" quando quiser, mas o que já foi apagado não volta."),
+                L("Apagar dados antigos"), destructive: true, KnowItIsFinal))
         {
             _syncing = true;
             retention.SelectedIndex = Array.IndexOf(TelemetryHistoryService.RetentionChoices, history.RetentionMonths);

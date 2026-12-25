@@ -23,7 +23,7 @@ public abstract partial class BentoCardBase : ClickableCard, IWrapGridItem
     private const int PadLogical = 18;
     private const int FooterLogical = 22;
     private const int MinSummaryLogical = 176;
-    private const string OpenText = "Ver tudo";
+    private static readonly string OpenText = L("Ver tudo");
 
     private string _note = string.Empty;
 

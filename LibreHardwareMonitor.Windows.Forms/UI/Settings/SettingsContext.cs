@@ -32,6 +32,12 @@ public sealed class SettingsContext
     /// <summary>Applies a theme choice ("auto", "dark", "black" or "light") and remembers it.</summary>
     public Action<string> SetTheme { get; init; }
 
+    /// <summary>The saved language choice: "auto" or a culture name.</summary>
+    public Func<string> GetLanguage { get; init; }
+
+    /// <summary>Asks to restart in another language; the choice stays as it was when the user cancels.</summary>
+    public Action<string> SetLanguage { get; init; }
+
     public UpdateService Updates { get; init; }
 
     public TelemetryHistoryService History { get; init; }

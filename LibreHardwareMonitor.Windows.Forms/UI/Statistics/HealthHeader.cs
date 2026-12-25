@@ -39,33 +39,33 @@ public sealed class HealthHeader : Control, IThemedControl
         foreach (HistoryBucket b in a.Buckets)
             days.Add(b.Utc.ToLocalTime().Date);
 
-        _figures[0] = (ChartData.FormatMinutes(a.RecordedMinutes), "registadas");
-        _figures[1] = a.IsDaily ? ($"{days.Count} de {a.Range.DayCount}", "dias com dados") : ($"{a.Coverage * 100:F0} %", "do período coberto");
+        _figures[0] = (ChartData.FormatMinutes(a.RecordedMinutes), L("registadas"));
+        _figures[1] = a.IsDaily ? (L($"{days.Count} de {a.Range.DayCount}"), L("dias com dados")) : ($"{a.Coverage * 100:F0} %", L("do período coberto"));
         int episodes = 0;
         foreach (HistoryProblem p in a.Problems)
             episodes += p.Episodes;
-        _figures[2] = (episodes.ToString(), episodes == 1 ? "ocorrência" : "ocorrências");
-        SetVerdict(a, "Veja o que fazer mais abaixo.");
+        _figures[2] = (episodes.ToString(), episodes == 1 ? L("ocorrência") : L("ocorrências"));
+        SetVerdict(a, L("Veja o que fazer mais abaixo."));
     }
 
     /// <summary>The day so far, for the overview: hottest moments and the program used the most.</summary>
     public void SetToday(HistoryAnalysis a)
     {
-        _figures[0] = (ChartData.Format(HistoryChannel.CpuTemp, a.Channels[(int)HistoryChannel.CpuTemp].Max), "CPU, máximo hoje");
-        _figures[1] = (ChartData.Format(HistoryChannel.GpuTemp, a.Channels[(int)HistoryChannel.GpuTemp].Max), "GPU, máximo hoje");
-        _figures[2] = a.Apps.Count > 0 ? (a.Apps[0].Name, "mais usado hoje") : (ChartData.FormatMinutes(a.RecordedMinutes), "registadas hoje");
-        SetVerdict(a, "Clique para ver o que fazer.");
+        _figures[0] = (ChartData.Format(HistoryChannel.CpuTemp, a.Channels[(int)HistoryChannel.CpuTemp].Max), L("CPU, máximo hoje"));
+        _figures[1] = (ChartData.Format(HistoryChannel.GpuTemp, a.Channels[(int)HistoryChannel.GpuTemp].Max), L("GPU, máximo hoje"));
+        _figures[2] = a.Apps.Count > 0 ? (a.Apps[0].Name, L("mais usado hoje")) : (ChartData.FormatMinutes(a.RecordedMinutes), L("registadas hoje"));
+        SetVerdict(a, L("Clique para ver o que fazer."));
     }
 
     private void SetVerdict(HistoryAnalysis a, string hint)
     {
         _severity = a.Problems.Count > 0 ? a.Problems[0].Rule.Severity : RuleSeverity.Stable;
         int alerts = a.Problems.FindAll(p => p.Rule.Severity == RuleSeverity.Alert).Count;
-        _title = alerts > 0 ? alerts == 1 ? "Há um problema a resolver" : $"Há {alerts} problemas a resolver"
-            : a.Problems.Count > 0 ? a.Problems.Count == 1 ? "Tudo estável, com um ponto a rever" : $"Tudo estável, com {a.Problems.Count} pontos a rever"
-            : "Está tudo bem com o PC";
-        _subtitle = a.Problems.Count > 0 ? $"O principal: {a.Problems[0].Rule.Title.ToLowerFirst()}. {hint}"
-            : "Temperaturas, memória e consumo em segundo plano dentro do normal.";
+        _title = alerts > 0 ? alerts == 1 ? L("Há um problema a resolver") : L($"Há {alerts} problemas a resolver")
+            : a.Problems.Count > 0 ? a.Problems.Count == 1 ? L("Tudo estável, com um ponto a rever") : L($"Tudo estável, com {a.Problems.Count} pontos a rever")
+            : L("Está tudo bem com o PC");
+        _subtitle = a.Problems.Count > 0 ? L($"O principal: {a.Problems[0].Rule.Title.ToLowerFirst()}. {hint}")
+            : L("Temperaturas, memória e consumo em segundo plano dentro do normal.");
         AccessibleName = _title + ". " + _subtitle;
         Invalidate();
     }

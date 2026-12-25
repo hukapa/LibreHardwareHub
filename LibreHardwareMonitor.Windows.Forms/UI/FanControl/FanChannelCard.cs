@@ -72,19 +72,19 @@ public sealed class FanChannelCard : Panel, IThemedControl
             _roleCombo.Items.Add(FanRolePolicy.DisplayName(role));
         _roleCombo.SelectedIndexChanged += RoleCombo_SelectedIndexChanged;
 
-        _btnIdentify = new FluentButton { Text = "Identificar" };
-        _btnIdentify.Width = Math.Max(TextRenderer.MeasureText("Identificar", FluentStyle.UiFontSemibold).Width,
-                                      TextRenderer.MeasureText("Parar (8 s)", FluentStyle.UiFontSemibold).Width) + LogicalToDeviceUnits(36);
+        _btnIdentify = new FluentButton { Text = L("Identificar") };
+        _btnIdentify.Width = Math.Max(TextRenderer.MeasureText(L("Identificar"), FluentStyle.UiFontSemibold).Width,
+                                      TextRenderer.MeasureText(L("Parar (8 s)"), FluentStyle.UiFontSemibold).Width) + LogicalToDeviceUnits(36);
         _btnIdentify.Click += BtnIdentify_Click;
 
-        _btnEdit = PageMetrics.FitButton(new FluentButton { Text = "Editar" });
+        _btnEdit = PageMetrics.FitButton(new FluentButton { Text = L("Editar") });
         _btnEdit.Click += BtnEdit_Click;
 
         _modeCombo = new FluentComboBox();
         _modeCombo.SelectedIndexChanged += ModeCombo_SelectedIndexChanged;
 
         _sourceCombo = new FluentComboBox();
-        _sourceCombo.Items.AddRange(new object[] { "Máx. CPU / GPU", "CPU Package", "GPU Core" });
+        _sourceCombo.Items.AddRange(new object[] { L("Máx. CPU / GPU"), "CPU Package", "GPU Core" });
         _sourceCombo.SelectedIndexChanged += SourceCombo_SelectedIndexChanged;
 
         _fixedSlider = new FluentSlider { Minimum = 0, Maximum = 100, SmallChange = 1, LargeChange = 5 };
@@ -95,11 +95,11 @@ public sealed class FanChannelCard : Panel, IThemedControl
             Invalidate(_sliderValueArea);
         };
 
-        _btnSilent = new FluentButton { Text = "Silenciosa" };
+        _btnSilent = new FluentButton { Text = L("Silenciosa") };
         _btnSilent.Click += (_, _) => ApplyCurve(FanCurve.CreateSilent());
-        _btnBalanced = new FluentButton { Text = "Equilibrada" };
+        _btnBalanced = new FluentButton { Text = L("Equilibrada") };
         _btnBalanced.Click += (_, _) => ApplyCurve(FanCurve.CreateBalanced());
-        _btnPerf = new FluentButton { Text = "Desempenho" };
+        _btnPerf = new FluentButton { Text = L("Desempenho") };
         _btnPerf.Click += (_, _) => ApplyCurve(FanCurve.CreatePerformance());
 
         _editor = new FanCurveEditor();
@@ -144,17 +144,17 @@ public sealed class FanChannelCard : Panel, IThemedControl
             _modes.Clear();
             _modeCombo.Items.Clear();
             _modes.Add(FanChannelMode.DefaultBios);
-            _modeCombo.Items.Add("Automático (BIOS)");
+            _modeCombo.Items.Add(L("Automático (BIOS)"));
             if (FanRolePolicy.AllowsFixed(Role))
             {
                 _modes.Add(FanChannelMode.Fixed);
-                _modeCombo.Items.Add("Velocidade fixa");
+                _modeCombo.Items.Add(L("Velocidade fixa"));
             }
 
             if (FanRolePolicy.AllowsCurve(Role))
             {
                 _modes.Add(FanChannelMode.Curve);
-                _modeCombo.Items.Add("Curva de temperatura");
+                _modeCombo.Items.Add(L("Curva de temperatura"));
             }
 
             int index = _modes.IndexOf(_channel.Config.Mode);
@@ -310,20 +310,20 @@ public sealed class FanChannelCard : Panel, IThemedControl
         string rpm;
         float? rpmValue = _channel.RpmSensor?.Value;
         if (!rpmValue.HasValue)
-            rpm = "Sem leitura de RPM";
+            rpm = L("Sem leitura de RPM");
         else if (rpmValue.Value < 1f && !_channel.HasSeenRpm)
-            rpm = "Sem rotação";
+            rpm = L("Sem rotação");
         else
             rpm = string.Format(CultureInfo.CurrentCulture, "{0:N0} RPM", rpmValue.Value);
 
-        (string text, BadgeStyle style) = _channel.InEmergencyOverride ? ("Emergência térmica", BadgeStyle.Danger)
-            : _channel.Stalled ? ("Parou de rodar", BadgeStyle.Danger)
-            : _channel.SensorLost && _channel.IsManaged ? ("Sem sensor", BadgeStyle.Danger)
-            : _channel.IsCalibrating ? ("A calibrar", BadgeStyle.Warning)
-            : _channel.IsIdentifying ? ("A identificar", BadgeStyle.Warning)
-            : Role == FanChannelRole.Unassigned ? ("Por identificar", BadgeStyle.Warning)
-            : Role == FanChannelRole.NotConnected ? ("Não usado", BadgeStyle.Neutral)
-            : _channel.IsManaged ? (_channel.Config.Mode == FanChannelMode.Curve ? "Curva" : "Manual", BadgeStyle.Accent)
+        (string text, BadgeStyle style) = _channel.InEmergencyOverride ? (L("Emergência térmica"), BadgeStyle.Danger)
+            : _channel.Stalled ? (L("Parou de rodar"), BadgeStyle.Danger)
+            : _channel.SensorLost && _channel.IsManaged ? (L("Sem sensor"), BadgeStyle.Danger)
+            : _channel.IsCalibrating ? (L("A calibrar"), BadgeStyle.Warning)
+            : _channel.IsIdentifying ? (L("A identificar"), BadgeStyle.Warning)
+            : Role == FanChannelRole.Unassigned ? (L("Por identificar"), BadgeStyle.Warning)
+            : Role == FanChannelRole.NotConnected ? (L("Não usado"), BadgeStyle.Neutral)
+            : _channel.IsManaged ? (_channel.Config.Mode == FanChannelMode.Curve ? L("Curva") : "Manual", BadgeStyle.Accent)
             : ("BIOS", BadgeStyle.Neutral);
 
         if (_stateBadge.Text != text || _stateBadge.Style != style)
@@ -334,8 +334,8 @@ public sealed class FanChannelCard : Panel, IThemedControl
         }
 
         string identifyText = _channel.IsIdentifying
-            ? $"Parar ({Math.Ceiling(_channel.IdentifyRemainingMs(now) / 1000.0):0} s)"
-            : "Identificar";
+            ? L($"Parar ({Math.Ceiling(_channel.IdentifyRemainingMs(now) / 1000.0):0} s)")
+            : L("Identificar");
         if (_btnIdentify.Text != identifyText)
             _btnIdentify.Text = identifyText;
 
@@ -392,7 +392,7 @@ public sealed class FanChannelCard : Panel, IThemedControl
 
         if (_channel.IsCalibrating)
         {
-            return string.Format(CultureInfo.CurrentCulture, "Calibração em curso: {0}. O canal volta ao estado anterior no fim.", _channel.CalibrationStatus);
+            return string.Format(CultureInfo.CurrentCulture, L("Calibração em curso: {0}. O canal volta ao estado anterior no fim."), _channel.CalibrationStatus);
         }
 
         List<string> parts = new();
@@ -400,13 +400,13 @@ public sealed class FanChannelCard : Panel, IThemedControl
         {
             case FanChannelRole.Unassigned:
                 string hint = FanControlEngine.RoleHint(_channel.Control);
-                parts.Add("Use «Identificar» e escolha a função para poder controlar este canal." + (hint.Length > 0 ? " " + hint + "." : string.Empty));
+                parts.Add(L($"Use «Identificar» e escolha a função para poder controlar este canal.{(hint.Length > 0 ? " " + hint + "." : string.Empty)}"));
                 break;
             case FanChannelRole.NotConnected:
-                parts.Add("A app nunca escreve neste canal.");
+                parts.Add(L("A app nunca escreve neste canal."));
                 break;
             case FanChannelRole.Pump:
-                parts.Add("A bomba fica na BIOS por defeito. Em velocidade fixa nunca baixa de 70 %.");
+                parts.Add(L("A bomba fica na BIOS por defeito. Em velocidade fixa nunca baixa de 70 %."));
                 break;
         }
 
@@ -414,13 +414,13 @@ public sealed class FanChannelCard : Panel, IThemedControl
         if (cal != null)
         {
             parts.Add(cal.Responsive
-                ? string.Format(CultureInfo.CurrentCulture, "Calibrado: roda a partir de {0:F0} %, máx. {1:N0} RPM (mínimo seguro {2:F0} %).", cal.MinSpinPwm, cal.MaxRpm, cal.SafeFloorPwm)
-                : "Calibrado: a velocidade não acompanha o PWM (comum numa bomba ou ventoinha DC).");
+                ? string.Format(CultureInfo.CurrentCulture, L("Calibrado: roda a partir de {0:F0} %, máx. {1:N0} RPM (mínimo seguro {2:F0} %)."), cal.MinSpinPwm, cal.MaxRpm, cal.SafeFloorPwm)
+                : L("Calibrado: a velocidade não acompanha o PWM (comum numa bomba ou ventoinha DC)."));
         }
 
         string abort = _channel.CalibrationAbortReason;
         if (abort != null)
-            parts.Add("Última calibração interrompida: " + abort + ".");
+            parts.Add(L($"Última calibração interrompida: {abort}."));
 
         return string.Join(" ", parts);
     }
@@ -430,7 +430,7 @@ public sealed class FanChannelCard : Panel, IThemedControl
         bool named = !string.IsNullOrWhiteSpace(_channel.Config.Name);
         string text = named ? $"{_channel.HardwareName} · {_channel.ChannelName}" : _channel.HardwareName;
         if (_channel.Config.FanCount > 1)
-            text += $" · {_channel.Config.FanCount} ventoinhas";
+            text += L($" · {_channel.Config.FanCount} ventoinhas");
 
         return text;
     }

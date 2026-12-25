@@ -146,7 +146,7 @@ public static class UpdateApplier
 
         if (!WaitForOldInstance(pid))
         {
-            Fail("A instância anterior não fechou a tempo. A atualização será tentada novamente na próxima vez.", destination);
+            Fail(L("A instância anterior não fechou a tempo. A atualização será tentada novamente na próxima vez."), destination);
             return;
         }
 
@@ -163,7 +163,7 @@ public static class UpdateApplier
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Fail($"Não foi possível copiar a nova versão: {e.Message}", destination);
+            Fail(L($"Não foi possível copiar a nova versão: {e.Message}"), destination);
             return;
         }
 
@@ -176,7 +176,7 @@ public static class UpdateApplier
         }
         catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception)
         {
-            Fail($"A nova versão foi instalada, mas não arrancou: {e.Message}", null);
+            Fail(L($"A nova versão foi instalada, mas não arrancou: {e.Message}"), null);
         }
     }
 

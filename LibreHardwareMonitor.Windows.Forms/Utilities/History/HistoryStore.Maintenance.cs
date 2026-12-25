@@ -157,7 +157,7 @@ public sealed partial class HistoryStore
         catch (InvalidDataException e)
         {
             // Callers treat an unreadable disk as "this batch is lost"; a damaged archive is the same case.
-            throw new IOException("Arquivo do histórico danificado: " + archive, e);
+            throw new IOException(L($"Arquivo do histórico danificado: {archive}"), e);
         }
 
         File.Delete(archive);

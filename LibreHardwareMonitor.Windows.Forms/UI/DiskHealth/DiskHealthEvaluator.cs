@@ -111,7 +111,7 @@ public static class DiskHealthEvaluator
         if (lifePercent is int life && !isHdd)
         {
             if (life <= 10)
-                findings.Add(new DiskFinding(DiskFindingSeverity.Caution, $"Vida restante baixa ({life}%). Faça cópia dos dados e planeie a substituição."));
+                findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"Vida restante baixa ({life}%). Faça cópia dos dados e planeie a substituição.")));
 
             AddWearEstimate(life, disk.PowerOnHours, findings);
         }
@@ -119,9 +119,9 @@ public static class DiskHealthEvaluator
         if (disk.Temperature is int temp && temp > 0)
         {
             if (disk.TemperatureCritical is int critical && critical > 0 && temp >= critical)
-                findings.Add(new DiskFinding(DiskFindingSeverity.Caution, $"Temperatura de {temp} °C atingiu o limite crítico do fabricante ({critical} °C)."));
+                findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"Temperatura de {temp} °C atingiu o limite crítico do fabricante ({critical} °C).")));
             else if (disk.TemperatureWarning is int warning && warning > 0 && temp >= warning)
-                findings.Add(new DiskFinding(DiskFindingSeverity.Info, $"Temperatura de {temp} °C acima do aviso do fabricante ({warning} °C). Verifique a ventilação."));
+                findings.Add(new DiskFinding(DiskFindingSeverity.Info, L($"Temperatura de {temp} °C acima do aviso do fabricante ({warning} °C). Verifique a ventilação.")));
         }
 
         bool hasData = disk.HealthStatus.HasValue || attributes.Length > 0 || lifePercent.HasValue;
@@ -130,8 +130,8 @@ public static class DiskHealthEvaluator
             level = DiskHealthLevel.Unknown;
             findings.Clear();
             findings.Add(new DiskFinding(DiskFindingSeverity.Info, disk.IsUsbConnected
-                ? "A caixa ou adaptador USB não deixa ler os dados SMART deste disco."
-                : "O disco não expõe dados SMART (controlador RAID, disco virtual ou modo não suportado)."));
+                ? L("A caixa ou adaptador USB não deixa ler os dados SMART deste disco.")
+                : L("O disco não expõe dados SMART (controlador RAID, disco virtual ou modo não suportado).")));
         }
         else
         {
@@ -150,15 +150,15 @@ public static class DiskHealthEvaluator
             written = estimate;
             writesEstimated = true;
             findings.Add(new DiskFinding(DiskFindingSeverity.Info,
-                $"Dados escritos estimados: o disco não guarda este total. Média desde o arranque do Windows ({DiskHealthFormat.Data((ulong)bytesWrittenSinceBoot)} em {DiskHealthFormat.Hours((ulong)uptime.TotalHours)}) × tempo ligado. Pode variar muito."));
+                L($"Dados escritos estimados: o disco não guarda este total. Média desde o arranque do Windows ({DiskHealthFormat.Data((ulong)bytesWrittenSinceBoot)} em {DiskHealthFormat.Hours((ulong)uptime.TotalHours)}) × tempo ligado. Pode variar muito.")));
         }
 
         if (asleep)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Info, "Disco em repouso: valores da última leitura (não é acordado para ler o SMART)."));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Info, L("Disco em repouso: valores da última leitura (não é acordado para ler o SMART).")));
 
         return new DiskHealthReport
         {
-            Name = string.IsNullOrWhiteSpace(disk.ProductName) ? "Disco" : disk.ProductName.Trim(),
+            Name = string.IsNullOrWhiteSpace(disk.ProductName) ? L("Disco") : disk.ProductName.Trim(),
             Description = Describe(disk, isHdd),
             Level = level,
             Findings = findings,
@@ -182,13 +182,13 @@ public static class DiskHealthEvaluator
         switch (status)
         {
             case StorageHealthStatus.Caution:
-                finding = new DiskFinding(DiskFindingSeverity.Caution, "O próprio disco reporta um estado a vigiar.");
+                finding = new DiskFinding(DiskFindingSeverity.Caution, L("O próprio disco reporta um estado a vigiar."));
                 return DiskHealthLevel.Caution;
             case StorageHealthStatus.Warning:
-                finding = new DiskFinding(DiskFindingSeverity.Bad, "O próprio disco reporta um estado crítico, perto de falhar.");
+                finding = new DiskFinding(DiskFindingSeverity.Bad, L("O próprio disco reporta um estado crítico, perto de falhar."));
                 return DiskHealthLevel.Bad;
             case StorageHealthStatus.Bad:
-                finding = new DiskFinding(DiskFindingSeverity.Bad, "O próprio disco reporta falha ou falha iminente.");
+                finding = new DiskFinding(DiskFindingSeverity.Bad, L("O próprio disco reporta falha ou falha iminente."));
                 return DiskHealthLevel.Bad;
             default:
                 return DiskHealthLevel.Good;
@@ -205,28 +205,28 @@ public static class DiskHealthEvaluator
             switch (a.ID)
             {
                 case AtaReallocatedSectors when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, $"{raw} setores realocados (zonas danificadas já substituídas)."));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} setores realocados (zonas danificadas já substituídas).")));
                     break;
                 case AtaPendingSectors when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, $"{raw} setores pendentes (ilegíveis, à espera de realocação)."));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} setores pendentes (ilegíveis, à espera de realocação).")));
                     break;
                 case AtaOfflineUncorrectable when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, $"{raw} setores incorrigíveis."));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} setores incorrigíveis.")));
                     break;
                 case AtaReportedUncorrectable when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, $"{raw} erros de leitura incorrigíveis reportados."));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} erros de leitura incorrigíveis reportados.")));
                     break;
                 case AtaSpinRetry when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, $"{raw} tentativas repetidas de arranque do motor."));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} tentativas repetidas de arranque do motor.")));
                     break;
                 case AtaUdmaCrcErrors when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Info, $"{raw} erros de transferência (CRC). Normalmente é o cabo SATA ou a ligação, não o disco."));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Info, L($"{raw} erros de transferência (CRC). Normalmente é o cabo SATA ou a ligação, não o disco.")));
                     break;
             }
 
             // Normalized value at or below the vendor threshold is the classic S.M.A.R.T. failure condition.
             if (a.ThresholdValue > 0 && a.CurrentValue > 0 && a.CurrentValue <= a.ThresholdValue)
-                findings.Add(new DiskFinding(DiskFindingSeverity.Bad, $"\"{AttributeName(a)}\" está abaixo do limite do fabricante ({a.CurrentValue} de {a.ThresholdValue})."));
+                findings.Add(new DiskFinding(DiskFindingSeverity.Bad, L($"\"{AttributeName(a)}\" está abaixo do limite do fabricante ({a.CurrentValue} de {a.ThresholdValue}).")));
         }
     }
 
@@ -237,24 +237,24 @@ public static class DiskHealthEvaluator
 
         byte warning = log[NvmeCriticalWarning];
         if ((warning & 0x01) != 0)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Bad, "A reserva de células está abaixo do limite."));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Bad, L("A reserva de células está abaixo do limite.")));
         if ((warning & 0x02) != 0)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Caution, "O disco assinalou temperatura fora dos limites."));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L("O disco assinalou temperatura fora dos limites.")));
         if ((warning & 0x04) != 0)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Bad, "O disco assinalou fiabilidade degradada por erros de memória."));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Bad, L("O disco assinalou fiabilidade degradada por erros de memória.")));
         if ((warning & 0x08) != 0)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Bad, "O disco passou a modo só de leitura."));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Bad, L("O disco passou a modo só de leitura.")));
         if ((warning & 0x10) != 0)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Caution, "Falhou a proteção de energia da memória volátil."));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L("Falhou a proteção de energia da memória volátil.")));
 
         byte spare = log[NvmeAvailableSpare];
         byte spareThreshold = log[NvmeSpareThreshold];
         if (spareThreshold > 0 && spare <= spareThreshold && (warning & 0x01) == 0)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Bad, $"Reserva disponível de {spare}% no limite ({spareThreshold}%)."));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Bad, L($"Reserva disponível de {spare}% no limite ({spareThreshold}%).")));
 
         ulong mediaErrors = BitConverter.ToUInt64(log, NvmeMediaErrors);
         if (mediaErrors > 0)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Caution, $"{mediaErrors} erros de integridade de dados registados."));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{mediaErrors} erros de integridade de dados registados.")));
     }
 
     /// <summary>
@@ -264,13 +264,13 @@ public static class DiskHealthEvaluator
     private static void AddWearEstimate(int life, ulong? powerOnHours, List<DiskFinding> findings)
     {
         int used = 100 - Math.Clamp(life, 0, 100);
-        string text = $"Desgaste de {used}% reportado pelo próprio disco (escritas feitas face à resistência prevista pelo fabricante).";
+        string text = L($"Desgaste de {used}% reportado pelo próprio disco (escritas feitas face à resistência prevista pelo fabricante).");
 
         // Needs a month of use and some wear before the pace means anything.
         if (powerOnHours is ulong hours && hours >= 24 * 30 && used >= 2 && life > 0)
         {
             ulong remaining = (ulong)(hours / (double)used * life);
-            text += $" Ao ritmo atual ({used}% em {DiskHealthFormat.Hours(hours)} ligado) restam cerca de {DiskHealthFormat.Hours(remaining)} de uso.";
+            text += L($" Ao ritmo atual ({used}% em {DiskHealthFormat.Hours(hours)} ligado) restam cerca de {DiskHealthFormat.Hours(remaining)} de uso.");
         }
 
         findings.Add(new DiskFinding(DiskFindingSeverity.Info, text));
@@ -373,7 +373,7 @@ public static class DiskHealthEvaluator
     {
         List<string> parts = new();
         if (disk.StorageDeviceNumber is uint number)
-            parts.Add($"Disco {number}");
+            parts.Add(L($"Disco {number}"));
         parts.Add(TransportName(disk, isHdd));
         if (disk.DiskSizeBytes is ulong size && size > 0)
             parts.Add(DiskHealthFormat.Capacity(size));
@@ -425,9 +425,9 @@ public static class DiskHealthEvaluator
             StorageTransportKind.Sas => "SAS",
             StorageTransportKind.Scsi => "SCSI",
             StorageTransportKind.Raid => "RAID",
-            StorageTransportKind.Sd or StorageTransportKind.Mmc => "Cartão SD/MMC",
+            StorageTransportKind.Sd or StorageTransportKind.Mmc => L("Cartão SD/MMC"),
             StorageTransportKind.Virtual => "Virtual",
-            _ => "Disco"
+            _ => L("Disco")
         };
     }
 
@@ -444,7 +444,7 @@ public static class DiskHealthEvaluator
         }
 
         name = string.IsNullOrWhiteSpace(name) ? a.Name : name;
-        return string.IsNullOrWhiteSpace(name) ? $"Atributo {a.ID:X2}" : name;
+        return string.IsNullOrWhiteSpace(name) ? L($"Atributo {a.ID:X2}") : name;
     }
 
     // The poller replaces entries on a background thread; copy defensively.
@@ -494,6 +494,6 @@ public static class DiskHealthFormat
             return $"{hours} h";
 
         double days = hours / 24d;
-        return days >= 365 ? $"{days / 365.25:0.0} anos" : $"{days:0} dias";
+        return days >= 365 ? L($"{days / 365.25:0.0} anos") : L($"{days:0} dias");
     }
 }

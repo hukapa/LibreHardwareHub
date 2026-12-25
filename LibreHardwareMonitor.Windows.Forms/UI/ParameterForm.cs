@@ -106,7 +106,7 @@ public partial class ParameterForm : Form
     {
         if (e.ColumnIndex == 2 && !float.TryParse(e.FormattedValue.ToString(), out float _))
         {
-            dataGridView.Rows[e.RowIndex].Cells[0].ErrorText = "Invalid value";
+            dataGridView.Rows[e.RowIndex].Cells[0].ErrorText = L("Valor inválido");
             e.Cancel = true;
         }
     }

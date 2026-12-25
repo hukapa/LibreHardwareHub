@@ -79,7 +79,7 @@ public sealed class SensorGroupCard : Control, IThemedControl, IWrapGridItem
         for (int c = 0; c < columns; c++)
         {
             int x = pad + (c * (columnWidth + pad));
-            DrawValues(g, "Atual", "Mínimo", "Máximo", FluentStyle.UiFontSmall, new Rectangle(x, title, columnWidth, caption), theme.MutedForegroundColor, theme.MutedForegroundColor);
+            DrawValues(g, L("Atual"), L("Mínimo"), L("Máximo"), FluentStyle.UiFontSmall, new Rectangle(x, title, columnWidth, caption), theme.MutedForegroundColor, theme.MutedForegroundColor);
 
             // Column by column: reading down keeps related sensors (Core #1, #2, ...) together.
             for (int i = c * rows; i < Math.Min(_sensors.Count, (c + 1) * rows); i++)

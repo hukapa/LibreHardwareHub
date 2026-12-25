@@ -18,7 +18,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Overlay;
 /// </summary>
 public sealed class OverlayMetricRow : Control, IThemedControl
 {
-    private static readonly string[] MemoryFormats = { "GB + %", "Só GB", "Usado / Total" };
+    private static readonly string[] MemoryFormats = { "GB + %", L("Só GB"), L("Usado / Total") };
 
     private const int RowLogical = 36;
     private const int ControlLogical = 28;
@@ -55,31 +55,31 @@ public sealed class OverlayMetricRow : Control, IThemedControl
         _toolTip = toolTip;
         Height = LogicalToDeviceUnits(RowLogical);
 
-        _toolTip.SetToolTip(_grip, "Arrastar para reordenar");
+        _toolTip.SetToolTip(_grip, L("Arrastar para reordenar"));
 
         _name.Text = item.DisplayName;
         _name.MaxLength = 24;
         _name.Size = new Size(LogicalToDeviceUnits(150), LogicalToDeviceUnits(ControlLogical));
         _toolTip.SetToolTip(_name, item.IsCustom ? $"Sensor: {item.DefaultTitle}" : OverlayConfig.IsFpsMetric(item.Id)
-            ? $"Leitura: {item.DefaultTitle}. Mede o jogo em primeiro plano enquanto o HUD está visível; sem jogo mostra --"
-            : $"Leitura: {item.DefaultTitle}");
+            ? L($"Leitura: {item.DefaultTitle}. Mede o jogo em primeiro plano enquanto o HUD está visível; sem jogo mostra --")
+            : L($"Leitura: {item.DefaultTitle}"));
         _name.TextChanged += (_, _) =>
         {
             if (_syncing)
                 return;
 
-            item.CustomTitle = _name.Text;
+            item.CustomTitle = _name.Text == item.DefaultTitle ? null : _name.Text;
             Edited?.Invoke(this, EventArgs.Empty);
         };
 
-        _labelColor = NewColor("Nome", () => _config.LabelColor);
+        _labelColor = NewColor(L("Nome"), () => _config.LabelColor);
         _labelColor.ValueChanged += (_, _) =>
         {
             item.CustomLabelColor = _labelColor.Value;
             Edited?.Invoke(this, EventArgs.Empty);
         };
 
-        _valueColor = NewColor("Valor", () => _config.ValueColor);
+        _valueColor = NewColor(L("Valor"), () => _config.ValueColor);
         _valueColor.ValueChanged += (_, _) =>
         {
             item.CustomValueColor = _valueColor.Value;
@@ -92,10 +92,10 @@ public sealed class OverlayMetricRow : Control, IThemedControl
             Edited?.Invoke(this, EventArgs.Empty);
         };
 
-        _auto = NewPill("Cor auto");
+        _auto = NewPill(L("Cor auto"));
         _toolTip.SetToolTip(_auto, SupportsAutoColor(item) && OverlayConfig.IsFpsMetric(item.Id)
-            ? "O valor fica amarelo abaixo de 60 FPS (acima de 16,7 ms) e vermelho abaixo de 30 FPS (acima de 33,3 ms)"
-            : "O valor muda de cor conforme a temperatura ou a carga");
+            ? L("O valor fica amarelo abaixo de 60 FPS (acima de 16,7 ms) e vermelho abaixo de 30 FPS (acima de 33,3 ms)")
+            : L("O valor muda de cor conforme a temperatura ou a carga"));
         _auto.Click += (_, _) =>
         {
             item.UseDynamicColor = !item.UseDynamicColor;
@@ -103,7 +103,7 @@ public sealed class OverlayMetricRow : Control, IThemedControl
             Edited?.Invoke(this, EventArgs.Empty);
         };
 
-        _bar = NewPill("Barra");
+        _bar = NewPill(L("Barra"));
         _bar.Click += (_, _) =>
         {
             item.ShowBar = !item.ShowBar;
@@ -112,7 +112,7 @@ public sealed class OverlayMetricRow : Control, IThemedControl
         };
 
         _format = NewPill(MemoryFormats[0]);
-        _toolTip.SetToolTip(_format, "Formato do valor");
+        _toolTip.SetToolTip(_format, L("Formato do valor"));
         _format.Click += (_, _) =>
         {
             item.DisplayFormat = (item.DisplayFormat + 1) % MemoryFormats.Length;
@@ -122,9 +122,9 @@ public sealed class OverlayMetricRow : Control, IThemedControl
 
         _up.Enabled = canMoveUp;
         _down.Enabled = canMoveDown;
-        _toolTip.SetToolTip(_up, "Mover para cima");
-        _toolTip.SetToolTip(_down, "Mover para baixo");
-        _toolTip.SetToolTip(_hide, "Ocultar do HUD");
+        _toolTip.SetToolTip(_up, L("Mover para cima"));
+        _toolTip.SetToolTip(_down, L("Mover para baixo"));
+        _toolTip.SetToolTip(_hide, L("Ocultar do HUD"));
         _up.Click += (_, _) => MoveRequested?.Invoke(this, -1);
         _down.Click += (_, _) => MoveRequested?.Invoke(this, +1);
         _hide.Click += (_, _) => HideRequested?.Invoke(this, EventArgs.Empty);
@@ -298,13 +298,13 @@ public sealed class OverlayMetricRow : Control, IThemedControl
 
         _labelColor.Value = _item.CustomLabelColor;
         _valueColor.Value = _item.CustomValueColor;
-        _toolTip.SetToolTip(_labelColor, "Cor do rótulo (o ponto indica que segue a cor geral)");
+        _toolTip.SetToolTip(_labelColor, L("Cor do rótulo (o ponto indica que segue a cor geral)"));
 
         bool dimmed = AutoColorApplies;
         _valueColor.Dimmed = dimmed;
         _toolTip.SetToolTip(_valueColor, dimmed
-            ? "Cor automática por estado ativa - clique para cor fixa"
-            : "Cor do valor (o ponto indica que segue a cor geral)");
+            ? L("Cor automática por estado ativa - clique para cor fixa")
+            : L("Cor do valor (o ponto indica que segue a cor geral)"));
 
         _auto.IsActive = _item.UseDynamicColor;
         _bar.IsActive = _item.ShowBar;

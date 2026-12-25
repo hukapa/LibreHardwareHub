@@ -114,7 +114,7 @@ public sealed class CpuTuningEngine : IDisposable
         {
             if (_instance != null && _instance.IsInTestMode)
             {
-                _instance.CancelTestAndRevert("Encerramento inesperado durante o teste.");
+                _instance.CancelTestAndRevert(L("Encerramento inesperado durante o teste."));
             }
         }
     }
@@ -163,19 +163,19 @@ public sealed class CpuTuningEngine : IDisposable
 
         if (Capabilities.CanAdjustRapl)
         {
-            Capabilities.RaplStatusMessage = "RAPL desbloqueado · PL1 e PL2 ajustáveis";
+            Capabilities.RaplStatusMessage = L("RAPL desbloqueado · PL1 e PL2 ajustáveis");
         }
         else if (Capabilities.IsIntel)
         {
-            Capabilities.RaplStatusMessage = "RAPL bloqueado pela BIOS · só o plano de energia do Windows é ajustável";
+            Capabilities.RaplStatusMessage = L("RAPL bloqueado pela BIOS · só o plano de energia do Windows é ajustável");
         }
         else if (Capabilities.IsAmd)
         {
-            Capabilities.RaplStatusMessage = "AMD Ryzen · só o plano de energia do Windows é ajustável";
+            Capabilities.RaplStatusMessage = L("AMD Ryzen · só o plano de energia do Windows é ajustável");
         }
         else
         {
-            Capabilities.RaplStatusMessage = "Só o plano de energia do Windows é ajustável";
+            Capabilities.RaplStatusMessage = L("Só o plano de energia do Windows é ajustável");
         }
 
         CurrentState = CpuTuningState.CreateDefault(defPl1, defPl2);
@@ -196,7 +196,7 @@ public sealed class CpuTuningEngine : IDisposable
         if (dirty)
         {
             HadDirtyBoot = true;
-            DirtyBootMessage = "Detectado encerramento inesperado anterior. Por seguranca, os ajustes de CPU no arranque foram desativados.";
+            DirtyBootMessage = L("O PC desligou-se de forma inesperada na sessão anterior. Por segurança, os ajustes de CPU no arranque foram desativados.");
             _settings.SetValue("tuning.cpu.dirty_boot", false);
             _settings.SetValue("tuning.cpu.apply_on_startup", false);
         }
@@ -293,7 +293,7 @@ public sealed class CpuTuningEngine : IDisposable
         if (TestSecondsRemaining <= 0)
         {
             _watchdogTimer.Stop();
-            CancelTestAndRevert("Temporizador de 15 segundos expirou sem confirmacao. Perfil revertido.");
+            CancelTestAndRevert(L("Os 15 segundos passaram sem confirmação. O perfil foi revertido."));
         }
         else
         {
@@ -324,7 +324,7 @@ public sealed class CpuTuningEngine : IDisposable
             ApplyTuningInternal(_preTestState, out _);
         }
 
-        WatchdogReverted?.Invoke(this, reason ?? "Perfil de CPU revertido para os valores anteriores.");
+        WatchdogReverted?.Invoke(this, reason ?? L("Perfil de CPU revertido para os valores anteriores."));
         _preTestState = null;
     }
 

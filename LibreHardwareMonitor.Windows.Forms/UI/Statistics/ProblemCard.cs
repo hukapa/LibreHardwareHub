@@ -31,7 +31,7 @@ public sealed class ProblemCard : ClickableCard
         Area = problem.Rule.Area;
         Text = problem.Rule.Title;
         _what = problem.Describe() + (problem.DescribeCulprit() is { } culprit ? " " + culprit : string.Empty);
-        _advice = "O que fazer: " + problem.Rule.Advice;
+        _advice = L($"O que fazer: {problem.Rule.Advice}");
         AccessibleName = Text + ". " + _what + " " + _advice;
         if (!opens)
         {

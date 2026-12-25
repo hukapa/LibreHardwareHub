@@ -4,7 +4,6 @@
 // All Rights Reserved.
 
 using System;
-using System.Globalization;
 
 namespace LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
@@ -14,8 +13,6 @@ namespace LibreHardwareMonitor.Windows.Forms.Utilities.History;
 /// </summary>
 public readonly record struct HistoryRange(HistoryPeriod Period, DateTime FirstDay, DateTime LastDay)
 {
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
-
     public static implicit operator HistoryRange(HistoryPeriod period) => new(period, default, default);
 
     /// <summary>Whole local days; the two ends can be given in any order.</summary>
@@ -48,20 +45,20 @@ public readonly record struct HistoryRange(HistoryPeriod Period, DateTime FirstD
 
     public string Label => Period switch
     {
-        HistoryPeriod.LastHour => "Última hora",
-        HistoryPeriod.Today => "Hoje",
-        HistoryPeriod.Yesterday => "Ontem",
+        HistoryPeriod.LastHour => L("Última hora"),
+        HistoryPeriod.Today => L("Hoje"),
+        HistoryPeriod.Yesterday => L("Ontem"),
         HistoryPeriod.Custom => CustomLabel(),
-        _ => $"Últimos {DayCount} dias"
+        _ => L($"Últimos {DayCount} dias")
     };
 
     private string CustomLabel()
     {
         if (FirstDay == LastDay)
-            return FirstDay.ToString("dddd, d 'de' MMMM", Pt);
+            return FirstDay.ToString(L("dddd, d 'de' MMMM"), Loc.Culture);
 
-        string first = FirstDay.Month == LastDay.Month && FirstDay.Year == LastDay.Year ? FirstDay.ToString("%d", Pt) : FirstDay.ToString("d 'de' MMMM", Pt);
-        return $"{first} a {LastDay.ToString("d 'de' MMMM", Pt)}";
+        string first = FirstDay.Month == LastDay.Month && FirstDay.Year == LastDay.Year ? FirstDay.ToString("%d", Loc.Culture) : FirstDay.ToString(L("d 'de' MMMM"), Loc.Culture);
+        return L($"{first} a {LastDay.ToString(L("d 'de' MMMM"), Loc.Culture)}");
     }
 
     private static DateTime Earlier(DateTime a, DateTime b) => a < b ? a : b;

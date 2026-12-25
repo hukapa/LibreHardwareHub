@@ -105,7 +105,7 @@ public static partial class AppUpdater
         for (int hop = 0; hop <= MaxRedirects; hop++)
         {
             if (!IsTrustedUri(uri))
-                throw new InvalidOperationException("O endereço de descarregamento não é do GitHub.");
+                throw new InvalidOperationException(L("O endereço de descarregamento não é do GitHub."));
 
             HttpResponseMessage response = await DownloadHttp.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             try
@@ -119,7 +119,7 @@ public static partial class AppUpdater
 
                 response.EnsureSuccessStatusCode();
                 if (response.RequestMessage?.RequestUri is not { } final || !IsTrustedUri(final))
-                    throw new InvalidOperationException("A resposta não veio de um endereço do GitHub.");
+                    throw new InvalidOperationException(L("A resposta não veio de um endereço do GitHub."));
 
                 return response;
             }
@@ -136,7 +136,7 @@ public static partial class AppUpdater
             }
         }
 
-        throw new InvalidOperationException("Redirecionamentos a mais ao descarregar a atualização.");
+        throw new InvalidOperationException(L("Redirecionamentos a mais ao descarregar a atualização."));
     }
 
     /// <summary>
@@ -147,7 +147,7 @@ public static partial class AppUpdater
     public static async Task<string> DownloadUpdateAsync(UpdateReleaseInfo release, IProgress<int> progress, CancellationToken ct)
     {
         if (release == null || !Uri.TryCreate(release.AssetUrl, UriKind.Absolute, out Uri assetUri) || !IsTrustedUri(assetUri))
-            throw new InvalidOperationException("A versão não tem um pacote portátil para descarregar.");
+            throw new InvalidOperationException(L("A versão não tem um pacote portátil para descarregar."));
 
         if (TryGetDownloaded(release, out string existing))
         {
@@ -173,7 +173,7 @@ public static partial class AppUpdater
 
                 // GitHub publishes the SHA-256 of every asset: a package that does not match it is never extracted.
                 if (expected != null && !await HashEqualsAsync(zipPath, expected, ct).ConfigureAwait(false))
-                    throw new InvalidDataException("A verificação de integridade do pacote falhou. Tente novamente mais tarde.");
+                    throw new InvalidDataException(L("A verificação de integridade do pacote falhou. Tente novamente mais tarde."));
             }
 
             DeleteDirectory(packageDirectory);
@@ -181,7 +181,7 @@ public static partial class AppUpdater
 
             string executable = Path.Combine(packageDirectory, AppInfo.Id + ".exe");
             if (!IsValidExecutable(executable))
-                throw new InvalidDataException("O pacote descarregado não contém um " + AppInfo.Id + ".exe válido.");
+                throw new InvalidDataException(L($"O pacote descarregado não contém um {AppInfo.Name}.exe válido."));
 
             byte[] hash = await VerifiedFile.Sha256Async(executable, ct).ConfigureAwait(false);
             lock (StagedHashes)
@@ -236,7 +236,7 @@ public static partial class AppUpdater
         using HttpResponseMessage response = await GetTrustedAsync(uri, ct).ConfigureAwait(false);
         long total = response.Content.Headers.ContentLength ?? advertisedSize;
         if (total > MaxDownloadBytes)
-            throw new InvalidDataException("O pacote é maior do que o esperado.");
+            throw new InvalidDataException(L("O pacote é maior do que o esperado."));
 
         await using Stream source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         await using FileStream file = new(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
@@ -249,7 +249,7 @@ public static partial class AppUpdater
         {
             done += read;
             if (done > MaxDownloadBytes)
-                throw new InvalidDataException("O pacote é maior do que o esperado.");
+                throw new InvalidDataException(L("O pacote é maior do que o esperado."));
 
             await file.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
             int percent = total > 0 ? (int)Math.Min(99, done * 100 / total) : 0;
@@ -273,7 +273,7 @@ public static partial class AppUpdater
 
         using ZipArchive archive = ZipFile.OpenRead(zipPath);
         if (archive.Entries.Count > MaxEntries)
-            throw new InvalidDataException("O pacote tem entradas a mais.");
+            throw new InvalidDataException(L("O pacote tem entradas a mais."));
 
         long unpacked = 0;
         byte[] buffer = new byte[81920];
@@ -281,11 +281,11 @@ public static partial class AppUpdater
         {
             string name = entry.FullName;
             if (name.Contains(':') || Path.IsPathRooted(name))
-                throw new InvalidDataException("Entrada inválida no pacote: " + name);
+                throw new InvalidDataException(L($"Entrada inválida no pacote: {name}"));
 
             string target = Path.GetFullPath(Path.Combine(root, name));
             if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Entrada fora da pasta de destino no pacote: " + name);
+                throw new InvalidDataException(L($"Entrada fora da pasta de destino no pacote: {name}"));
 
             if (entry.Name.Length == 0)
             {
@@ -301,7 +301,7 @@ public static partial class AppUpdater
             {
                 unpacked += read;
                 if (unpacked > MaxUnpackedBytes)
-                    throw new InvalidDataException("O pacote descomprimido é maior do que o esperado.");
+                    throw new InvalidDataException(L("O pacote descomprimido é maior do que o esperado."));
 
                 output.Write(buffer, 0, read);
             }

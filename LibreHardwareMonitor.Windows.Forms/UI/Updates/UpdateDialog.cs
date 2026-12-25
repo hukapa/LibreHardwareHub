@@ -40,7 +40,7 @@ public sealed class UpdateDialog : Form
         bool ready = stagedExecutable != null;
         Theme theme = Theme.Current;
 
-        Text = ready ? "Atualização pronta a instalar" : "Atualização disponível";
+        Text = ready ? L("Atualização pronta a instalar") : L("Atualização disponível");
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
@@ -59,7 +59,7 @@ public sealed class UpdateDialog : Form
 
         Label title = new()
         {
-            Text = ready ? "A atualização está pronta" : "Há uma nova versão do LibreHardwareHub",
+            Text = ready ? L("A atualização está pronta") : L("Há uma nova versão do LibreHardwareHub"),
             AutoSize = false,
             Font = FluentStyle.UiFontSemibold,
             Location = new Point(pad, y),
@@ -68,7 +68,7 @@ public sealed class UpdateDialog : Form
         };
         y += title.Height + LogicalToDeviceUnits(4);
 
-        string published = release.PublishedAt.HasValue ? $"   ·   publicada a {release.PublishedAt.Value:dd/MM/yyyy}" : string.Empty;
+        string published = release.PublishedAt.HasValue ? L($"   ·   publicada a {release.PublishedAt.Value:dd/MM/yyyy}") : string.Empty;
         Label versions = new()
         {
             Text = $"v{AppInfo.Version}  ->  v{release.VersionText}{published}",
@@ -83,7 +83,7 @@ public sealed class UpdateDialog : Form
 
         Label notesCaption = new()
         {
-            Text = "Notas de versão",
+            Text = L("Notas de versão"),
             AutoSize = false,
             Font = FluentStyle.UiFontSmallBold,
             Location = new Point(pad, y),
@@ -94,8 +94,8 @@ public sealed class UpdateDialog : Form
         y += notesCaption.Height + LogicalToDeviceUnits(4);
 
         ReleaseNotesView notes = new() { OnSurface = false };
-        ReleaseNoteEntry entry = ReleaseNotes.FromBody("Novidades desta versão", null, release.Body);
-        notes.SetEntries(new[] { entry }, "A versão não traz notas publicadas.");
+        ReleaseNoteEntry entry = ReleaseNotes.FromBody(L("Novidades desta versão"), null, release.Body);
+        notes.SetEntries(new[] { entry }, L("A versão não traz notas publicadas."));
         ScrollHost host = new(notes)
         {
             Location = new Point(pad, y),
@@ -105,8 +105,8 @@ public sealed class UpdateDialog : Form
         y += host.Height + LogicalToDeviceUnits(14);
 
         string explanation = ready
-            ? $"A versão v{release.VersionText} já foi descarregada e está pronta a instalar. Deseja reiniciar o LibreHardwareHub agora para aplicar as novidades?"
-            : "A atualização será descarregada e a aplicação reiniciará automaticamente sem perder as suas configurações.";
+            ? L($"A versão v{release.VersionText} já foi descarregada e está pronta a instalar. Deseja reiniciar o LibreHardwareHub agora para aplicar as novidades?")
+            : L("A atualização será descarregada e a aplicação reiniciará automaticamente sem perder as suas configurações.");
         Label what = new()
         {
             Text = explanation,
@@ -131,13 +131,13 @@ public sealed class UpdateDialog : Form
         };
         y += LogicalToDeviceUnits(10) + _status.Height + LogicalToDeviceUnits(10);
 
-        _primary = PageMetrics.FitButton(new FluentButton { Text = ready ? "Reiniciar Agora" : "Descarregar e Atualizar", Variant = FluentButtonVariant.Accent });
-        _secondary = PageMetrics.FitButton(new FluentButton { Text = ready ? "Depois" : "Mais Tarde" });
+        _primary = PageMetrics.FitButton(new FluentButton { Text = ready ? L("Reiniciar agora") : L("Descarregar e atualizar"), Variant = FluentButtonVariant.Accent });
+        _secondary = PageMetrics.FitButton(new FluentButton { Text = ready ? L("Depois") : L("Mais tarde") });
         _primary.Location = new Point(ClientSize.Width - pad - _primary.Width, y);
         _secondary.Location = new Point(_primary.Left - LogicalToDeviceUnits(8) - _secondary.Width, y);
         _primary.Enabled = ready || !string.IsNullOrEmpty(release.AssetUrl);
         if (!_primary.Enabled)
-            ShowStatus("Esta versão não inclui um pacote portátil para descarregar.", theme.StateWarmColor);
+            ShowStatus(L("Esta versão não inclui um pacote portátil para descarregar."), theme.StateWarmColor);
 
         ClientSize = new Size(ClientSize.Width, y + _primary.Height + pad);
         Controls.AddRange(new Control[] { title, versions, notesCaption, host, what, _progress, _status, _secondary, _primary });
@@ -183,11 +183,11 @@ public sealed class UpdateDialog : Form
         Theme theme = Theme.Current;
         _downloading = true;
         _primary.Enabled = false;
-        _secondary.Text = "Cancelar";
+        _secondary.Text = L("Cancelar");
         PageMetrics.FitButton(_secondary);
         _progress.Value = 0;
         _progress.Visible = true;
-        ShowStatus("A descarregar... 0%", theme.MutedForegroundColor);
+        ShowStatus(L("A descarregar... 0%"), theme.MutedForegroundColor);
 
         _cancellation = new CancellationTokenSource();
         Progress<int> progress = new(percent =>
@@ -196,7 +196,7 @@ public sealed class UpdateDialog : Form
                 return;
 
             _progress.Value = percent;
-            _status.Text = $"A descarregar... {percent}%";
+            _status.Text = L($"A descarregar... {percent}%");
         });
 
         try
@@ -218,12 +218,12 @@ public sealed class UpdateDialog : Form
                 return;
 
             _progress.Visible = false;
-            ShowStatus($"O descarregamento falhou: {ex.Message}", theme.StateHotColor);
-            _primary.Text = "Tentar novamente";
+            ShowStatus(L($"O descarregamento falhou: {ex.Message}"), theme.StateHotColor);
+            _primary.Text = L("Tentar novamente");
             PageMetrics.FitButton(_primary);
             _primary.Left = ClientSize.Width - LogicalToDeviceUnits(20) - _primary.Width;
             _primary.Enabled = true;
-            _secondary.Text = "Mais Tarde";
+            _secondary.Text = L("Mais tarde");
             PageMetrics.FitButton(_secondary);
             _secondary.Left = _primary.Left - LogicalToDeviceUnits(8) - _secondary.Width;
         }

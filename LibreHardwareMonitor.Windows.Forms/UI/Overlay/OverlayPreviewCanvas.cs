@@ -43,7 +43,7 @@ internal sealed class OverlayPreviewCanvas : Control
         _config = config;
         _renderer = new OverlayRenderer(config, telemetry, preview: true);
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint | ControlStyles.Selectable, true);
-        AccessibleName = "Pré-visualização do HUD";
+        AccessibleName = L("Pré-visualização do HUD");
         TabStop = true;
         Height = LogicalToDeviceUnits(MinLogicalHeight);
     }
@@ -289,7 +289,7 @@ internal sealed class OverlayPreviewCanvas : Control
         Size size = _renderer.Layout(g);
         if (size.IsEmpty)
         {
-            TextRenderer.DrawText(g, "Nenhuma leitura ativa. Ative pelo menos uma em \"Leituras\".", FluentStyle.UiFont, bounds,
+            TextRenderer.DrawText(g, L("Nenhuma leitura ativa. Ative pelo menos uma em \"Leituras\"."), FluentStyle.UiFont, bounds,
                                   Color.FromArgb(170, 175, 190), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             return;
         }
@@ -332,10 +332,10 @@ internal sealed class OverlayPreviewCanvas : Control
                 g.DrawLine(guide, 0, inset + (lineY * _scale), bounds.Width, inset + (lineY * _scale));
         }
 
-        string hint = _moving ? $"{_dragged.DisplayName}: {_dragged.GridX}, {_dragged.GridY}  ·  Alt move sem encaixar"
-            : _selected != null ? "Setas movem 1 px, Shift + setas 10 px"
-            : _config.Layout == OverlayLayout.FreeCanvas ? "Arraste as leituras: encaixam nas linhas das outras"
-            : "Arraste uma leitura para passar a disposição livre";
+        string hint = _moving ? L($"{_dragged.DisplayName}: {_dragged.GridX}, {_dragged.GridY}  ·  Alt move sem encaixar")
+            : _selected != null ? L("Setas movem 1 px, Shift + setas 10 px")
+            : _config.Layout == OverlayLayout.FreeCanvas ? L("Arraste as leituras: encaixam nas linhas das outras")
+            : L("Arraste uma leitura para passar a disposição livre");
         if (_scale < 0.99f)
             hint += $"  ·  {_scale * 100f:F0}%";
 

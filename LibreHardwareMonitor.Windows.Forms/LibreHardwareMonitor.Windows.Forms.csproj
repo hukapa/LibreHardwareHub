@@ -73,6 +73,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\**" />
+    <!-- One file per language: a new one shows up in the settings by itself. -->
+    <EmbeddedResource Update="Resources\Languages\*.json" LogicalName="Languages.%(Filename)" />
     <!-- Offline fallback of the patch notes shown on the Definicoes page. -->
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
     <None Include="Resources\app.manifest" />

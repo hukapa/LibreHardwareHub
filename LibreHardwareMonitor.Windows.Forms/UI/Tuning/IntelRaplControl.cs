@@ -83,13 +83,13 @@ public sealed class IntelRaplControl : IDisposable
     {
         if (!IsAvailable)
         {
-            errorMessage = "Driver PawnIO Intel MSR nao carregado.";
+            errorMessage = L("O driver PawnIO para Intel MSR não está carregado.");
             return false;
         }
 
         if (!_msr.ReadMsr(MSR_PKG_POWER_LIMIT, out ulong currentVal))
         {
-            errorMessage = "Falha ao ler registo MSR 0x610 da CPU.";
+            errorMessage = L("Não foi possível ler o registo MSR 0x610 da CPU.");
             return false;
         }
 
@@ -97,7 +97,7 @@ public sealed class IntelRaplControl : IDisposable
         if ((currentVal & (1UL << 63)) != 0)
         {
             IsLocked = true;
-            errorMessage = "O limite RAPL esta bloqueado pela BIOS do fabricante (Lock Bit ativo).";
+            errorMessage = L("O limite RAPL está bloqueado pela BIOS do fabricante (Lock Bit ativo).");
             return false;
         }
 
@@ -119,7 +119,7 @@ public sealed class IntelRaplControl : IDisposable
             return true;
         }
 
-        errorMessage = "Falha ao executar ioctl_write_msr em MSR 0x610.";
+        errorMessage = L("Não foi possível escrever no registo MSR 0x610 da CPU.");
         return false;
     }
 

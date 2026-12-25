@@ -72,12 +72,13 @@ public sealed partial class MainForm : Form
     private UserRadioGroup _strokeThickness;
     private double _plotStrokeThickness = 2;
 
-    public MainForm()
+    private static readonly string[] SavedColumns = { "Sensor", "Value", "Min", "Max" };
+
+    public MainForm(PersistentSettings settings, bool forceVisible = false)
     {
         InitializeComponent();
 
-        _settings = new PersistentSettings();
-        _settings.Load(AppInfo.ConfigFile);
+        _settings = settings;
         InitializeHistory();
 
         _overlayConfig = new OverlayConfig();
@@ -134,10 +135,7 @@ public sealed partial class MainForm : Form
         nodeTextBoxText.EditorShowing += NodeTextBoxText_EditorShowing;
 
         for (int i = 1; i < treeView.Columns.Count; i++)
-        {
-            TreeColumn column = treeView.Columns[i];
-            column.Width = Math.Max(20, Math.Min(400, _settings.GetValue("treeView.Columns." + column.Header + ".Width", column.Width)));
-        }
+            treeView.Columns[i].Width = Math.Clamp(_settings.GetValue(ColumnWidthKey(i), treeView.Columns[i].Width), 20, 400);
 
         TreeModel treeModel = new();
         _root = new Node(Environment.MachineName) { Image = Icons.FluentIcons.Computer };
@@ -163,7 +161,7 @@ public sealed partial class MainForm : Form
         _fanControlEngine.AlertsChanged += (_, _) =>
         {
             if (_fanControlEngine.CurrentAlerts.Count > 0)
-                _systemTray.ShowWarning("Alerta de ventoinhas", string.Join(Environment.NewLine, _fanControlEngine.CurrentAlerts));
+                _systemTray.ShowWarning(L("Alerta de ventoinhas"), string.Join(Environment.NewLine, _fanControlEngine.CurrentAlerts));
         };
         _systemTray.HideShowCommand += HideShowClick;
         _systemTray.ExitCommand += ExitClick;
@@ -200,7 +198,7 @@ public sealed partial class MainForm : Form
             if (PawnIo.PawnIo.Version < new Version(2, 0, 0, 0))
             {
                 DialogResult result = MessageBox.Show(
-                    "O driver PawnIO esta desatualizado. Deseja atualiza-lo agora?",
+                    L("O driver PawnIO está desatualizado. Quer atualizá-lo agora?"),
                     AppInfo.Name,
                     MessageBoxButtons.OKCancel,
                     MessageBoxIcon.Question);
@@ -211,7 +209,7 @@ public sealed partial class MainForm : Form
         else
         {
             DialogResult result = MessageBox.Show(
-                "O driver de baixo nivel PawnIO nao esta instalado.\n\nDeseja instalar agora para permitir a leitura completa de sensores da motherboard e processador?",
+                L("O driver de baixo nível PawnIO não está instalado.\n\nQuer instalá-lo agora para ler todos os sensores da motherboard e do processador?"),
                 AppInfo.Name,
                 MessageBoxButtons.OKCancel,
                 MessageBoxIcon.Question);
@@ -263,7 +261,7 @@ public sealed partial class MainForm : Form
             }
             catch (InvalidDataException)
             {
-                MessageBox.Show("O instalador do driver PawnIO mudou depois de ser extraído e não foi executado.", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(L("O instalador do driver PawnIO mudou depois de ser extraído e não foi executado."), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
@@ -271,7 +269,7 @@ public sealed partial class MainForm : Form
             }
             catch (Win32Exception ex)
             {
-                MessageBox.Show("Falha ao instalar o driver PawnIO: " + ex.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(L($"Falha ao instalar o driver PawnIO: {ex.Message}"), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {
@@ -351,8 +349,8 @@ public sealed partial class MainForm : Form
             }
             catch (InvalidOperationException)
             {
-                MessageBox.Show("Updating the auto-startup option failed.",
-                                "Error",
+                MessageBox.Show(L("Não foi possível alterar o arranque automático."),
+                                L("Erro"),
                                 MessageBoxButtons.OK,
                                 MessageBoxIcon.Error);
 
@@ -548,7 +546,7 @@ public sealed partial class MainForm : Form
         // From here on every option exists: the tray icon (created early) may now show or hide the window.
         _startupComplete = true;
 
-        if (!_startMinimized.Value)
+        if (forceVisible || !_startMinimized.Value)
         {
             Show();
             BringToForeground();
@@ -812,6 +810,9 @@ public sealed partial class MainForm : Form
         _isWorkingSetTrimmed = false;
     }
 
+    // The headers are translated, the names of the settings are not.
+    private static string ColumnWidthKey(int index) => $"treeView.Columns.{SavedColumns[index]}.Width";
+
     private void SaveConfiguration()
     {
         if (_plotPanel == null || _settings == null)
@@ -819,8 +820,8 @@ public sealed partial class MainForm : Form
 
         _plotPanel.SetCurrentSettings();
 
-        foreach (TreeColumn column in treeView.Columns)
-            _settings.SetValue("treeView.Columns." + column.Header + ".Width", column.Width);
+        for (int i = 0; i < treeView.Columns.Count; i++)
+            _settings.SetValue(ColumnWidthKey(i), treeView.Columns[i].Width);
 
         string fileName = AppInfo.ConfigFile;
 
@@ -830,21 +831,15 @@ public sealed partial class MainForm : Form
         }
         catch (UnauthorizedAccessException)
         {
-            MessageBox.Show("Access to the path '" +
-                            fileName +
-                            "' is denied. " +
-                            "The current settings could not be saved.",
-                            "Error",
+            MessageBox.Show(L($"Sem permissão para escrever em '{fileName}'. As definições não foram guardadas."),
+                            L("Erro"),
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
         }
         catch (IOException)
         {
-            MessageBox.Show("The path '" +
-                            fileName +
-                            "' is not writeable. " +
-                            "The current settings could not be saved.",
-                            "Error",
+            MessageBox.Show(L($"Não é possível escrever em '{fileName}'. As definições não foram guardadas."),
+                            L("Erro"),
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
         }

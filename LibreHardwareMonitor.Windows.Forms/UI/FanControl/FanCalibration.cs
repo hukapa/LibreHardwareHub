@@ -102,7 +102,7 @@ public sealed class FanCalibrationRun
     public double Progress => State == FanCalibrationState.Completed ? 1.0 : (double)_results.Count / Steps.Length;
 
     public string StepText => State != FanCalibrationState.Running ? string.Empty
-        : (_recovering ? "A recuperar a 100 %" : $"A medir a {Steps[_index]:0} % ({_index + 1} de {Steps.Length})");
+        : (_recovering ? L("A recuperar a 100 %") : L($"A medir a {Steps[_index]:0} % ({_index + 1} de {Steps.Length})"));
 
     public void Start(long nowMs)
     {
@@ -170,7 +170,7 @@ public sealed class FanCalibrationRun
         if (maxRpm < SpinRpm)
         {
             State = FanCalibrationState.Aborted;
-            AbortReason = "A ventoinha não rodou a 100 %";
+            AbortReason = L("A ventoinha não rodou a 100 %");
             return;
         }
 

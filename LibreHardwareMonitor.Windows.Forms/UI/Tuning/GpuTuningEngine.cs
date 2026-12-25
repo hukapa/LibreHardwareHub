@@ -87,7 +87,7 @@ public sealed class GpuTuningEngine : IDisposable
         {
             if (_instance != null && _instance.IsInTestMode)
             {
-                _instance.CancelTestAndRevert("Encerramento inesperado durante o teste.");
+                _instance.CancelTestAndRevert(L("Encerramento inesperado durante o teste."));
             }
         }
     }
@@ -98,7 +98,7 @@ public sealed class GpuTuningEngine : IDisposable
         if (dirty)
         {
             HadDirtyBoot = true;
-            DirtyBootMessage = "Detectado encerramento inesperado anterior. Por seguranca, os perfis de overclock no arranque foram desativados.";
+            DirtyBootMessage = L("O PC desligou-se de forma inesperada na sessão anterior. Por segurança, os perfis de overclock no arranque foram desativados.");
             _settings.SetValue("tuning.gpu.dirty_boot", false);
             _settings.SetValue("tuning.gpu.apply_on_startup", false);
         }
@@ -124,7 +124,7 @@ public sealed class GpuTuningEngine : IDisposable
                 }
                 else if (hw.HardwareType == HardwareType.GpuIntel)
                 {
-                    _devices.Add(new GenericGpuTuningDevice(hw, "GPU Intel integrada sem suporte a overclock/undervolt pelo driver."));
+                    _devices.Add(new GenericGpuTuningDevice(hw, L("O driver da GPU Intel integrada não permite overclock nem undervolt.")));
                 }
             }
 
@@ -223,7 +223,7 @@ public sealed class GpuTuningEngine : IDisposable
         if (TestSecondsRemaining <= 0)
         {
             _watchdogTimer.Stop();
-            CancelTestAndRevert("O temporizador de teste de 15 segundos expirou sem confirmacao. Perfil revertido.");
+            CancelTestAndRevert(L("Os 15 segundos passaram sem confirmação. O perfil foi revertido."));
         }
         else
         {
@@ -256,7 +256,7 @@ public sealed class GpuTuningEngine : IDisposable
             _activeTestDevice.ApplyTuning(_preTestState, out _);
         }
 
-        WatchdogReverted?.Invoke(this, reason ?? "Perfil revertido para os valores anteriores.");
+        WatchdogReverted?.Invoke(this, reason ?? L("Perfil revertido para os valores anteriores."));
 
         _activeTestDevice = null;
         _preTestState = null;

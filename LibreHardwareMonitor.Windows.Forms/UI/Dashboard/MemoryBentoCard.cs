@@ -24,8 +24,8 @@ public sealed class MemoryBentoCard : BentoCardBase
     public MemoryBentoCard()
     {
         Icon = FluentIcons.ForHardware(HardwareType.Memory);
-        Title = "Memória do Sistema (RAM)";
-        Subtitle = "Alocação física e paginação";
+        Title = L("Memória do Sistema (RAM)");
+        Subtitle = L("Alocação física e paginação");
     }
 
     // The usage caption and bar, then two KPI rows.
@@ -57,7 +57,7 @@ public sealed class MemoryBentoCard : BentoCardBase
                 _dimmTemp = temp;
         }
 
-        SetBadge(_loadPercent, 75f, 90f, "Disponível", "Alta", "Saturada");
+        SetBadge(_loadPercent, 75f, 90f, L("Disponível"), L("Alta"), L("Saturada"));
         EndUpdate();
     }
 
@@ -68,14 +68,14 @@ public sealed class MemoryBentoCard : BentoCardBase
         float ratio = Math.Clamp(_loadPercent.HasValue ? _loadPercent.Value / 100f : total > 0.1f ? used / total : 0f, 0f, 1f);
         string usage = total > 0.1f ? $"{used:F1} / {total:F1} GB ({ratio * 100f:F0}%)" : $"{used:F1} GB";
 
-        DrawSectionTitle(g, "MEMÓRIA FÍSICA", area, area.Y, theme, usage);
+        DrawSectionTitle(g, L("MEMÓRIA FÍSICA"), area, area.Y, theme, usage);
         DrawUsageBar(g, theme, area, area.Y + LogicalToDeviceUnits(18), ratio, 0.70f, 0.88f);
 
         Rectangle tiles = new(area.X, area.Y + LogicalToDeviceUnits(26 + 14), area.Width, area.Height);
-        DrawKpiBox(g, KpiTile(tiles, 0), "Memória Usada", _usedGb?.ToString("F1"), "GB", ratio, null, theme);
-        DrawKpiBox(g, KpiTile(tiles, 1), "Memória Livre", _availableGb?.ToString("F1"), "GB", 1f - ratio, null, theme);
-        DrawKpiBox(g, KpiTile(tiles, 2), "Memória Virtual (Swap)", _virtualUsedGb?.ToString("F1"), "GB", null, null, theme);
-        DrawKpiBox(g, KpiTile(tiles, 3), "Temp. Módulos", _dimmTemp?.ToString("F1"), _dimmTemp.HasValue ? "°C" : string.Empty,
+        DrawKpiBox(g, KpiTile(tiles, 0), L("Memória Usada"), _usedGb?.ToString("F1"), "GB", ratio, null, theme);
+        DrawKpiBox(g, KpiTile(tiles, 1), L("Memória Livre"), _availableGb?.ToString("F1"), "GB", 1f - ratio, null, theme);
+        DrawKpiBox(g, KpiTile(tiles, 2), L("Memória Virtual (Swap)"), _virtualUsedGb?.ToString("F1"), "GB", null, null, theme);
+        DrawKpiBox(g, KpiTile(tiles, 3), L("Temp. Módulos"), _dimmTemp?.ToString("F1"), _dimmTemp.HasValue ? "°C" : string.Empty,
             _dimmTemp / 100f, StateColor(theme, _dimmTemp, 50f, 70f), theme);
     }
 }

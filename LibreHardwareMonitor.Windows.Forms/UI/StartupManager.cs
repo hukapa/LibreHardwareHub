@@ -189,7 +189,7 @@ public class StartupManager
         DeleteTask();
 
         TaskDefinition taskDefinition = TaskService.Instance.NewTask();
-        taskDefinition.RegistrationInfo.Description = "Starts LibreHardwareHub on Windows startup.";
+        taskDefinition.RegistrationInfo.Description = L("Inicia o LibreHardwareHub com o Windows.");
 
         taskDefinition.Triggers.Add(new LogonTrigger());
 

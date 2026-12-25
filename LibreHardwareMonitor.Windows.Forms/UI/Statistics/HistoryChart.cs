@@ -6,7 +6,6 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Globalization;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
@@ -22,8 +21,6 @@ public sealed class HistoryChart : Control, IThemedControl
     private const int ChartLogicalHeight = 280;
     private const int LegendLogicalHeight = 26;
     private const TextFormatFlags TipFlags = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
-
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
 
     private readonly ChartPainter _painter;
     private int _hover = -1;
@@ -89,20 +86,20 @@ public sealed class HistoryChart : Control, IThemedControl
             if (data.Days != null)
             {
                 DayRange d = data.Days[index];
-                _tipTitle = d.Day.ToString("dddd, d 'de' MMMM", Pt);
+                _tipTitle = d.Day.ToString(L("dddd, d 'de' MMMM"), Loc.Culture);
                 _tipText = d.HasData
-                    ? $"Máximo: {ChartData.Format(ch, d.Max)}\nMédia: {ChartData.Format(ch, d.Avg)}\nHabitual: {ChartData.FormatRange(ch, d.Low, d.High)}\nRegistado: {ChartData.FormatMinutes(d.Minutes)}\nClique para ver este dia"
-                    : "Sem registo: a aplicação esteve fechada";
+                    ? L($"Máximo: {ChartData.Format(ch, d.Max)}\nMédia: {ChartData.Format(ch, d.Avg)}\nHabitual: {ChartData.FormatRange(ch, d.Low, d.High)}\nRegistado: {ChartData.FormatMinutes(d.Minutes)}\nClique para ver este dia")
+                    : L("Sem registo: a aplicação esteve fechada");
                 if (d.HasData)
                     Cursor = Cursors.Hand;
             }
             else
             {
                 TimeSlice s = data.Slices[index];
-                _tipTitle = s.Utc.ToLocalTime().ToString("dd/MM 'às' HH:mm", Pt);
+                _tipTitle = s.Utc.ToLocalTime().ToString(L("dd/MM 'às' HH:mm"), Loc.Culture);
                 _tipText = s.HasData
-                    ? $"Média: {ChartData.Format(ch, s.Avg)}\nMínimo: {ChartData.Format(ch, s.Min)}\nMáximo: {ChartData.Format(ch, s.Max)}"
-                    : "Sem registo neste momento";
+                    ? L($"Média: {ChartData.Format(ch, s.Avg)}\nMínimo: {ChartData.Format(ch, s.Min)}\nMáximo: {ChartData.Format(ch, s.Max)}")
+                    : L("Sem registo neste momento");
             }
         }
 
@@ -132,11 +129,11 @@ public sealed class HistoryChart : Control, IThemedControl
 
         bool days = _painter.Data.Days != null;
         int x = _painter.AxisWidth;
-        x = LegendItem(g, theme, x, height, theme.AccentColor, days ? 10 : 3, days ? "Habitual (80 % do tempo)" : "Média");
-        x = LegendItem(g, theme, x, height, FluentStyle.Blend(theme.SurfaceColor, theme.AccentColor, days ? 0.45 : 0.3), days ? 3 : 10, days ? "Até ao máximo do dia" : "Entre o mínimo e o máximo");
+        x = LegendItem(g, theme, x, height, theme.AccentColor, days ? 10 : 3, days ? L("Habitual (80 % do tempo)") : L("Média"));
+        x = LegendItem(g, theme, x, height, FluentStyle.Blend(theme.SurfaceColor, theme.AccentColor, days ? 0.45 : 0.3), days ? 3 : 10, days ? L("Até ao máximo do dia") : L("Entre o mínimo e o máximo"));
         float limit = _painter.Data.Limit;
         if (limit > _painter.Data.AxisMin && limit < _painter.Data.AxisMax)
-            LegendItem(g, theme, x, height, theme.StateHotColor, 2, "Zona de atenção: " + ChartData.Format(_painter.Data.Channel, limit));
+            LegendItem(g, theme, x, height, theme.StateHotColor, 2, L($"Zona de atenção: {ChartData.Format(_painter.Data.Channel, limit)}"));
     }
 
     private int LegendItem(Graphics g, Theme theme, int x, int height, Color color, int markLogical, string text)

@@ -22,7 +22,7 @@ public sealed class PeriodSelector : Panel, IThemedControl
     private static readonly HistoryPeriod[] Quick = { HistoryPeriod.LastHour, HistoryPeriod.Today, HistoryPeriod.Yesterday, HistoryPeriod.Days7, HistoryPeriod.Days14, HistoryPeriod.Days30 };
 
     private readonly ToolbarRow _row;
-    private readonly SegmentedBar _quick = new() { AccessibleName = "Período" };
+    private readonly SegmentedBar _quick = new() { AccessibleName = L("Período") };
     private readonly FluentButton _calendar;
     private readonly FluentButton _previous;
     private readonly FluentButton _next;
@@ -33,11 +33,11 @@ public sealed class PeriodSelector : Panel, IThemedControl
         Height = LogicalToDeviceUnits(44);
         _quick.SelectionChanged += (_, _) => Choose(Quick[_quick.SelectedIndex]);
         _quick.SetItems(Array.ConvertAll(Quick, ShortLabel), Array.IndexOf(Quick, Range.Period));
-        _previous = PageMetrics.FitButton(new FluentButton { Text = "<", AccessibleName = "Datas anteriores" });
+        _previous = PageMetrics.FitButton(new FluentButton { Text = "<", AccessibleName = L("Datas anteriores") });
         _previous.Click += (_, _) => Step(-1);
-        _next = PageMetrics.FitButton(new FluentButton { Text = ">", AccessibleName = "Datas seguintes" });
+        _next = PageMetrics.FitButton(new FluentButton { Text = ">", AccessibleName = L("Datas seguintes") });
         _next.Click += (_, _) => Step(1);
-        _calendar = PageMetrics.FitButton(new FluentButton { Text = "Escolher datas..." });
+        _calendar = PageMetrics.FitButton(new FluentButton { Text = L("Escolher datas...") });
         _calendar.Click += (_, _) => RangeCalendar.Open(_calendar, _recorded, Range, Choose);
         _row = new ToolbarRow { Dock = DockStyle.Top, Height = LogicalToDeviceUnits(32) };
         _row.Controls.AddRange(new Control[] { _quick, _calendar, _previous, _next });
@@ -64,10 +64,10 @@ public sealed class PeriodSelector : Panel, IThemedControl
 
     private static string ShortLabel(HistoryPeriod period) => period switch
     {
-        HistoryPeriod.LastHour => "Última hora",
-        HistoryPeriod.Today => "Hoje",
-        HistoryPeriod.Yesterday => "Ontem",
-        _ => $"{((HistoryRange)period).DayCount} dias"
+        HistoryPeriod.LastHour => L("Última hora"),
+        HistoryPeriod.Today => L("Hoje"),
+        HistoryPeriod.Yesterday => L("Ontem"),
+        _ => L($"{((HistoryRange)period).DayCount} dias")
     };
 
     public void Choose(HistoryRange range)
@@ -81,7 +81,7 @@ public sealed class PeriodSelector : Panel, IThemedControl
     {
         _quick.SelectedIndex = Array.IndexOf(Quick, Range.Period);
         bool custom = Range.Period == HistoryPeriod.Custom;
-        string text = custom ? Range.Label : "Escolher datas...";
+        string text = custom ? Range.Label : L("Escolher datas...");
         if (_calendar.Text != text)
         {
             _calendar.Text = text;

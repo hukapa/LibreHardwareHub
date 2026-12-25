@@ -49,13 +49,13 @@ public sealed class DiskSmartTable
             sb.AppendLine(state);
         }
 
-        Line(Headers, "Estado");
+        Line(Headers, L("Estado"));
         foreach (DiskSmartRow row in Rows)
         {
             Line(row.Cells, row.Flag switch
             {
-                DiskFindingSeverity.Bad => "Mau",
-                DiskFindingSeverity.Caution => "Atenção",
+                DiskFindingSeverity.Bad => L("Mau"),
+                DiskFindingSeverity.Caution => L("Atenção"),
                 DiskFindingSeverity.Info => "Info",
                 _ => "OK"
             });
@@ -105,10 +105,10 @@ internal static class DiskSmartTableBuilder
 
         return new DiskSmartTable
         {
-            Headers = new[] { "ID", "Atributo", "Atual", "Pior", "Limite", "Bruto (hex)", "Valor" },
+            Headers = new[] { "ID", L("Atributo"), L("Atual"), L("Pior"), L("Limite"), L("Bruto (hex)"), L("Valor") },
             Numeric = new[] { false, false, true, true, true, true, true },
             Rows = rows,
-            Note = "Atual, Pior e Limite são valores normalizados pelo fabricante (maior é melhor): o atributo falha quando Atual chega ao Limite. Valor é o contador bruto."
+            Note = L("Atual, Pior e Limite são valores normalizados pelo fabricante (maior é melhor): o atributo falha quando Atual chega ao Limite. Valor é o contador bruto.")
         };
     }
 
@@ -130,37 +130,37 @@ internal static class DiskSmartTableBuilder
             rows.Add(new DiskSmartRow(new[] { field, value }, flag, key));
 
         byte warning = log[0];
-        Add("Avisos críticos", warning == 0 ? "Nenhum" : $"0x{warning:X2} ({WarningBits(warning)})",
+        Add(L("Avisos críticos"), warning == 0 ? L("Nenhum") : $"0x{warning:X2} ({WarningBits(warning)})",
             warning == 0 ? null : (warning & 0x0D) != 0 ? DiskFindingSeverity.Bad : DiskFindingSeverity.Caution, true);
 
         ushort kelvin = BitConverter.ToUInt16(log, 1);
-        Add("Temperatura", kelvin > 0 ? $"{kelvin - 273} °C" : "-");
+        Add(L("Temperatura"), kelvin > 0 ? $"{kelvin - 273} °C" : "-");
 
         byte spare = log[3];
         byte spareThreshold = log[4];
-        Add("Reserva disponível", $"{spare}%", spareThreshold > 0 && spare <= spareThreshold ? DiskFindingSeverity.Bad : null, true);
-        Add("Limite da reserva", $"{spareThreshold}%");
-        Add("Percentagem usada", $"{log[5]}%", log[5] >= 90 ? DiskFindingSeverity.Caution : null, true);
+        Add(L("Reserva disponível"), $"{spare}%", spareThreshold > 0 && spare <= spareThreshold ? DiskFindingSeverity.Bad : null, true);
+        Add(L("Limite da reserva"), $"{spareThreshold}%");
+        Add(L("Percentagem usada"), $"{log[5]}%", log[5] >= 90 ? DiskFindingSeverity.Caution : null, true);
 
-        Add("Dados lidos", DataUnits(BitConverter.ToUInt64(log, 32)));
-        Add("Dados escritos", DataUnits(BitConverter.ToUInt64(log, 48)));
-        Add("Comandos de leitura", BitConverter.ToUInt64(log, 64).ToString("N0"));
-        Add("Comandos de escrita", BitConverter.ToUInt64(log, 80).ToString("N0"));
-        Add("Tempo ocupado do controlador", $"{BitConverter.ToUInt64(log, 96):N0} min");
-        Add("Ciclos de energia", BitConverter.ToUInt64(log, 112).ToString("N0"));
-        Add("Horas ligado", $"{BitConverter.ToUInt64(log, 128):N0} h");
-        Add("Desligamentos inseguros", BitConverter.ToUInt64(log, 144).ToString("N0"));
+        Add(L("Dados lidos"), DataUnits(BitConverter.ToUInt64(log, 32)));
+        Add(L("Dados escritos"), DataUnits(BitConverter.ToUInt64(log, 48)));
+        Add(L("Comandos de leitura"), BitConverter.ToUInt64(log, 64).ToString("N0"));
+        Add(L("Comandos de escrita"), BitConverter.ToUInt64(log, 80).ToString("N0"));
+        Add(L("Tempo ocupado do controlador"), $"{BitConverter.ToUInt64(log, 96):N0} min");
+        Add(L("Ciclos de energia"), BitConverter.ToUInt64(log, 112).ToString("N0"));
+        Add(L("Horas ligado"), $"{BitConverter.ToUInt64(log, 128):N0} h");
+        Add(L("Desligamentos inseguros"), BitConverter.ToUInt64(log, 144).ToString("N0"));
 
         ulong mediaErrors = BitConverter.ToUInt64(log, 160);
-        Add("Erros de integridade de dados", mediaErrors.ToString("N0"), mediaErrors > 0 ? DiskFindingSeverity.Caution : null, true);
+        Add(L("Erros de integridade de dados"), mediaErrors.ToString("N0"), mediaErrors > 0 ? DiskFindingSeverity.Caution : null, true);
 
         if (log.Length >= 192)
-            Add("Entradas no registo de erros", BitConverter.ToUInt64(log, 176).ToString("N0"));
+            Add(L("Entradas no registo de erros"), BitConverter.ToUInt64(log, 176).ToString("N0"));
 
         if (log.Length >= 200)
         {
-            Add("Tempo acima da temperatura de aviso", $"{BitConverter.ToUInt32(log, 192):N0} min");
-            Add("Tempo acima da temperatura crítica", $"{BitConverter.ToUInt32(log, 196):N0} min");
+            Add(L("Tempo acima da temperatura de aviso"), $"{BitConverter.ToUInt32(log, 192):N0} min");
+            Add(L("Tempo acima da temperatura crítica"), $"{BitConverter.ToUInt32(log, 196):N0} min");
         }
 
         if (log.Length >= 216)
@@ -169,29 +169,29 @@ internal static class DiskSmartTableBuilder
             {
                 ushort sensor = BitConverter.ToUInt16(log, 200 + (i * 2));
                 if (sensor > 0)
-                    Add($"Sensor de temperatura {i + 1}", $"{sensor - 273} °C");
+                    Add(L($"Sensor de temperatura {i + 1}"), $"{sensor - 273} °C");
             }
         }
 
         return new DiskSmartTable
         {
-            Headers = new[] { "Campo", "Valor" },
+            Headers = new[] { L("Campo"), L("Valor") },
             Numeric = new[] { false, true },
             Rows = rows,
-            Note = "Registo de saúde NVMe (log 0x02) tal como o disco o reporta. 1 unidade de dados = 512 000 bytes."
+            Note = L("Registo de saúde NVMe (log 0x02) tal como o disco o reporta. 1 unidade de dados = 512 000 bytes.")
         };
     }
 
-    private static string DataUnits(ulong units) => $"{DiskHealthFormat.Data(units * 512000UL)} ({units:N0} unidades)";
+    private static string DataUnits(ulong units) => L($"{DiskHealthFormat.Data(units * 512000UL)} ({units:N0} unidades)");
 
     private static string WarningBits(byte warning)
     {
         List<string> parts = new();
-        if ((warning & 0x01) != 0) parts.Add("reserva");
-        if ((warning & 0x02) != 0) parts.Add("temperatura");
-        if ((warning & 0x04) != 0) parts.Add("fiabilidade");
-        if ((warning & 0x08) != 0) parts.Add("só leitura");
-        if ((warning & 0x10) != 0) parts.Add("memória volátil");
-        return parts.Count == 0 ? "outro" : string.Join(", ", parts);
+        if ((warning & 0x01) != 0) parts.Add(L("reserva"));
+        if ((warning & 0x02) != 0) parts.Add(L("temperatura"));
+        if ((warning & 0x04) != 0) parts.Add(L("fiabilidade"));
+        if ((warning & 0x08) != 0) parts.Add(L("só leitura"));
+        if ((warning & 0x10) != 0) parts.Add(L("memória volátil"));
+        return parts.Count == 0 ? L("outro") : string.Join(", ", parts);
     }
 }

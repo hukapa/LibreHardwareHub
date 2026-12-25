@@ -80,10 +80,10 @@ public sealed class FanControlPanel : UserControl, IThemedControl
 
         // 1. KPI strip (same geometry as the dashboard summary).
         _metrics = new MetricStrip();
-        _cpuTempCard = NewCard(FluentIcons.ForHardware(HardwareType.Cpu), "Temperatura CPU", "°C", "CPU Package");
-        _gpuTempCard = NewCard(FluentIcons.ForSensorType(SensorType.Temperature), "Temperatura GPU", "°C", "GPU Core");
-        _channelsCard = NewCard(FluentIcons.ForSensorType(SensorType.Fan), "Canais", "", "Controláveis por PWM");
-        _avgPwmCard = NewCard(FluentIcons.ForSensorType(SensorType.Control), "Velocidade média", "%", "PWM dos canais em uso");
+        _cpuTempCard = NewCard(FluentIcons.ForHardware(HardwareType.Cpu), L("Temperatura CPU"), "°C", "CPU Package");
+        _gpuTempCard = NewCard(FluentIcons.ForSensorType(SensorType.Temperature), L("Temperatura GPU"), "°C", "GPU Core");
+        _channelsCard = NewCard(FluentIcons.ForSensorType(SensorType.Fan), L("Canais"), "", L("Controláveis por PWM"));
+        _avgPwmCard = NewCard(FluentIcons.ForSensorType(SensorType.Control), L("Velocidade média"), "%", L("PWM dos canais em uso"));
         _metrics.AddCard(_cpuTempCard);
         _metrics.AddCard(_gpuTempCard);
         _metrics.AddCard(_channelsCard);
@@ -91,15 +91,15 @@ public sealed class FanControlPanel : UserControl, IThemedControl
 
         // 2. Toolbar: global profile on the left, safety state on the right.
         _toolbar = new ToolbarRow();
-        _presetLabel = new Label { Text = "Perfil global", AutoSize = true, Font = FluentStyle.UiFont };
+        _presetLabel = new Label { Text = L("Perfil global"), AutoSize = true, Font = FluentStyle.UiFont };
         _presetCombo = new FluentComboBox { Width = LogicalToDeviceUnits(200) };
-        _presetCombo.Items.AddRange(new object[] { "BIOS (padrão)", "Silencioso", "Equilibrado", "Desempenho", "Personalizado" });
+        _presetCombo.Items.AddRange(new object[] { L("BIOS (padrão)"), L("Silencioso"), L("Equilibrado"), L("Desempenho"), L("Personalizado") });
         _presetCombo.SelectedIndex = 0;
         _presetCombo.SelectedIndexChanged += PresetCombo_SelectedIndexChanged;
-        _btnWizard = PageMetrics.FitButton(new FluentButton { Text = "Assistente de configuração" });
+        _btnWizard = PageMetrics.FitButton(new FluentButton { Text = L("Assistente de configuração") });
         _btnWizard.Click += BtnWizard_Click;
         _safetyBadge = new FluentBadge { Height = LogicalToDeviceUnits(24), Tag = PageMetrics.AlignRight };
-        _safetyBadge.SetBadge("Proteções ativas · CPU 90 °C · GPU 85 °C · sensor · paragem", BadgeStyle.Success);
+        _safetyBadge.SetBadge(L("Proteções ativas · CPU 90 °C · GPU 85 °C · sensor · paragem"), BadgeStyle.Success);
         _toolbar.Controls.Add(_presetLabel);
         _toolbar.Controls.Add(_presetCombo);
         _toolbar.Controls.Add(_btnWizard);
@@ -115,8 +115,8 @@ public sealed class FanControlPanel : UserControl, IThemedControl
 
         _uncleanBanner = new WatchdogAlertPanel { Danger = true, Visible = false };
         _uncleanLabel = NewBannerLabel(FluentStyle.UiFont);
-        _uncleanLabel.Text = "A sessão anterior terminou sem devolver as ventoinhas à BIOS. Reinicie o PC para garantir o estado de fábrica.";
-        _uncleanDismiss = PageMetrics.FitButton(new FluentButton { Text = "Entendi", Tag = PageMetrics.AlignRight });
+        _uncleanLabel.Text = L("A sessão anterior terminou sem devolver as ventoinhas à BIOS. Reinicie o PC para garantir o estado de fábrica.");
+        _uncleanDismiss = PageMetrics.FitButton(new FluentButton { Text = L("Entendi"), Tag = PageMetrics.AlignRight });
         _uncleanDismiss.Click += (_, _) => { _uncleanDismissed = true; _uncleanBanner.Visible = false; };
         _uncleanBanner.Controls.Add(_uncleanLabel);
         _uncleanBanner.Controls.Add(_uncleanDismiss);
@@ -130,8 +130,8 @@ public sealed class FanControlPanel : UserControl, IThemedControl
 
         _emptyCard = new FluentSectionCard
         {
-            Title = "Nenhum canal de ventilação detetado",
-            Subtitle = "Não foram encontrados controladores Super I/O ou dispositivos com escrita PWM.",
+            Title = L("Nenhum canal de ventilação detetado"),
+            Subtitle = L("Não foram encontrados controladores Super I/O ou dispositivos com escrita PWM."),
             AutoHeight = true
         };
         _emptyLabel = new Label
@@ -140,15 +140,15 @@ public sealed class FanControlPanel : UserControl, IThemedControl
             AutoSize = false,
             Height = LogicalToDeviceUnits(40),
             Font = FluentStyle.UiFont,
-            Text = "O controlo PWM requer suporte no chip Super I/O (Nuvoton, ITE, Fintek) ou um controlador dedicado " +
-                   "(NZXT, Corsair, Aquacomputer). Em portáteis e motherboards OEM o firmware pode reservar este controlo."
+            Text = L("O controlo PWM requer suporte no chip Super I/O (Nuvoton, ITE, Fintek) ou um controlador dedicado " +
+                   "(NZXT, Corsair, Aquacomputer). Em portáteis e motherboards OEM o firmware pode reservar este controlo.")
         };
         _emptyCard.Controls.Add(_emptyLabel);
 
         _infoCard = new FluentSectionCard
         {
-            Title = "Ventoinhas que o PC não vê",
-            Subtitle = "Nem todas as ventoinhas ligadas ao PC aparecem nesta página.",
+            Title = L("Ventoinhas que o PC não vê"),
+            Subtitle = L("Nem todas as ventoinhas ligadas ao PC aparecem nesta página."),
             AutoHeight = true
         };
         _infoLabel = new Label
@@ -157,9 +157,9 @@ public sealed class FanControlPanel : UserControl, IThemedControl
             AutoSize = false,
             Height = LogicalToDeviceUnits(58),
             Font = FluentStyle.UiFont,
-            Text = "Ventoinhas ligadas a um hub, a um controlador próprio da caixa, ou alimentadas direto pela fonte (SATA/Molex), " +
+            Text = L("Ventoinhas ligadas a um hub, a um controlador próprio da caixa, ou alimentadas direto pela fonte (SATA/Molex), " +
                    "não enviam rotação à motherboard e não podem ser lidas nem controladas aqui. Se um hub tiver um cabo PWM ligado " +
-                   "a um conector da motherboard, esse conector controla todas as ventoinhas do hub como um único canal."
+                   "a um conector da motherboard, esse conector controla todas as ventoinhas do hub como um único canal.")
         };
         _infoCard.Controls.Add(_infoLabel);
 
@@ -265,15 +265,15 @@ public sealed class FanControlPanel : UserControl, IThemedControl
 
             if (targets == 0)
             {
-                MessageBox.Show(FindForm(), "Ainda não há canais com função escolhida onde um perfil possa ser aplicado.\n\nIdentifique os canais abaixo primeiro.",
-                                "Perfil global", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(FindForm(), L("Ainda não há canais com função escolhida onde um perfil possa ser aplicado.\n\nIdentifique os canais abaixo primeiro."),
+                                L("Perfil global"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 SelectPreset(_engine.ActivePreset);
                 return;
             }
 
-            if (!FluentConfirmDialog.Ask(FindForm(), $"Aplicar o perfil {name}?",
-                    $"{(targets == 1 ? "1 canal passa" : $"{targets} canais passam")} já para a curva deste perfil. As curvas que tiver ajustado à mão nesses canais são substituídas.\n\n" +
-                    "A bomba, os canais por identificar e os canais não usados não são alterados.", "Aplicar perfil"))
+            if (!FluentConfirmDialog.Ask(FindForm(), L($"Aplicar o perfil {name}?"),
+                    L($"{(targets == 1 ? L("1 canal passa") : L($"{targets} canais passam"))} já para a curva deste perfil. As curvas que tiver ajustado à mão nesses canais são substituídas.\n\n" +
+                    $"A bomba, os canais por identificar e os canais não usados não são alterados."), L("Aplicar perfil")))
             {
                 SelectPreset(_engine.ActivePreset);
                 return;
@@ -289,13 +289,13 @@ public sealed class FanControlPanel : UserControl, IThemedControl
 
     private static string GroupTitle(FanChannelRole role) => role switch
     {
-        FanChannelRole.Unassigned => "Por identificar",
-        FanChannelRole.CpuCooler => "Cooler do CPU",
-        FanChannelRole.Pump => "Bomba (watercooler)",
-        FanChannelRole.Radiator => "Radiador",
-        FanChannelRole.CaseFan => "Ventoinhas da caixa",
-        FanChannelRole.Gpu => "Placa gráfica",
-        _ => "Nada ligado / não usado"
+        FanChannelRole.Unassigned => L("Por identificar"),
+        FanChannelRole.CpuCooler => L("Cooler do CPU"),
+        FanChannelRole.Pump => L("Bomba (watercooler)"),
+        FanChannelRole.Radiator => L("Radiador"),
+        FanChannelRole.CaseFan => L("Ventoinhas da caixa"),
+        FanChannelRole.Gpu => L("Placa gráfica"),
+        _ => L("Nada ligado / não usado")
     };
 
     private static Image GroupIcon(FanChannelRole role) => role switch
@@ -335,7 +335,7 @@ public sealed class FanControlPanel : UserControl, IThemedControl
             GroupHeader header = new()
             {
                 Text = GroupTitle(role),
-                Detail = members.Count == 1 ? "· 1 canal" : $"· {members.Count} canais",
+                Detail = members.Count == 1 ? L("· 1 canal") : L($"· {members.Count} canais"),
                 Icon = GroupIcon(role),
                 Collapsible = collapsible,
                 Collapsed = collapsible && _notConnectedCollapsed
@@ -386,8 +386,8 @@ public sealed class FanControlPanel : UserControl, IThemedControl
         int unassigned = _engine?.Channels.Count(c => c.Config.Role == FanChannelRole.Unassigned) ?? 0;
         _setupBanner.Visible = unassigned > 0;
         _setupLabel.Text = unassigned == 1
-            ? "1 canal por identificar. Abra o «Assistente de configuração» ou use «Identificar» no cartão. Até lá a app não escreve nele e fica na BIOS."
-            : $"{unassigned} canais por identificar. Abra o «Assistente de configuração» ou use «Identificar» nos cartões. Até lá a app não escreve neles e ficam na BIOS.";
+            ? L("1 canal por identificar. Abra o «Assistente de configuração» ou use «Identificar» no cartão. Até lá a app não escreve nele e fica na BIOS.")
+            : L($"{unassigned} canais por identificar. Abra o «Assistente de configuração» ou use «Identificar» nos cartões. Até lá a app não escreve neles e ficam na BIOS.");
 
         _uncleanBanner.Visible = _engine != null && _engine.PreviousSessionUnclean && !_uncleanDismissed;
     }
@@ -423,11 +423,11 @@ public sealed class FanControlPanel : UserControl, IThemedControl
             }
         }
 
-        _channelsCard.SetMetric("Canais", total.ToString(), "", total == 0 ? "Nenhum controlador" : $"{managed} sob controlo da app");
+        _channelsCard.SetMetric(L("Canais"), total.ToString(), "", total == 0 ? L("Nenhum controlador") : L($"{managed} sob controlo da app"));
 
         if (inUse == 0)
         {
-            _avgPwmCard.SetMetric("Velocidade média", "-", "%", "PWM dos canais em uso");
+            _avgPwmCard.SetMetric(L("Velocidade média"), "-", "%", L("PWM dos canais em uso"));
             return;
         }
 
@@ -436,7 +436,7 @@ public sealed class FanControlPanel : UserControl, IThemedControl
         bool appControl = managed > 0;
         float avg = appControl ? managedSum / managed : inUseSum / inUse;
         MetricCardSeverity sev = avg >= 85f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal;
-        _avgPwmCard.SetMetric("Velocidade média", $"{avg:F0}", "%", appControl ? "PWM dos canais sob controlo" : "PWM atual (controlo BIOS)", sev, avg / 100f);
+        _avgPwmCard.SetMetric(L("Velocidade média"), $"{avg:F0}", "%", appControl ? L("PWM dos canais sob controlo") : L("PWM atual (controlo BIOS)"), sev, avg / 100f);
     }
 
     public void UpdateTelemetry()
@@ -448,11 +448,11 @@ public sealed class FanControlPanel : UserControl, IThemedControl
         // real sensor name, so "GPU Core" is only ever written for the GPU Core sensor.
         ISensor cpuFallback = _engine.LastCpuTemp > 0f || _engine.Computer == null ? null : SensorLookup.CpuTemperature(SensorLookup.First(_engine.Computer.Hardware, HardwareType.Cpu));
         float cpu = ReadTemperature(_engine.LastCpuTemp, cpuFallback, ref _lastCpuTemp);
-        SetTemperature(_cpuTempCard, "Temperatura CPU", CaptionFor(_engine.CpuTempSensorName, cpuFallback, "CPU Package"), cpu, 75f, 85f);
+        SetTemperature(_cpuTempCard, L("Temperatura CPU"), CaptionFor(_engine.CpuTempSensorName, cpuFallback, "CPU Package"), cpu, 75f, 85f);
 
         ISensor gpuFallback = _engine.LastGpuTemp > 0f || _engine.Computer == null ? null : SensorLookup.GpuCoreTemperature(SensorLookup.PrimaryGpu(_engine.Computer.Hardware));
         float gpu = ReadTemperature(_engine.LastGpuTemp, gpuFallback, ref _lastGpuTemp);
-        SetTemperature(_gpuTempCard, "Temperatura GPU", CaptionFor(_engine.GpuTempSensorName, gpuFallback, "GPU Core"), gpu, 72f, 83f);
+        SetTemperature(_gpuTempCard, L("Temperatura GPU"), CaptionFor(_engine.GpuTempSensorName, gpuFallback, "GPU Core"), gpu, 72f, 83f);
 
         UpdateChannelMetrics();
         UpdateAlerts();

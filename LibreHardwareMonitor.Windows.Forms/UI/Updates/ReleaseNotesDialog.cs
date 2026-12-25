@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
-using System.Globalization;
 using System.Threading;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
@@ -23,8 +22,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Updates;
 /// </summary>
 public sealed class ReleaseNotesDialog : Form
 {
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
-
     private readonly CancellationTokenSource _cancellation = new();
     private readonly VersionList _versions = new();
     private readonly ScrollHost _versionsHost;
@@ -41,7 +38,7 @@ public sealed class ReleaseNotesDialog : Form
     public ReleaseNotesDialog()
     {
         Theme theme = Theme.Current;
-        Text = "Novidades";
+        Text = L("Novidades");
         FormBorderStyle = FormBorderStyle.Sizable;
         StartPosition = FormStartPosition.CenterParent;
         MinimizeBox = false;
@@ -69,13 +66,13 @@ public sealed class ReleaseNotesDialog : Form
         content.Controls.Add(_title);
 
         _source = new Label { AutoSize = false, Height = FluentStyle.UiFontSmall.Height + 4, Font = FluentStyle.UiFontSmall, AutoEllipsis = true, Tag = PageMetrics.Fill };
-        FluentButton close = PageMetrics.FitButton(new FluentButton { Text = "Fechar", Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
+        FluentButton close = PageMetrics.FitButton(new FluentButton { Text = L("Fechar"), Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
         close.Click += (_, _) => Close();
-        _web = PageMetrics.FitButton(new FluentButton { Text = "Ver no GitHub", Tag = PageMetrics.AlignRight });
+        _web = PageMetrics.FitButton(new FluentButton { Text = L("Ver no GitHub"), Tag = PageMetrics.AlignRight });
         _web.Click += (_, _) => OpenWeb();
-        _newer = PageMetrics.FitButton(new FluentButton { Text = "Mais recente" });
+        _newer = PageMetrics.FitButton(new FluentButton { Text = L("Mais recente") });
         _newer.Click += (_, _) => _versions.Select(_versions.SelectedIndex - 1);
-        _older = PageMetrics.FitButton(new FluentButton { Text = "Mais antiga" });
+        _older = PageMetrics.FitButton(new FluentButton { Text = L("Mais antiga") });
         _older.Click += (_, _) => _versions.Select(_versions.SelectedIndex + 1);
         ToolbarRow footer = new() { Dock = DockStyle.Bottom, Height = LogicalToDeviceUnits(48), Padding = new Padding(0, LogicalToDeviceUnits(16), 0, 0) };
         footer.Controls.AddRange(new Control[] { _newer, _older, _source, close, _web });
@@ -91,7 +88,7 @@ public sealed class ReleaseNotesDialog : Form
 
         KeyPreview = true;
         SetEntries(ReleaseNotesLibrary.Merge(ReleaseNotes.LoadEmbedded(), new List<UpdateReleaseInfo>()), AppInfo.Version);
-        _source.Text = "A procurar versões mais recentes...";
+        _source.Text = L("A procurar versões mais recentes...");
         ActiveControl = _versions;
     }
 
@@ -105,7 +102,7 @@ public sealed class ReleaseNotesDialog : Form
         _versionsHost.PerformLayout();
         if (entries.Count == 0)
         {
-            _title.Text = "Sem notas de versão";
+            _title.Text = L("Sem notas de versão");
             _notes.SetEntries(entries);
             _newer.Enabled = _older.Enabled = _web.Enabled = false;
         }
@@ -120,7 +117,7 @@ public sealed class ReleaseNotesDialog : Form
 
         if (online == null)
         {
-            _source.Text = "Sem ligação ao GitHub: a mostrar as notas incluídas na aplicação";
+            _source.Text = L("Sem ligação ao GitHub: a mostrar as notas incluídas na aplicação");
             return;
         }
 
@@ -134,9 +131,9 @@ public sealed class ReleaseNotesDialog : Form
         ReleaseNoteEntry entry = _entries[index];
         string state = VersionList.StateOf(entry);
         _title.Text = entry.Version;
-        _date.Text = (entry.Date?.ToString("d 'de' MMMM 'de' yyyy", Pt) ?? "Data desconhecida") +
-                     (state == "Instalada" ? "  ·  a versão que está a usar" : state == "Nova" ? "  ·  mais recente do que a instalada" : string.Empty);
-        _notes.SetEntries(new[] { entry }, "Esta versão não tem notas publicadas.");
+        _date.Text = (entry.Date?.ToString(L("d 'de' MMMM 'de' yyyy"), Loc.Culture) ?? L("Data desconhecida")) +
+                     (state == "Instalada" ? L("  ·  a versão que está a usar") : state == "Nova" ? L("  ·  mais recente do que a instalada") : string.Empty);
+        _notes.SetEntries(new[] { entry }, L("Esta versão não tem notas publicadas."));
         _notesHost.PerformLayout();
         _notesHost.ScrollIntoView(0, 0);
         _versionsHost.ScrollIntoView(index * _versions.RowHeight, (index + 1) * _versions.RowHeight);
@@ -156,7 +153,7 @@ public sealed class ReleaseNotesDialog : Form
         }
         catch (Win32Exception)
         {
-            _source.Text = "Não foi possível abrir o navegador";
+            _source.Text = L("Não foi possível abrir o navegador");
         }
     }
 

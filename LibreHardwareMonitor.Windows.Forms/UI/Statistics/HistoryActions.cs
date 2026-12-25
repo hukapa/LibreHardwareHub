@@ -23,8 +23,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 /// </summary>
 internal static class HistoryActions
 {
-    public const string CopiedText = "Copiado!";
-    public const string BusyText = "Tente de novo";
+    public static readonly string CopiedText = L("Copiado!");
+    public static readonly string BusyText = L("Tente de novo");
 
     /// <summary>
     /// Reads and analyses a period on the thread pool; the result is handed back to the UI thread of <paramref name="owner" />
@@ -94,7 +94,7 @@ internal static class HistoryActions
         // As wide as the path itself (capped), with the button right after it.
         int width = TextRenderer.MeasureText(directory, FluentStyle.UiFontSmall).Width + row.LogicalToDeviceUnits(6);
         row.Controls.Add(new PathBox { Text = directory, Width = Math.Min(width, row.LogicalToDeviceUnits(420)) });
-        FluentButton open = PageMetrics.FitButton(new FluentButton { Text = "Abrir pasta" }, 28);
+        FluentButton open = PageMetrics.FitButton(new FluentButton { Text = L("Abrir pasta") }, 28);
         open.Click += (_, _) => OpenFolder(directory);
         row.Controls.Add(open);
         return row;

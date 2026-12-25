@@ -74,11 +74,11 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
 
         // 1. KPI strip
         _metrics = new MetricStrip();
-        _tempCard = NewCard(FluentIcons.ForSensorType(SensorType.Temperature), "Temperatura", "°C", "CPU Package");
-        _voltageCard = NewCard(FluentIcons.ForSensorType(SensorType.Voltage), "Voltagem", "V", "CPU VCore");
-        _powerCard = NewCard(FluentIcons.ForSensorType(SensorType.Power), "Potência", "W", "Package Power");
-        _clockCard = NewCard(FluentIcons.ForSensorType(SensorType.Clock), "Frequência", "MHz", "Média dos núcleos");
-        _loadCard = NewCard(FluentIcons.ForSensorType(SensorType.Load), "Carga", "%", "Total da CPU");
+        _tempCard = NewCard(FluentIcons.ForSensorType(SensorType.Temperature), L("Temperatura"), "°C", "CPU Package");
+        _voltageCard = NewCard(FluentIcons.ForSensorType(SensorType.Voltage), L("Voltagem"), "V", "CPU VCore");
+        _powerCard = NewCard(FluentIcons.ForSensorType(SensorType.Power), L("Potência"), "W", "Package Power");
+        _clockCard = NewCard(FluentIcons.ForSensorType(SensorType.Clock), L("Frequência"), "MHz", L("Média dos núcleos"));
+        _loadCard = NewCard(FluentIcons.ForSensorType(SensorType.Load), L("Carga"), "%", L("Total da CPU"));
         _metrics.AddCard(_tempCard);
         _metrics.AddCard(_voltageCard);
         _metrics.AddCard(_powerCard);
@@ -87,19 +87,19 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
 
         // 2. Toolbar
         _toolbar = new ToolbarRow();
-        _controlModeLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFont, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = "A verificar o controlo de energia do processador…" };
+        _controlModeLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFont, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = L("A verificar o controlo de energia do processador…") };
         _safetyBadge = new FluentBadge { Height = LogicalToDeviceUnits(24), Tag = PageMetrics.AlignRight };
-        _safetyBadge.SetBadge("Proteção ativa · watchdog de 15 s", BadgeStyle.Success);
+        _safetyBadge.SetBadge(L("Proteção ativa · watchdog de 15 s"), BadgeStyle.Success);
         _toolbar.Controls.Add(_controlModeLabel);
         _toolbar.Controls.Add(_safetyBadge);
 
         // 3. Watchdog banner
         _watchdogBanner = new WatchdogAlertPanel { Visible = false };
-        _watchdogLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFontSemibold, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = "Perfil em teste. Reverte automaticamente em 15 s." };
-        _btnKeep = PageMetrics.FitButton(new FluentButton { Text = "Confirmar e manter", Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
+        _watchdogLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFontSemibold, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = L("Perfil em teste. Reverte automaticamente em 15 s.") };
+        _btnKeep = PageMetrics.FitButton(new FluentButton { Text = L("Confirmar e manter"), Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
         _btnKeep.Click += (_, _) => _engine?.ConfirmProfile();
-        _btnRevert = PageMetrics.FitButton(new FluentButton { Text = "Reverter agora", Tag = PageMetrics.AlignRight });
-        _btnRevert.Click += (_, _) => _engine?.CancelTestAndRevert("Revertido manualmente pelo utilizador.");
+        _btnRevert = PageMetrics.FitButton(new FluentButton { Text = L("Reverter agora"), Tag = PageMetrics.AlignRight });
+        _btnRevert.Click += (_, _) => _engine?.CancelTestAndRevert(L("Revertido manualmente pelo utilizador."));
         _watchdogBanner.Controls.Add(_watchdogLabel);
         _watchdogBanner.Controls.Add(_btnKeep);
         _watchdogBanner.Controls.Add(_btnRevert);
@@ -107,24 +107,24 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
         // 4. Settings card
         _settingsCard = new FluentSectionCard
         {
-            Title = "Energia e desempenho",
-            Subtitle = "Valores limitados às especificações do fabricante. Cada alteração é testada 15 s antes de ser gravada.",
+            Title = L("Energia e desempenho"),
+            Subtitle = L("Valores limitados às especificações do fabricante. Cada alteração é testada 15 s antes de ser gravada."),
             AutoHeight = true
         };
 
         ToolbarRow presets = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
-        _btnEco = PageMetrics.FitButton(new FluentButton { Text = "Silencioso" });
+        _btnEco = PageMetrics.FitButton(new FluentButton { Text = L("Silencioso") });
         _btnEco.Click += (_, _) => ApplyPreset(0);
-        _btnBalanced = PageMetrics.FitButton(new FluentButton { Text = "Padrão de fábrica" });
+        _btnBalanced = PageMetrics.FitButton(new FluentButton { Text = L("Padrão de fábrica") });
         _btnBalanced.Click += (_, _) => ApplyPreset(1);
-        _btnMaxPerf = PageMetrics.FitButton(new FluentButton { Text = "Desempenho" });
+        _btnMaxPerf = PageMetrics.FitButton(new FluentButton { Text = L("Desempenho") });
         _btnMaxPerf.Click += (_, _) => ApplyPreset(2);
         presets.Controls.Add(_btnEco);
         presets.Controls.Add(_btnBalanced);
         presets.Controls.Add(_btnMaxPerf);
 
         _boostCombo = new FluentComboBox();
-        _boostCombo.Items.AddRange(new object[] { "Desativado", "Ativo (padrão)", "Agressivo", "Eficiente" });
+        _boostCombo.Items.AddRange(new object[] { L("Desativado"), L("Ativo (padrão)"), L("Agressivo"), L("Eficiente") });
         _boostCombo.SelectedIndex = 1;
         _boostCombo.SelectedIndexChanged += (_, _) => MarkCustom();
 
@@ -137,13 +137,13 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
         _pl2Slider = new FluentSlider { Minimum = 15, Maximum = 253, Value = 125, SmallChange = 1, LargeChange = 10 };
         _pl2Slider.Scroll += (_, _) => { UpdateValueLabels(); MarkCustom(); };
 
-        _throttleRow = new SettingRow("Estado máximo do processador", "Teto de frequência no plano de energia do Windows", _throttleMaxSlider);
-        _pl1Row = new SettingRow("Limite sustentado (PL1)", "Potência que a CPU pode manter continuamente", _pl1Slider);
-        _pl2Row = new SettingRow("Limite de pico (PL2)", "Potência permitida durante picos curtos", _pl2Slider);
+        _throttleRow = new SettingRow(L("Estado máximo do processador"), L("Teto de frequência no plano de energia do Windows"), _throttleMaxSlider);
+        _pl1Row = new SettingRow(L("Limite sustentado (PL1)"), L("Potência que a CPU pode manter continuamente"), _pl1Slider);
+        _pl2Row = new SettingRow(L("Limite de pico (PL2)"), L("Potência permitida durante picos curtos"), _pl2Slider);
 
         StackPanel rows = new() { Dock = DockStyle.Top, Gap = 0, OnSurface = true };
-        rows.Controls.Add(new SettingRow("Perfil rápido", "Configurações pré-testadas", presets, false) { ShowDivider = false });
-        rows.Controls.Add(new SettingRow("Turbo Boost", "Como os núcleos sobem de frequência", _boostCombo, false));
+        rows.Controls.Add(new SettingRow(L("Perfil rápido"), L("Configurações pré-testadas"), presets, false) { ShowDivider = false });
+        rows.Controls.Add(new SettingRow("Turbo Boost", L("Como os núcleos sobem de frequência"), _boostCombo, false));
         rows.Controls.Add(_throttleRow);
         rows.Controls.Add(_pl1Row);
         rows.Controls.Add(_pl2Row);
@@ -152,11 +152,11 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
 
         // 5. Actions
         _actions = new ToolbarRow();
-        _btnTest = PageMetrics.FitButton(new FluentButton { Text = "Testar durante 15 s", Variant = FluentButtonVariant.Accent });
+        _btnTest = PageMetrics.FitButton(new FluentButton { Text = L("Testar durante 15 s"), Variant = FluentButtonVariant.Accent });
         _btnTest.Click += BtnTest_Click;
-        _btnResetStock = PageMetrics.FitButton(new FluentButton { Text = "Repor valores de fábrica" });
+        _btnResetStock = PageMetrics.FitButton(new FluentButton { Text = L("Repor valores de fábrica") });
         _btnResetStock.Click += BtnResetStock_Click;
-        _chkApplyStartup = new CheckBox { Text = "Aplicar no arranque do Windows", AutoSize = true, Font = FluentStyle.UiFont, Tag = PageMetrics.AlignRight };
+        _chkApplyStartup = new CheckBox { Text = L("Aplicar no arranque do Windows"), AutoSize = true, Font = FluentStyle.UiFont, Tag = PageMetrics.AlignRight };
         _chkApplyStartup.CheckedChanged += (_, _) =>
         {
             if (_engine == null)
@@ -226,9 +226,9 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
     {
         int defPl1 = _engine?.Capabilities.DefaultPl1Watts ?? 65;
         int defPl2 = _engine?.Capabilities.DefaultPl2Watts ?? 125;
-        _throttleRow.SetValue($"{_throttleMaxSlider.Value} %", "Padrão 100 %");
-        _pl1Row.SetValue($"{_pl1Slider.Value} W", $"Padrão {defPl1} W");
-        _pl2Row.SetValue($"{_pl2Slider.Value} W", $"Padrão {defPl2} W");
+        _throttleRow.SetValue($"{_throttleMaxSlider.Value} %", L("Padrão 100 %"));
+        _pl1Row.SetValue($"{_pl1Slider.Value} W", L($"Padrão {defPl1} W"));
+        _pl2Row.SetValue($"{_pl2Slider.Value} W", L($"Padrão {defPl2} W"));
     }
 
     private void UpdateUiFromState()
@@ -248,7 +248,7 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
         _pl2Slider.Enabled = rapl;
         _pl1Row.Invalidate();
         _pl2Row.Invalidate();
-        _controlModeLabel.Text = $"Modo de controlo: {_engine.Capabilities.RaplStatusMessage}";
+        _controlModeLabel.Text = L($"Modo de controlo: {_engine.Capabilities.RaplStatusMessage}");
 
         UpdateValueLabels();
         RefreshActions();
@@ -383,15 +383,15 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
         }
         else
         {
-            ShowStatus(error ?? "Não foi possível iniciar o teste.", Theme.Current.StateHotColor);
+            ShowStatus(error ?? L("Não foi possível iniciar o teste."), Theme.Current.StateHotColor);
         }
     }
 
     private void BtnResetStock_Click(object sender, EventArgs e)
     {
-        if (_engine == null || (!_engine.IsInTestMode && !FluentConfirmDialog.Ask(FindForm(), "Repor os valores de fábrica do processador?",
-                "Os limites de potência e os restantes ajustes feitos aqui são retirados já, e o processador volta ao comportamento de origem.\n\n" +
-                "É seguro e não precisa de reiniciar, mas os valores que tinha escolhido perdem-se.", "Repor valores")))
+        if (_engine == null || (!_engine.IsInTestMode && !FluentConfirmDialog.Ask(FindForm(), L("Repor os valores de fábrica do processador?"),
+                L("Os limites de potência e os restantes ajustes feitos aqui são retirados já, e o processador volta ao comportamento de origem.\n\n" +
+                "É seguro e não precisa de reiniciar, mas os valores que tinha escolhido perdem-se."), L("Repor valores"))))
             return;
 
         if (_engine.ResetToStock(out string error))
@@ -399,11 +399,11 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
             UpdateUiFromState();
             RefreshActions();
             _watchdogBanner.Visible = false;
-            ShowStatus("Valores de fábrica repostos.", Theme.Current.StateCoolColor);
+            ShowStatus(L("Valores de fábrica repostos."), Theme.Current.StateCoolColor);
         }
         else
         {
-            ShowStatus(error ?? "Não foi possível repor os valores de fábrica.", Theme.Current.StateHotColor);
+            ShowStatus(error ?? L("Não foi possível repor os valores de fábrica."), Theme.Current.StateHotColor);
         }
     }
 
@@ -415,7 +415,7 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
             return;
         }
 
-        _watchdogLabel.Text = $"Perfil em teste. Reverte automaticamente em {seconds} s se não confirmar.";
+        _watchdogLabel.Text = L($"Perfil em teste. Reverte automaticamente em {seconds} s se não confirmar.");
     }
 
     private void Engine_WatchdogReverted(object sender, string reason)
@@ -441,7 +441,7 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
 
         _watchdogBanner.Visible = false;
         RefreshActions();
-        ShowStatus("Perfil confirmado e gravado.", Theme.Current.StateCoolColor);
+        ShowStatus(L("Perfil confirmado e gravado."), Theme.Current.StateCoolColor);
     }
 
     private void Engine_StateChanged(object sender, EventArgs e)
@@ -469,52 +469,52 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
         {
             float temp = t.PackageTemperatureC.Value;
             MetricCardSeverity sev = temp >= 85f ? MetricCardSeverity.Hot : (temp >= 75f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal);
-            _tempCard.SetMetric("Temperatura", $"{temp:F0}", "°C", Caption(t.TemperatureSource, "CPU Package"), sev, temp / 100f);
+            _tempCard.SetMetric(L("Temperatura"), $"{temp:F0}", "°C", Caption(t.TemperatureSource, "CPU Package"), sev, temp / 100f);
         }
         else
         {
-            _tempCard.SetMetric("Temperatura", "-", "°C", Caption(t.TemperatureSource, "CPU Package"));
+            _tempCard.SetMetric(L("Temperatura"), "-", "°C", Caption(t.TemperatureSource, "CPU Package"));
         }
 
         if (t.VoltageV is > 0f)
         {
             float volt = t.VoltageV.Value;
             MetricCardSeverity sev = volt >= 1.48f ? MetricCardSeverity.Hot : (volt >= 1.40f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal);
-            _voltageCard.SetMetric("Voltagem", $"{volt:F3}", "V", Caption(t.VoltageSource, "CPU VCore"), sev, volt / 1.6f);
+            _voltageCard.SetMetric(L("Voltagem"), $"{volt:F3}", "V", Caption(t.VoltageSource, "CPU VCore"), sev, volt / 1.6f);
         }
         else
         {
-            _voltageCard.SetMetric("Voltagem", "-", "V", Caption(t.VoltageSource, "CPU VCore"));
+            _voltageCard.SetMetric(L("Voltagem"), "-", "V", Caption(t.VoltageSource, "CPU VCore"));
         }
 
         if (t.PackagePowerWatts is > 0f)
         {
             float power = t.PackagePowerWatts.Value;
-            _powerCard.SetMetric("Potência", $"{power:F1}", "W", Caption(t.PowerSource, "Package Power"), power > 90f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal, power / 150f);
+            _powerCard.SetMetric(L("Potência"), $"{power:F1}", "W", Caption(t.PowerSource, "Package Power"), power > 90f ? MetricCardSeverity.Warm : MetricCardSeverity.Normal, power / 150f);
         }
         else
         {
-            _powerCard.SetMetric("Potência", "-", "W", Caption(t.PowerSource, "Package Power"));
+            _powerCard.SetMetric(L("Potência"), "-", "W", Caption(t.PowerSource, "Package Power"));
         }
 
         if (t.CoreClockMhz is > 0f)
         {
             float clock = t.CoreClockMhz.Value;
-            _clockCard.SetMetric("Frequência", $"{clock:F0}", "MHz", "Pico dos núcleos", MetricCardSeverity.Normal, clock / 5000f);
+            _clockCard.SetMetric(L("Frequência"), $"{clock:F0}", "MHz", L("Pico dos núcleos"), MetricCardSeverity.Normal, clock / 5000f);
         }
         else
         {
-            _clockCard.SetMetric("Frequência", "-", "MHz", "Média dos núcleos");
+            _clockCard.SetMetric(L("Frequência"), "-", "MHz", L("Média dos núcleos"));
         }
 
         if (t.TotalLoadPercent.HasValue)
         {
             float load = t.TotalLoadPercent.Value;
-            _loadCard.SetMetric("Carga", $"{load:F0}", "%", "Total da CPU", load > 85f ? MetricCardSeverity.Hot : MetricCardSeverity.Normal, load / 100f);
+            _loadCard.SetMetric(L("Carga"), $"{load:F0}", "%", L("Total da CPU"), load > 85f ? MetricCardSeverity.Hot : MetricCardSeverity.Normal, load / 100f);
         }
         else
         {
-            _loadCard.SetMetric("Carga", "-", "%", "Total da CPU");
+            _loadCard.SetMetric(L("Carga"), "-", "%", L("Total da CPU"));
         }
     }
 

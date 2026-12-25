@@ -47,7 +47,7 @@ public sealed class FluentConfirmDialog : Form
         };
 
         int y = body.Bottom + LogicalToDeviceUnits(18);
-        FluentButton cancel = PageMetrics.FitButton(new FluentButton { Text = "Cancelar" });
+        FluentButton cancel = PageMetrics.FitButton(new FluentButton { Text = L("Cancelar") });
         FluentButton confirm = PageMetrics.FitButton(new FluentButton { Text = confirmText, Variant = destructive ? FluentButtonVariant.Danger : FluentButtonVariant.Accent });
         if (acknowledge != null)
         {

@@ -44,20 +44,20 @@ public class SensorNotifyIcon : IDisposable
 
         _pen = new Pen(Color.FromArgb(96, Color.Black));
         ContextMenuStrip contextMenuStrip = new ContextMenuStrip();
-        ToolStripItem hideShowItem = new ToolStripMenuItem("Hide/Show");
+        ToolStripItem hideShowItem = new ToolStripMenuItem(L("Mostrar/ocultar"));
         hideShowItem.Click += delegate
         {
             sensorSystemTray.SendHideShowCommand();
         };
         contextMenuStrip.Items.Add(hideShowItem);
         contextMenuStrip.Items.Add(new ToolStripSeparator());
-        ToolStripItem removeItem = new ToolStripMenuItem("Remove Sensor");
+        ToolStripItem removeItem = new ToolStripMenuItem(L("Retirar sensor"));
         removeItem.Click += delegate
         {
             sensorSystemTray.Remove(Sensor);
         };
         contextMenuStrip.Items.Add(removeItem);
-        ToolStripItem colorItem = new ToolStripMenuItem("Change Color...");
+        ToolStripItem colorItem = new ToolStripMenuItem(L("Mudar a cor..."));
         colorItem.Click += delegate
         {
             ColorDialog dialog = new ColorDialog { Color = Color };
@@ -70,7 +70,7 @@ public class SensorNotifyIcon : IDisposable
         };
         contextMenuStrip.Items.Add(colorItem);
         contextMenuStrip.Items.Add(new ToolStripSeparator());
-        ToolStripItem exitItem = new ToolStripMenuItem("Exit");
+        ToolStripItem exitItem = new ToolStripMenuItem(L("Sair"));
         exitItem.Click += delegate
         {
             sensorSystemTray.SendExitCommand();

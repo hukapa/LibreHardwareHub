@@ -51,14 +51,14 @@ public class SystemTray : IDisposable
         _mainIcon = new NotifyIconAdv();
 
         _contextMenuStrip = new ContextMenuStrip();
-        ToolStripItem hideShowItem = new ToolStripMenuItem("Hide/Show");
+        ToolStripItem hideShowItem = new ToolStripMenuItem(L("Mostrar/ocultar"));
         hideShowItem.Click += delegate
         {
             SendHideShowCommand();
         };
         _contextMenuStrip.Items.Add(hideShowItem);
         _contextMenuStrip.Items.Add(new ToolStripSeparator());
-        ToolStripItem exitItem = new ToolStripMenuItem("Exit");
+        ToolStripItem exitItem = new ToolStripMenuItem(L("Sair"));
         exitItem.Click += delegate
         {
             SendExitCommand();
@@ -78,12 +78,12 @@ public class SystemTray : IDisposable
         if (engine == null)
             return;
 
-        ToolStripMenuItem fanMenu = new("Perfil de Ventoinhas");
-        ToolStripMenuItem biosItem = new("BIOS Padrao");
-        ToolStripMenuItem silentItem = new("Silencioso");
-        ToolStripMenuItem balancedItem = new("Equilibrado");
-        ToolStripMenuItem perfItem = new("Desempenho");
-        ToolStripMenuItem customItem = new("Personalizado");
+        ToolStripMenuItem fanMenu = new(L("Perfil das ventoinhas"));
+        ToolStripMenuItem biosItem = new(L("BIOS (padrão)"));
+        ToolStripMenuItem silentItem = new(L("Silencioso"));
+        ToolStripMenuItem balancedItem = new(L("Equilibrado"));
+        ToolStripMenuItem perfItem = new(L("Desempenho"));
+        ToolStripMenuItem customItem = new(L("Personalizado"));
 
         void UpdateChecks()
         {

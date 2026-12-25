@@ -63,10 +63,10 @@ public sealed class DiskHealthCard : Control, IThemedControl
         _report = report;
         (string text, BadgeStyle style) = report.Level switch
         {
-            DiskHealthLevel.Good => ("Bom", BadgeStyle.Success),
-            DiskHealthLevel.Caution => ("Atenção", BadgeStyle.Warning),
-            DiskHealthLevel.Bad => ("Mau", BadgeStyle.Danger),
-            _ => ("Desconhecido", BadgeStyle.Neutral)
+            DiskHealthLevel.Good => (L("Bom"), BadgeStyle.Success),
+            DiskHealthLevel.Caution => (L("Atenção"), BadgeStyle.Warning),
+            DiskHealthLevel.Bad => (L("Mau"), BadgeStyle.Danger),
+            _ => (L("Desconhecido"), BadgeStyle.Neutral)
         };
         _badge.SetBadge(text, style);
 
@@ -166,19 +166,19 @@ public sealed class DiskHealthCard : Control, IThemedControl
         };
 
         // SSD: wear reported by the drive. HDD: estimate from the sector counters.
-        DrawKpi(g, theme, new Rectangle(pad, y, column, LogicalToDeviceUnits(KpiHeight)), _report.IsHdd ? "Saúde (estimada)" : "Vida (reportada pelo disco)",
+        DrawKpi(g, theme, new Rectangle(pad, y, column, LogicalToDeviceUnits(KpiHeight)), _report.IsHdd ? L("Saúde (estimada)") : L("Vida (reportada pelo disco)"),
             _report.LifePercent is int life ? $"{life}%" : "-", _report.LifePercent / 100f, lifeColor);
-        DrawKpi(g, theme, new Rectangle(pad + (column + gap), y, column, LogicalToDeviceUnits(KpiHeight)), "Tempo ligado",
+        DrawKpi(g, theme, new Rectangle(pad + (column + gap), y, column, LogicalToDeviceUnits(KpiHeight)), L("Tempo ligado"),
             _report.PowerOnHours is ulong hours ? DiskHealthFormat.Hours(hours) : "-", null, null,
-            _report.PowerOnCount is ulong count ? $"{count} arranques" : null);
-        string writesHint = _report.HostWritesBytes is null ? "Não reportado pelo disco"
-            : _report.WritesEstimated ? "Média desde o arranque do Windows"
-            : _report.HostReadsBytes is ulong read ? $"{DiskHealthFormat.Data(read)} lidos" : null;
+            _report.PowerOnCount is ulong count ? L($"{count} arranques") : null);
+        string writesHint = _report.HostWritesBytes is null ? L("Não reportado pelo disco")
+            : _report.WritesEstimated ? L("Média desde o arranque do Windows")
+            : _report.HostReadsBytes is ulong read ? L($"{DiskHealthFormat.Data(read)} lidos") : null;
         DrawKpi(g, theme, new Rectangle(pad + ((column + gap) * 2), y, column, LogicalToDeviceUnits(KpiHeight)),
-            _report.WritesEstimated ? "Dados escritos (estimados)" : "Dados escritos",
+            _report.WritesEstimated ? L("Dados escritos (estimados)") : L("Dados escritos"),
             _report.HostWritesBytes is ulong written ? (_report.WritesEstimated ? "~" : string.Empty) + DiskHealthFormat.Data(written) : "-",
             null, null, writesHint);
-        DrawKpi(g, theme, new Rectangle(pad + ((column + gap) * 3), y, column, LogicalToDeviceUnits(KpiHeight)), "Temperatura",
+        DrawKpi(g, theme, new Rectangle(pad + ((column + gap) * 3), y, column, LogicalToDeviceUnits(KpiHeight)), L("Temperatura"),
             _report.TemperatureC is int temp ? $"{temp} °C" : "-", null, null);
         y += LogicalToDeviceUnits(KpiHeight + 6);
 
@@ -192,7 +192,7 @@ public sealed class DiskHealthCard : Control, IThemedControl
         if (ShowsAllClear(_report))
         {
             DrawDot(g, theme.StateCoolColor, pad, y, lineHeight, dot);
-            TextRenderer.DrawText(g, "Sem problemas detetados nos dados SMART.", FluentStyle.UiFont,
+            TextRenderer.DrawText(g, L("Sem problemas detetados nos dados SMART."), FluentStyle.UiFont,
                 new Rectangle(pad + dot + LogicalToDeviceUnits(10), y, inner - dot, lineHeight), theme.ForegroundColor, flags | TextFormatFlags.VerticalCenter);
             y += lineHeight;
         }
@@ -219,14 +219,14 @@ public sealed class DiskHealthCard : Control, IThemedControl
             return;
 
         y += LogicalToDeviceUnits(4);
-        string toggle = _smartExpanded ? "Ocultar valores SMART  ▴" : $"Ver valores SMART ({smart.Rows.Count})  ▾";
+        string toggle = _smartExpanded ? L("Ocultar valores SMART  ▴") : L($"Ver valores SMART ({smart.Rows.Count})  ▾");
         Size toggleSize = TextRenderer.MeasureText(g, toggle, FluentStyle.UiFont, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         _toggleBounds = new Rectangle(pad, y, toggleSize.Width, lineHeight);
         TextRenderer.DrawText(g, toggle, FluentStyle.UiFont, _toggleBounds, theme.AccentColor, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
 
         if (_smartExpanded)
         {
-            string copy = _copied ? "Copiado ✓" : "Copiar";
+            string copy = _copied ? L("Copiado ✓") : L("Copiar");
             Size copySize = TextRenderer.MeasureText(g, copy, FluentStyle.UiFont, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
             _copyBounds = new Rectangle(Width - pad - copySize.Width, y, copySize.Width, lineHeight);
             TextRenderer.DrawText(g, copy, FluentStyle.UiFont, _copyBounds, _copied ? theme.StateCoolColor : theme.AccentColor,
@@ -288,7 +288,7 @@ public sealed class DiskHealthCard : Control, IThemedControl
 
         if (!string.IsNullOrEmpty(smart.Note))
         {
-            TextRenderer.DrawText(g, smart.Note + " Em negrito: valores usados no veredicto.", FluentStyle.UiFontSmall,
+            TextRenderer.DrawText(g, L($"{smart.Note} Em negrito: valores usados no veredicto."), FluentStyle.UiFontSmall,
                 new Rectangle(area.X, top + LogicalToDeviceUnits(4), area.Width, LogicalToDeviceUnits(NoteHeight - 4)), theme.MutedForegroundColor,
                 TextFormatFlags.Left | TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
         }

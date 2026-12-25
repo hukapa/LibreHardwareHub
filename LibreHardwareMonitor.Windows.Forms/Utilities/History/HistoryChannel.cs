@@ -43,11 +43,11 @@ public static class HistoryChannels
 
     private static readonly string[] Names =
     {
-        "CPU temperatura", "CPU carga", "CPU potência", "CPU clock de pico",
-        "GPU temperatura", "GPU Hot Spot", "GPU carga", "GPU potência", "GPU clock",
-        "VRAM usada", "RAM física", "Commit charge",
-        "Disco temperatura", "Disco atividade",
-        "Ventoinha mínimo", "Ventoinhas média",
+        L("CPU temperatura"), L("CPU carga"), L("CPU potência"), L("CPU clock de pico"),
+        L("GPU temperatura"), "GPU Hot Spot", L("GPU carga"), L("GPU potência"), "GPU clock",
+        L("VRAM usada"), L("RAM física"), "Commit charge",
+        L("Disco temperatura"), L("Disco atividade"),
+        L("Ventoinha mínimo"), L("Ventoinhas média"),
         "FPS", "1% Low"
     };
 

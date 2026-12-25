@@ -22,29 +22,29 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
 {
     private static readonly (OverlayLayout Layout, string Text)[] Layouts =
     {
-        (OverlayLayout.VerticalList, "Lista"),
-        (OverlayLayout.HorizontalBar, "Barra"),
-        (OverlayLayout.CompactGrid, "Grelha"),
-        (OverlayLayout.FreeCanvas, "Livre")
+        (OverlayLayout.VerticalList, L("Lista")),
+        (OverlayLayout.HorizontalBar, L("Barra")),
+        (OverlayLayout.CompactGrid, L("Grelha")),
+        (OverlayLayout.FreeCanvas, L("Livre"))
     };
 
     private static readonly (OverlayThemePreset Preset, string Text)[] Presets =
     {
         (OverlayThemePreset.FluentDark, "Fluent Dark"),
-        (OverlayThemePreset.MinimalistPure, "Minimalista"),
+        (OverlayThemePreset.MinimalistPure, L("Minimalista")),
         (OverlayThemePreset.CyberMatrix, "Cyber Matrix"),
-        (OverlayThemePreset.ClassicRtss, "Clássico RTSS")
+        (OverlayThemePreset.ClassicRtss, L("Clássico RTSS"))
     };
 
     private static readonly (OverlayAnchor Anchor, string Text)[] Anchors =
     {
-        (OverlayAnchor.TopLeft, "Canto superior esquerdo"),
-        (OverlayAnchor.TopCenter, "Centro superior"),
-        (OverlayAnchor.TopRight, "Canto superior direito"),
-        (OverlayAnchor.BottomLeft, "Canto inferior esquerdo"),
-        (OverlayAnchor.BottomCenter, "Centro inferior"),
-        (OverlayAnchor.BottomRight, "Canto inferior direito"),
-        (OverlayAnchor.Custom, "Posição personalizada")
+        (OverlayAnchor.TopLeft, L("Canto superior esquerdo")),
+        (OverlayAnchor.TopCenter, L("Centro superior")),
+        (OverlayAnchor.TopRight, L("Canto superior direito")),
+        (OverlayAnchor.BottomLeft, L("Canto inferior esquerdo")),
+        (OverlayAnchor.BottomCenter, L("Centro inferior")),
+        (OverlayAnchor.BottomRight, L("Canto inferior direito")),
+        (OverlayAnchor.Custom, L("Posição personalizada"))
     };
 
     private readonly OverlayConfig _config;
@@ -139,15 +139,15 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
         };
         _sync.Add(() =>
         {
-            toggle.Text = _config.Enabled ? "Ocultar HUD" : "Mostrar HUD";
+            toggle.Text = _config.Enabled ? L("Ocultar HUD") : L("Mostrar HUD");
             toggle.Variant = _config.Enabled ? FluentButtonVariant.Standard : FluentButtonVariant.Accent;
             PageMetrics.FitButton(toggle);
-            _statusBadge.SetBadge(_config.Enabled ? "HUD visível" : "HUD oculto", _config.Enabled ? BadgeStyle.Success : BadgeStyle.Neutral);
+            _statusBadge.SetBadge(_config.Enabled ? L("HUD visível") : L("HUD oculto"), _config.Enabled ? BadgeStyle.Success : BadgeStyle.Neutral);
         });
 
         toolbar.Controls.Add(toggle);
-        toolbar.Controls.Add(HotkeyButton("Mostrar/ocultar", () => _config.Hotkey, k => _config.Hotkey = k));
-        toolbar.Controls.Add(HotkeyButton("Bloquear/mover", () => _config.LockHotkey, k => _config.LockHotkey = k));
+        toolbar.Controls.Add(HotkeyButton(L("Mostrar/ocultar"), () => _config.Hotkey, k => _config.Hotkey = k));
+        toolbar.Controls.Add(HotkeyButton(L("Bloquear/mover"), () => _config.LockHotkey, k => _config.LockHotkey = k));
         toolbar.Controls.Add(_statusBadge);
         return toolbar;
     }
@@ -156,8 +156,8 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
     {
         FluentSectionCard card = new()
         {
-            Title = "Pré-visualização ao vivo",
-            Subtitle = "Mostra exatamente o que aparece sobre o jogo, com as leituras reais deste PC.",
+            Title = L("Pré-visualização ao vivo"),
+            Subtitle = L("Mostra exatamente o que aparece sobre o jogo, com as leituras reais deste PC."),
             AutoHeight = true
         };
 
@@ -174,13 +174,13 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
             layoutRow.Controls.Add(button);
         }
 
-        FluentButton reset = PageMetrics.FitButton(new FluentButton { Text = "Repor aspeto", Tag = PageMetrics.AlignRight });
-        _toolTip.SetToolTip(reset, "Repõe disposição, cores e tamanhos. Não altera as leituras escolhidas nem os atalhos.");
+        FluentButton reset = PageMetrics.FitButton(new FluentButton { Text = L("Repor aspeto"), Tag = PageMetrics.AlignRight });
+        _toolTip.SetToolTip(reset, L("Repõe disposição, cores e tamanhos. Não altera as leituras escolhidas nem os atalhos."));
         reset.Click += (_, _) =>
         {
-            if (!FluentConfirmDialog.Ask(FindForm(), "Repor o aspeto do HUD?",
-                    "A disposição, a posição de cada leitura, as cores, o tamanho do texto e a margem voltam aos valores iniciais. " +
-                    "O que tiver ajustado à mão perde-se.\n\nAs leituras escolhidas e os atalhos ficam como estão.", "Repor aspeto", destructive: true))
+            if (!FluentConfirmDialog.Ask(FindForm(), L("Repor o aspeto do HUD?"),
+                    L("A disposição, a posição de cada leitura, as cores, o tamanho do texto e a margem voltam aos valores iniciais. " +
+                    "O que tiver ajustado à mão perde-se.\n\nAs leituras escolhidas e os atalhos ficam como estão."), L("Repor aspeto"), destructive: true))
                 return;
 
             _config.ResetAppearance();
@@ -195,8 +195,8 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
     {
         FluentSectionCard card = new()
         {
-            Title = "Aspeto",
-            Subtitle = "Comece por um estilo pronto e ajuste o que quiser.",
+            Title = L("Aspeto"),
+            Subtitle = L("Comece por um estilo pronto e ajuste o que quiser."),
             AutoHeight = true
         };
 
@@ -214,52 +214,52 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
         }
 
         ToolbarRow colors = Row();
-        colors.Controls.Add(ColorButton("Fundo", () => _config.BackgroundColor, c => _config.BackgroundColor = c, true));
-        colors.Controls.Add(ColorButton("Borda", () => _config.BorderColor, c => _config.BorderColor = c, true));
-        colors.Controls.Add(ColorButton("Rótulos", () => _config.LabelColor, c => _config.LabelColor = c, true));
-        colors.Controls.Add(ColorButton("Valores", () => _config.ValueColor, c => _config.ValueColor = c, true));
+        colors.Controls.Add(ColorButton(L("Fundo"), () => _config.BackgroundColor, c => _config.BackgroundColor = c, true));
+        colors.Controls.Add(ColorButton(L("Borda"), () => _config.BorderColor, c => _config.BorderColor = c, true));
+        colors.Controls.Add(ColorButton(L("Rótulos"), () => _config.LabelColor, c => _config.LabelColor = c, true));
+        colors.Controls.Add(ColorButton(L("Valores"), () => _config.ValueColor, c => _config.ValueColor = c, true));
 
         ToolbarRow options = Row();
-        options.Controls.Add(Toggle("Rótulos", () => _config.ShowLabels, v => _config.ShowLabels = v));
-        options.Controls.Add(Toggle("Barras", () => _config.ShowProgressBars, v => _config.ShowProgressBars = v));
-        options.Controls.Add(Toggle("Sombra", () => _config.ShowTextShadow, v => _config.ShowTextShadow = v));
-        options.Controls.Add(Toggle("Números monoespaçados", () => _config.UseMonospaceNumbers, v => _config.UseMonospaceNumbers = v));
+        options.Controls.Add(Toggle(L("Rótulos"), () => _config.ShowLabels, v => _config.ShowLabels = v));
+        options.Controls.Add(Toggle(L("Barras"), () => _config.ShowProgressBars, v => _config.ShowProgressBars = v));
+        options.Controls.Add(Toggle(L("Sombra"), () => _config.ShowTextShadow, v => _config.ShowTextShadow = v));
+        options.Controls.Add(Toggle(L("Números monoespaçados"), () => _config.UseMonospaceNumbers, v => _config.UseMonospaceNumbers = v));
 
         return Stack(card,
-            new SettingRow("Estilo", "Temas prontos a usar", presets, false) { ShowDivider = false },
-            new SettingRow("Cores", "Fundo, borda, rótulos e valores", colors, false),
-            new SettingRow("Elementos", "O que cada leitura mostra", options, false),
-            Slider("Tamanho do texto", "De 1080p a 4K", 8, 28, "pt", () => (int)_config.FontSize, v => _config.FontSize = v),
-            Slider("Opacidade do fundo", "0% deixa só o texto sobre o jogo", 0, 100, "%", () => _config.BackgroundOpacity, v => _config.BackgroundOpacity = v, true),
-            Slider("Espaçamento", "Margem interior e distância entre leituras", 0, 16, "px", () => _config.Spacing, v => _config.Spacing = v),
-            Slider("Cantos arredondados", "Raio dos cantos do painel", 0, 16, "px", () => _config.CornerRadius, v => _config.CornerRadius = v, true),
-            Slider("Espessura da borda", "0 remove a borda", 0, 4, "px", () => _config.BorderThickness, v => _config.BorderThickness = v, true),
-            Slider("Colunas da grelha", "Usado pela disposição Grelha", 2, 4, string.Empty, () => _config.GridColumns, v => _config.GridColumns = v));
+            new SettingRow(L("Estilo"), L("Temas prontos a usar"), presets, false) { ShowDivider = false },
+            new SettingRow(L("Cores"), L("Fundo, borda, rótulos e valores"), colors, false),
+            new SettingRow(L("Elementos"), L("O que cada leitura mostra"), options, false),
+            Slider(L("Tamanho do texto"), L("De 1080p a 4K"), 8, 28, "pt", () => (int)_config.FontSize, v => _config.FontSize = v),
+            Slider(L("Opacidade do fundo"), L("0% deixa só o texto sobre o jogo"), 0, 100, "%", () => _config.BackgroundOpacity, v => _config.BackgroundOpacity = v, true),
+            Slider(L("Espaçamento"), L("Margem interior e distância entre leituras"), 0, 16, "px", () => _config.Spacing, v => _config.Spacing = v),
+            Slider(L("Cantos arredondados"), L("Raio dos cantos do painel"), 0, 16, "px", () => _config.CornerRadius, v => _config.CornerRadius = v, true),
+            Slider(L("Espessura da borda"), L("0 remove a borda"), 0, 4, "px", () => _config.BorderThickness, v => _config.BorderThickness = v, true),
+            Slider(L("Colunas da grelha"), L("Usado pela disposição Grelha"), 2, 4, string.Empty, () => _config.GridColumns, v => _config.GridColumns = v));
     }
 
     private Control BuildSeverityCard()
     {
         FluentSectionCard card = new()
         {
-            Title = "Cores por severidade",
-            Subtitle = "O valor muda de cor conforme a temperatura ou a carga.",
+            Title = L("Cores por severidade"),
+            Subtitle = L("O valor muda de cor conforme a temperatura ou a carga."),
             AutoHeight = true
         };
 
         ToolbarRow colors = Row();
-        colors.Controls.Add(Toggle("Ativo", () => _config.ColorBySeverity, v => _config.ColorBySeverity = v));
+        colors.Controls.Add(Toggle(L("Ativo"), () => _config.ColorBySeverity, v => _config.ColorBySeverity = v));
         colors.Controls.Add(ColorButton("Normal", () => _config.CoolColor, c => _config.CoolColor = c, false));
-        colors.Controls.Add(ColorButton("Aviso", () => _config.WarmColor, c => _config.WarmColor = c, false));
-        colors.Controls.Add(ColorButton("Crítico", () => _config.HotColor, c => _config.HotColor = c, false));
+        colors.Controls.Add(ColorButton(L("Aviso"), () => _config.WarmColor, c => _config.WarmColor = c, false));
+        colors.Controls.Add(ColorButton(L("Crítico"), () => _config.HotColor, c => _config.HotColor = c, false));
 
         return Stack(card,
-            new SettingRow("Cores", $"Cargas: aviso aos {OverlayConfig.LoadWarnPercent}%, crítico aos {OverlayConfig.LoadCritPercent}%", colors, false) { ShowDivider = false },
-            Slider("Temperatura de aviso", "A partir daqui usa a cor de aviso", 40, 100, "°C", () => _config.TempWarnC, v =>
+            new SettingRow(L("Cores"), L($"Cargas: aviso aos {OverlayConfig.LoadWarnPercent}%, crítico aos {OverlayConfig.LoadCritPercent}%"), colors, false) { ShowDivider = false },
+            Slider(L("Temperatura de aviso"), L("A partir daqui usa a cor de aviso"), 40, 100, "°C", () => _config.TempWarnC, v =>
             {
                 _config.TempWarnC = v;
                 _config.TempCritC = Math.Max(_config.TempCritC, v);
             }, linked: true),
-            Slider("Temperatura crítica", "A partir daqui usa a cor crítica", 40, 110, "°C", () => _config.TempCritC, v =>
+            Slider(L("Temperatura crítica"), L("A partir daqui usa a cor crítica"), 40, 110, "°C", () => _config.TempCritC, v =>
             {
                 _config.TempCritC = v;
                 _config.TempWarnC = Math.Min(_config.TempWarnC, v);
@@ -341,7 +341,7 @@ public sealed partial class OverlayEditorPanel : UserControl, IThemedControl
 
         void Refresh()
         {
-            button.Text = recording ? "Prima a combinação (Esc cancela)" : $"{caption}: {GlobalHotkeyManager.FormatKeyCombo(get())}";
+            button.Text = recording ? L("Prima a combinação (Esc cancela)") : $"{caption}: {L(GlobalHotkeyManager.FormatKeyCombo(get()))}";
             button.IsActive = recording;
             PageMetrics.FitButton(button);
         }

@@ -5,7 +5,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
@@ -16,8 +15,6 @@ namespace LibreHardwareMonitor.Windows.Forms.Utilities.History;
 /// </summary>
 public sealed class HistoryProblem
 {
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
-
     public TelemetryRule Rule { get; private init; }
     public int Episodes { get; private set; }
     public int Days { get; private set; }
@@ -64,12 +61,12 @@ public sealed class HistoryProblem
     /// <summary>"28 vezes em 5 dias, 2 h 10 min no total. O pior chegou a 100 % em 13/12 às 14:20."</summary>
     public string Describe()
     {
-        string text = Episodes == 1 ? "Aconteceu 1 vez" : $"Aconteceu {Episodes} vezes" + (Days > 1 ? $" em {Days} dias" : string.Empty);
+        string text = Episodes == 1 ? L("Aconteceu 1 vez") : L($"Aconteceu {Episodes} vezes{(Days > 1 ? L($" em {Days} dias") : string.Empty)}");
         if (Seconds > 0)
-            text += $", {TelemetryRule.FormatDuration(Seconds)}" + (Episodes == 1 ? string.Empty : " no total");
+            text += $", {TelemetryRule.FormatDuration(Seconds)}" + (Episodes == 1 ? string.Empty : L(" no total"));
 
         if (!float.IsNaN(Peak))
-            text += $". {(Episodes == 1 ? "Valor extremo" : "No pior caso")}: {Rule.FormatPeak(Peak)} em {FormatWhen(PeakUtc)}";
+            text += L($". {(Episodes == 1 ? L("Valor extremo") : L("No pior caso"))}: {Rule.FormatPeak(Peak)} em {FormatWhen(PeakUtc)}");
 
         return text + ".";
     }
@@ -81,10 +78,10 @@ public sealed class HistoryProblem
             return null;
 
         string name = AppUsage.DisplayName(Culprit);
-        return Episodes == 1 ? $"Programa que mais pesava: {name}." : $"Programa que mais pesava: {name}, em {CulpritCount} de {Episodes} vezes.";
+        return Episodes == 1 ? L($"Programa que mais pesava: {name}.") : L($"Programa que mais pesava: {name}, em {CulpritCount} de {Episodes} vezes.");
     }
 
-    public static string FormatWhen(DateTime utc) => utc.ToLocalTime().ToString("dd/MM 'às' HH:mm", Pt);
+    public static string FormatWhen(DateTime utc) => utc.ToLocalTime().ToString(L("dd/MM 'às' HH:mm"), Loc.Culture);
 
     private void Add(HistoryIncident incident)
     {

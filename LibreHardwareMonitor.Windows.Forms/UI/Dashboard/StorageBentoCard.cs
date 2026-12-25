@@ -32,8 +32,8 @@ public sealed class StorageBentoCard : BentoCardBase
     public StorageBentoCard()
     {
         Icon = FluentIcons.ForHardware(HardwareType.Storage);
-        Title = "Unidade de Armazenamento";
-        Subtitle = "Saúde SMART e ocupação";
+        Title = L("Unidade de Armazenamento");
+        Subtitle = L("Saúde SMART e ocupação");
     }
 
     // Two KPI rows are 2 x 48 + the 10 px KPI gap tall.
@@ -83,15 +83,15 @@ public sealed class StorageBentoCard : BentoCardBase
             Theme theme = Theme.Current;
             (BadgeText, BadgeColor) = _health.Level switch
             {
-                DiskHealthLevel.Good => ("Bom", theme.StateCoolColor),
-                DiskHealthLevel.Caution => ("Atenção", theme.StateWarmColor),
-                DiskHealthLevel.Bad => ("Mau", theme.StateHotColor),
-                _ => ("Sem dados SMART", theme.MutedForegroundColor)
+                DiskHealthLevel.Good => (L("Bom"), theme.StateCoolColor),
+                DiskHealthLevel.Caution => (L("Atenção"), theme.StateWarmColor),
+                DiskHealthLevel.Bad => (L("Mau"), theme.StateHotColor),
+                _ => (L("Sem dados SMART"), theme.MutedForegroundColor)
             };
         }
         else
         {
-            SetBadge(_temp, 65f, 80f, "Saudável", "Quente", "Crítico");
+            SetBadge(_temp, 65f, 80f, L("Saudável"), L("Quente"), L("Crítico"));
         }
 
         EndUpdate();
@@ -104,21 +104,21 @@ public sealed class StorageBentoCard : BentoCardBase
             ? $"{Math.Max(0f, _totalGb.Value - _freeGb.GetValueOrDefault()):F0} / {_totalGb.Value:F0} GB ({ratio * 100f:F0}%)"
             : _usedSpacePercent.HasValue ? $"{_usedSpacePercent.Value:F0}%" : "--";
 
-        DrawSectionTitle(g, "ESPAÇO EM DISCO", area, area.Y, theme, space);
+        DrawSectionTitle(g, L("ESPAÇO EM DISCO"), area, area.Y, theme, space);
         DrawUsageBar(g, theme, area, area.Y + LogicalToDeviceUnits(18), ratio, 0.75f, 0.9f);
 
         Rectangle tiles = new(area.X, area.Y + LogicalToDeviceUnits(26 + 14), area.Width, area.Height);
-        DrawKpiBox(g, KpiTile(tiles, 0), "Temperatura", _temp?.ToString("F1"), "°C", _temp / 100f, StateColor(theme, _temp, 50f, 65f), theme);
+        DrawKpiBox(g, KpiTile(tiles, 0), L("Temperatura"), _temp?.ToString("F1"), "°C", _temp / 100f, StateColor(theme, _temp, 50f, 65f), theme);
         Color? healthColor = _health?.Level switch
         {
             DiskHealthLevel.Bad => theme.StateHotColor,
             DiskHealthLevel.Caution => theme.StateWarmColor,
             _ => null
         };
-        string healthLabel = _health == null ? "Saúde SMART" : _health.IsHdd ? "Saúde (estimada)" : "Vida (reportada)";
+        string healthLabel = _health == null ? L("Saúde SMART") : _health.IsHdd ? L("Saúde (estimada)") : L("Vida (reportada)");
         DrawKpiBox(g, KpiTile(tiles, 1), healthLabel, _lifeRemaining?.ToString("F0"), "%", _lifeRemaining / 100f, healthColor, theme);
-        DrawKpiBox(g, KpiTile(tiles, 2), "Leitura", SensorLookup.FormatThroughput(_readBytes.GetValueOrDefault()), string.Empty, null, null, theme);
-        DrawKpiBox(g, KpiTile(tiles, 3), "Escrita", SensorLookup.FormatThroughput(_writeBytes.GetValueOrDefault()), string.Empty, null, null, theme);
+        DrawKpiBox(g, KpiTile(tiles, 2), L("Leitura"), SensorLookup.FormatThroughput(_readBytes.GetValueOrDefault()), string.Empty, null, null, theme);
+        DrawKpiBox(g, KpiTile(tiles, 3), L("Escrita"), SensorLookup.FormatThroughput(_writeBytes.GetValueOrDefault()), string.Empty, null, null, theme);
 
         DrawHealthReason(g, theme, new Rectangle(area.X, area.Y + LogicalToDeviceUnits(26 + 14 + KpiRowsLogical + 8), area.Width, LogicalToDeviceUnits(20)));
     }
@@ -139,8 +139,8 @@ public sealed class StorageBentoCard : BentoCardBase
         (string text, Color dot) = top is DiskFinding finding
             ? (finding.Text, finding.Severity == DiskFindingSeverity.Bad ? theme.StateHotColor : theme.StateWarmColor)
             : _health.Level == DiskHealthLevel.Unknown
-                ? ("Sem dados SMART para avaliar este disco.", theme.MutedForegroundColor)
-                : ("Sem problemas detetados nos dados SMART.", theme.StateCoolColor);
+                ? (L("Sem dados SMART para avaliar este disco."), theme.MutedForegroundColor)
+                : (L("Sem problemas detetados nos dados SMART."), theme.StateCoolColor);
 
         int size = LogicalToDeviceUnits(6);
         using (SolidBrush brush = new(dot))

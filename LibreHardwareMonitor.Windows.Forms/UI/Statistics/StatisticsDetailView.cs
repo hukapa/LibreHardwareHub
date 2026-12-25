@@ -5,7 +5,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
@@ -22,7 +21,6 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
     private const int MaxOccurrences = 15;
     private const int MaxPrograms = 6;
     private const int MinProgramMinutes = 5;
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
 
     private readonly HistoryArea _area;
     private readonly HistoryChannel[] _channels;
@@ -32,10 +30,10 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
     private readonly FluentButton _allDays;
     private readonly FluentSectionCard _chartCard;
     private readonly HistoryChart _chart;
-    private readonly StatTile _average = new("Média");
-    private readonly StatTile _usual = new("Habitual (80 % do tempo)");
-    private readonly StatTile _maximum = new("Máximo");
-    private readonly StatTile _above = new("Tempo na zona de atenção");
+    private readonly StatTile _average = new(L("Média"));
+    private readonly StatTile _usual = new(L("Habitual (80 % do tempo)"));
+    private readonly StatTile _maximum = new(L("Máximo"));
+    private readonly StatTile _above = new(L("Tempo na zona de atenção"));
     private readonly WrapGrid _tiles;
     private readonly BarListCard _distribution;
     private readonly BarListCard _programs;
@@ -56,7 +54,7 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
         _metrics = new SegmentedBar();
         _metrics.SetItems(Array.ConvertAll(_channels, HistoryAreas.ShortName), 0);
         _metrics.SelectionChanged += (_, _) => ShowChannel();
-        _allDays = PageMetrics.FitButton(new FluentButton { Text = "Ver todos os dias", Visible = false, Tag = PageMetrics.AlignRight });
+        _allDays = PageMetrics.FitButton(new FluentButton { Text = L("Ver todos os dias"), Visible = false, Tag = PageMetrics.AlignRight });
         _allDays.Click += (_, _) => ShowDay(null);
         ToolbarRow toolbar = new();
         toolbar.Controls.Add(_metrics);
@@ -70,14 +68,14 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
         _tiles = new WrapGrid { Dock = DockStyle.Top, MinColumnWidth = 220 };
         _tiles.Controls.AddRange(new Control[] { _average, _usual, _maximum, _above });
 
-        _distribution = new BarListCard("Onde passou o tempo", "Minutos em cada intervalo de valores", "Sem leituras neste período");
-        _programs = new BarListCard("Com que programas", "Valor médio com cada programa em primeiro plano", "Sem programas registados neste período");
+        _distribution = new BarListCard(L("Onde passou o tempo"), L("Minutos em cada intervalo de valores"), L("Sem leituras neste período"));
+        _programs = new BarListCard(L("Com que programas"), L("Valor médio com cada programa em primeiro plano"), L("Sem programas registados neste período"));
         _lists = new WrapGrid { Dock = DockStyle.Top, MinColumnWidth = 360 };
         _lists.Controls.AddRange(new Control[] { _distribution, _programs });
 
         _problems = new StackPanel { Dock = DockStyle.Top };
         _occurrences = new StackPanel { Dock = DockStyle.Top, OnSurface = true, Gap = 0 };
-        _occurrencesCard = new FluentSectionCard { Title = "Ocorrências", AutoHeight = true };
+        _occurrencesCard = new FluentSectionCard { Title = L("Ocorrências"), AutoHeight = true };
         _occurrencesCard.Controls.Add(_occurrences);
 
         _page = new StackPanel { Dock = DockStyle.Top };
@@ -139,22 +137,22 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
 
         HistoryChannel channel = _channels[Math.Max(0, _metrics.SelectedIndex)];
         ChannelProfile p = HistoryStatistics.Profile(_shown.Buckets, channel);
-        string scope = _day is { } day ? day.ToString("dddd, d 'de' MMMM", Pt) : _shown.Range.Label.ToLowerFirst();
+        string scope = _day is { } day ? day.ToString(L("dddd, d 'de' MMMM"), Loc.Culture) : _shown.Range.Label.ToLowerFirst();
         _chartCard.Title = $"{HistoryAreas.ShortName(channel)}  ·  {scope}";
         _chartCard.Subtitle = HistoryAreas.Explain(channel);
         _chart.SetData(ChartData.Create(_shown, channel));
 
         bool data = p.Minutes > 0;
-        _average.SetValue(ChartData.Format(channel, p.Summary.Avg), data ? $"em {ChartData.FormatMinutes(p.Minutes)} registados" : "sem leituras");
-        _usual.SetValue(data ? ChartData.FormatRange(channel, p.Low, p.High) : "-", data ? $"mínimo de {ChartData.Format(channel, p.Summary.Min)}" : string.Empty);
+        _average.SetValue(ChartData.Format(channel, p.Summary.Avg), data ? L($"em {ChartData.FormatMinutes(p.Minutes)} registados") : L("sem leituras"));
+        _usual.SetValue(data ? ChartData.FormatRange(channel, p.Low, p.High) : "-", data ? L($"mínimo de {ChartData.Format(channel, p.Summary.Min)}") : string.Empty);
         _maximum.SetValue(ChartData.Format(channel, p.Summary.Max),
-            data ? HistoryProblem.FormatWhen(p.MaxUtc) + (p.MaxForeground != null ? $", com {AppUsage.DisplayName(p.MaxForeground)}" : string.Empty) : string.Empty);
+            data ? HistoryProblem.FormatWhen(p.MaxUtc) + (p.MaxForeground != null ? L($", com {AppUsage.DisplayName(p.MaxForeground)}") : string.Empty) : string.Empty);
         float limit = ChartData.LimitOf(channel);
         _above.Visible = !float.IsNaN(limit);
         if (_above.Visible)
         {
             long seconds = SecondsAbove(channel, limit);
-            _above.SetValue(seconds == 0 ? "Nenhum" : TelemetryRule.FormatDuration(seconds), $"a partir de {ChartData.Format(channel, limit)}");
+            _above.SetValue(seconds == 0 ? L("Nenhum") : TelemetryRule.FormatDuration(seconds), L($"a partir de {ChartData.Format(channel, limit)}"));
         }
 
         FillDistribution(channel, p.Minutes);
@@ -190,7 +188,7 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
             apps.RemoveRange(MaxPrograms, apps.Count - MaxPrograms);
 
         float highest = apps.Count > 0 ? Math.Max(0.001f, apps[0].Avg(channel)) : 1;
-        _programs.SetItems(apps.ConvertAll(a => new BarItem(a.Name, a.Avg(channel) / highest, ChartData.Format(channel, a.Avg(channel)), "em " + ChartData.FormatMinutes(a.MinutesOf(channel)))));
+        _programs.SetItems(apps.ConvertAll(a => new BarItem(a.Name, a.Avg(channel) / highest, ChartData.Format(channel, a.Avg(channel)), L($"em {ChartData.FormatMinutes(a.MinutesOf(channel))}"))));
     }
 
     private void FillProblems()
@@ -207,7 +205,7 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
         List<Control> rows = new();
         for (int i = 0; i < incidents.Count && i < MaxOccurrences; i++)
             rows.Add(new IncidentRow(incidents[i], problems.Count > 1, i > 0));
-        _occurrencesCard.Subtitle = incidents.Count > MaxOccurrences ? $"As {MaxOccurrences} mais recentes de {incidents.Count}, com os programas que mais pesavam" : "Mais recentes primeiro, com os programas que mais pesavam";
+        _occurrencesCard.Subtitle = incidents.Count > MaxOccurrences ? L($"As {MaxOccurrences} mais recentes de {incidents.Count}, com os programas que mais pesavam") : L("Mais recentes primeiro, com os programas que mais pesavam");
         _occurrencesCard.Visible = rows.Count > 0;
         ControlRows.Replace(_occurrences, rows);
     }

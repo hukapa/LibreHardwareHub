@@ -42,14 +42,14 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
         _hardware = hardware;
 
         _toolbar = new ToolbarRow();
-        _summaryLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFontSemibold, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = "A ler os discos…" };
+        _summaryLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFontSemibold, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = L("A ler os discos…") };
         _overallBadge = new FluentBadge { Height = LogicalToDeviceUnits(24), Tag = PageMetrics.AlignRight, Visible = false };
         _toolbar.Controls.Add(_summaryLabel);
         _toolbar.Controls.Add(_overallBadge);
 
         _cards = new StackPanel { Dock = DockStyle.Top };
 
-        _emptyCard = new FluentSectionCard { Title = "Sem discos para mostrar", AutoHeight = true, Visible = false };
+        _emptyCard = new FluentSectionCard { Title = L("Sem discos para mostrar"), AutoHeight = true, Visible = false };
         _emptyLabel = new Label { Dock = DockStyle.Top, AutoSize = false, Height = (FluentStyle.UiFont.Height * 2) + 8, Font = FluentStyle.UiFont };
         _emptyCard.Controls.Add(_emptyLabel);
 
@@ -59,7 +59,7 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
             Height = FluentStyle.UiFontSmall.Height + 4,
             Font = FluentStyle.UiFontSmall,
             AutoEllipsis = true,
-            Text = "Leitura dos dados SMART que o próprio disco guarda. Não faz testes nem escreve no disco, e não acorda discos em repouso."
+            Text = L("Leitura dos dados SMART que o próprio disco guarda. Não faz testes nem escreve no disco, e não acorda discos em repouso.")
         };
 
         _page = new StackPanel { Dock = DockStyle.Top };
@@ -150,37 +150,37 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
 
         if (empty)
         {
-            _summaryLabel.Text = "Nenhum disco encontrado";
-            _emptyLabel.Text = "Confirme que a leitura de discos está ativa (File > Hardware > Storage Devices) e que a aplicação corre como administrador.";
+            _summaryLabel.Text = L("Nenhum disco encontrado");
+            _emptyLabel.Text = L("Confirme que a leitura de discos está ativa (Ficheiro > Hardware > Armazenamento) e que a aplicação corre como administrador.");
             return;
         }
 
         int bad = reports.Count(r => r.Level == DiskHealthLevel.Bad);
         int caution = reports.Count(r => r.Level == DiskHealthLevel.Caution);
         int unknown = reports.Count(r => r.Level == DiskHealthLevel.Unknown);
-        string count = reports.Count == 1 ? "1 disco" : $"{reports.Count} discos";
+        string count = reports.Count == 1 ? L("1 disco") : L($"{reports.Count} discos");
 
         if (bad > 0)
         {
-            _summaryLabel.Text = $"{count} · {Plural(bad, "precisa", "precisam")} de atenção imediata";
-            _overallBadge.SetBadge("Faça cópia de segurança", BadgeStyle.Danger);
+            _summaryLabel.Text = L($"{count} · {Plural(bad, L("precisa"), L("precisam"))} de atenção imediata");
+            _overallBadge.SetBadge(L("Faça cópia de segurança"), BadgeStyle.Danger);
         }
         else if (caution > 0)
         {
-            _summaryLabel.Text = $"{count} · {Plural(caution, "a vigiar", "a vigiar")}";
-            _overallBadge.SetBadge("A vigiar", BadgeStyle.Warning);
+            _summaryLabel.Text = L($"{count} · {caution} a vigiar");
+            _overallBadge.SetBadge(L("A vigiar"), BadgeStyle.Warning);
         }
         else if (unknown == reports.Count)
         {
-            _summaryLabel.Text = $"{count} · sem dados SMART disponíveis";
-            _overallBadge.SetBadge("Sem dados", BadgeStyle.Neutral);
+            _summaryLabel.Text = L($"{count} · sem dados SMART disponíveis");
+            _overallBadge.SetBadge(L("Sem dados"), BadgeStyle.Neutral);
         }
         else
         {
             _summaryLabel.Text = unknown > 0
-                ? $"{count} · os restantes estão em bom estado ({unknown} sem dados SMART)"
-                : $"{count} · todos em bom estado";
-            _overallBadge.SetBadge("Tudo bem", BadgeStyle.Success);
+                ? L($"{count} · os restantes estão em bom estado ({unknown} sem dados SMART)")
+                : L($"{count} · todos em bom estado");
+            _overallBadge.SetBadge(L("Tudo bem"), BadgeStyle.Success);
         }
     }
 

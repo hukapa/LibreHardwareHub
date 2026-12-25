@@ -5,7 +5,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI;
@@ -22,8 +21,6 @@ public static class AiDiagnosticsExporter
     public const int MaxBytes = 4096;
     private const int MaxIncidents = 10;
     private const int MaxPeaks = 6;
-
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
 
     private static readonly HistoryChannel[] TableChannels =
     {
@@ -45,7 +42,7 @@ public static class AiDiagnosticsExporter
 
         SystemProbe.Memory(out _, out _, out ulong totalPhys);
         if (totalPhys > 0)
-            parts.Add(string.Format(Pt, "{0:F0} GB RAM", totalPhys / (1024.0 * 1024.0 * 1024.0)));
+            parts.Add(string.Format(Loc.Culture, "{0:F0} GB RAM", totalPhys / (1024.0 * 1024.0 * 1024.0)));
 
         parts.Add(Environment.OSVersion.VersionString);
         return string.Join("; ", parts);
@@ -69,17 +66,17 @@ public static class AiDiagnosticsExporter
         StringBuilder sb = new();
         DateTime now = DateTime.Now;
         TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset(now);
-        sb.Append("# Diagnóstico de hardware (LibreHardwareHub v").Append(AppInfo.Version).AppendLine(")");
-        sb.Append("- Gerado: ").Append(now.ToString("yyyy-MM-dd HH:mm", Pt)).Append(" (UTC").Append(offset < TimeSpan.Zero ? "-" : "+")
-          .Append(offset.ToString(@"hh\:mm", Pt)).Append(", ").Append(TimeZoneInfo.Local.Id).AppendLine(")");
-        sb.Append("- Período: ").Append(a.Range.Label).Append(", ").Append(Local(a.FromUtc)).Append(" a ").AppendLine(Local(a.ToUtc));
-        sb.Append("- Cobertura: ").Append((a.Coverage * 100).ToString("F0", Pt)).Append("% (").Append(a.RecordedMinutes).Append(" de ").Append(a.PeriodMinutes)
-          .Append(" min registados; só regista com a aplicação aberta), ").Append(a.Gaps).AppendLine(" interrupções");
+        sb.Append(L("# Diagnóstico de hardware (LibreHardwareHub v")).Append(AppInfo.Version).AppendLine(")");
+        sb.Append(L("- Gerado: ")).Append(now.ToString("yyyy-MM-dd HH:mm", Loc.Culture)).Append(" (UTC").Append(offset < TimeSpan.Zero ? "-" : "+")
+          .Append(offset.ToString(@"hh\:mm", Loc.Culture)).Append(", ").Append(TimeZoneInfo.Local.Id).AppendLine(")");
+        sb.Append(L("- Período: ")).Append(a.Range.Label).Append(", ").Append(Local(a.FromUtc)).Append(L(" a ")).AppendLine(Local(a.ToUtc));
+        sb.Append(L("- Cobertura: ")).Append((a.Coverage * 100).ToString("F0", Loc.Culture)).Append("% (").Append(a.RecordedMinutes).Append(L(" de ")).Append(a.PeriodMinutes)
+          .Append(L(" min registados; só regista com a aplicação aberta), ")).Append(a.Gaps).AppendLine(L(" interrupções"));
         if (!string.IsNullOrEmpty(hardware))
             sb.Append("- Hardware: ").AppendLine(hardware);
-        sb.Append("- Limites usados: CPU ").Append(a.Limits.CpuHot.ToString("F0", Pt)).Append(" °C, GPU ").Append(a.Limits.GpuHot.ToString("F0", Pt)).AppendLine(" °C");
+        sb.Append(L("- Limites usados: CPU ")).Append(a.Limits.CpuHot.ToString("F0", Loc.Culture)).Append(" °C, GPU ").Append(a.Limits.GpuHot.ToString("F0", Loc.Culture)).AppendLine(" °C");
 
-        sb.AppendLine().AppendLine("## Resumo do período").AppendLine("| Métrica | Mín | Média | Máx |").AppendLine("|---|---|---|---|");
+        sb.AppendLine().AppendLine(L("## Resumo do período")).AppendLine(L("| Métrica | Mín | Média | Máx |")).AppendLine("|---|---|---|---|");
         foreach (HistoryChannel ch in TableChannels)
         {
             ChannelSummary s = a.Channels[(int)ch];
@@ -90,13 +87,13 @@ public static class AiDiagnosticsExporter
               .Append(Num(s.Min, ch)).Append(" | ").Append(Num(s.Avg, ch)).Append(" | ").Append(Num(s.Max, ch)).AppendLine(" |");
         }
 
-        sb.Append("- Tempo acima do limiar: CPU >= ").Append(HistoryChannels.CpuTempThreshold.ToString("F0", Pt)).Append(" °C ").Append(Minutes(a.CpuAboveSeconds))
-          .Append("; GPU >= ").Append(HistoryChannels.GpuTempThreshold.ToString("F0", Pt)).Append(" °C ").Append(Minutes(a.GpuAboveSeconds))
-          .Append("; Hot Spot >= ").Append(HistoryChannels.GpuHotSpotThreshold.ToString("F0", Pt)).Append(" °C ").AppendLine(Minutes(a.HotSpotAboveSeconds));
+        sb.Append(L("- Tempo acima do limiar: CPU >= ")).Append(HistoryChannels.CpuTempThreshold.ToString("F0", Loc.Culture)).Append(" °C ").Append(Minutes(a.CpuAboveSeconds))
+          .Append("; GPU >= ").Append(HistoryChannels.GpuTempThreshold.ToString("F0", Loc.Culture)).Append(" °C ").Append(Minutes(a.GpuAboveSeconds))
+          .Append("; Hot Spot >= ").Append(HistoryChannels.GpuHotSpotThreshold.ToString("F0", Loc.Culture)).Append(" °C ").AppendLine(Minutes(a.HotSpotAboveSeconds));
 
-        sb.AppendLine().Append("## Análise automática: ").AppendLine(TelemetryRuleCatalog.Label(a.Overall));
+        sb.AppendLine().Append(L("## Análise automática: ")).AppendLine(TelemetryRuleCatalog.Label(a.Overall));
         if (a.Problems.Count == 0)
-            sb.AppendLine("- Nenhuma regra disparou no período.");
+            sb.AppendLine(L("- Nenhuma regra disparou no período."));
         foreach (HistoryProblem p in a.Problems)
         {
             sb.Append("- [").Append(TelemetryRuleCatalog.Label(p.Rule.Severity)).Append("] ").Append(p.Rule.Title).Append(". ").Append(p.Describe());
@@ -109,15 +106,15 @@ public static class AiDiagnosticsExporter
 
         if (maxPeaks > 0 && a.Peaks.Count > 0)
         {
-            sb.AppendLine().AppendLine("## Picos diários de temperatura");
+            sb.AppendLine().AppendLine(L("## Picos diários de temperatura"));
             List<DailyPeak> peaks = new(a.Peaks);
             peaks.Sort((x, y) => y.Value.CompareTo(x.Value));
             for (int i = 0; i < peaks.Count && i < maxPeaks; i++)
             {
                 DailyPeak p = peaks[i];
-                sb.Append("- ").Append(HistoryChannels.Name(p.Channel)).Append(' ').Append(p.Value.ToString("F0", Pt)).Append(" °C em ").Append(Local(p.Utc));
+                sb.Append("- ").Append(HistoryChannels.Name(p.Channel)).Append(' ').Append(p.Value.ToString("F0", Loc.Culture)).Append(L(" °C em ")).Append(Local(p.Utc));
                 if (names && p.Foreground != null)
-                    sb.Append(" (em primeiro plano: ").Append(p.Foreground).Append(')');
+                    sb.Append(L(" (em primeiro plano: ")).Append(p.Foreground).Append(')');
                 sb.AppendLine();
             }
         }
@@ -147,44 +144,44 @@ public static class AiDiagnosticsExporter
         }
 
         groups.Sort((x, y) => x.Latest.Severity != y.Latest.Severity ? y.Latest.Severity.CompareTo(x.Latest.Severity) : y.Latest.StartUtc.CompareTo(x.Latest.StartUtc));
-        sb.AppendLine().Append("## Incidentes (").Append(incidents.Count).AppendLine(" no período)");
+        sb.AppendLine().Append(L("## Incidentes (")).Append(incidents.Count).AppendLine(L(" no período)"));
         for (int i = 0; i < groups.Count && i < max; i++)
         {
             (HistoryIncident inc, int count) = groups[i];
             sb.Append("- ").Append(Local(inc.StartUtc));
             sb.Append(" [").Append(TelemetryRuleCatalog.Label(inc.Severity)).Append("] ").Append(inc.Rule?.Describe(inc.Peak, inc.Seconds) ?? inc.Message);
             if (count > 1)
-                sb.Append(" (x").Append(count).Append(", mais recente)");
+                sb.Append(" (x").Append(count).Append(L(", mais recente)"));
 
             if (names && inc.Processes.Count > 0)
             {
-                sb.Append(". Processos: ");
+                sb.Append(L(". Processos: "));
                 for (int p = 0; p < inc.Processes.Count; p++)
                 {
                     IncidentProcess proc = inc.Processes[p];
-                    sb.Append(p > 0 ? ", " : string.Empty).Append(proc.Name).Append(' ').Append(proc.Value.ToString("F1", Pt)).Append(' ').Append(proc.Unit);
+                    sb.Append(p > 0 ? ", " : string.Empty).Append(proc.Name).Append(' ').Append(proc.Value.ToString("F1", Loc.Culture)).Append(' ').Append(proc.Unit);
                     if (proc.Count > 1)
-                        sb.Append(" em ").Append(proc.Count).Append(" processos");
+                        sb.Append(L(" em ")).Append(proc.Count).Append(L(" processos"));
                 }
             }
 
             if (names && inc.Foreground != null)
-                sb.Append(". Em primeiro plano: ").Append(inc.Foreground);
+                sb.Append(L(". Em primeiro plano: ")).Append(inc.Foreground);
             sb.AppendLine();
         }
     }
 
-    private static string Num(float value, HistoryChannel ch) => float.IsNaN(value) ? "-" : value.ToString("F" + HistoryChannels.Decimals(ch), Pt);
+    private static string Num(float value, HistoryChannel ch) => float.IsNaN(value) ? "-" : value.ToString("F" + HistoryChannels.Decimals(ch), Loc.Culture);
 
     private static string Minutes(long seconds) => seconds < 60 ? $"{seconds} s" : $"{seconds / 60} min";
 
-    private static string Local(DateTime utc) => utc.ToLocalTime().ToString("dd/MM HH:mm", Pt);
+    private static string Local(DateTime utc) => utc.ToLocalTime().ToString("dd/MM HH:mm", Loc.Culture);
 
     private static string Cut(string text)
     {
         while (Encoding.UTF8.GetByteCount(text) > MaxBytes - 16)
             text = text[..(text.LastIndexOf('\n', text.Length - 2) + 1)];
 
-        return text + "(cortado)\n";
+        return L($"{text}(cortado)\n");
     }
 }

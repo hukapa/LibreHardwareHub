@@ -107,19 +107,19 @@ public sealed class OverlayConfig
         MetricItems.Add(new OverlayMetricItem("fps_1low", "1% Low", false));
         MetricItems.Add(new OverlayMetricItem("frametime_ms", "Frametime", false));
         MetricItems.Add(new OverlayMetricItem("cpu_temp", "CPU Temp"));
-        MetricItems.Add(new OverlayMetricItem("cpu_load", "CPU Carga"));
-        MetricItems.Add(new OverlayMetricItem("cpu_power", "CPU Potência", false));
+        MetricItems.Add(new OverlayMetricItem("cpu_load", L("CPU Carga")));
+        MetricItems.Add(new OverlayMetricItem("cpu_power", L("CPU Potência"), false));
         MetricItems.Add(new OverlayMetricItem("cpu_clock", "CPU Clock", false));
         MetricItems.Add(new OverlayMetricItem("gpu_temp", "GPU Temp"));
-        MetricItems.Add(new OverlayMetricItem("gpu_load", "GPU Carga"));
-        MetricItems.Add(new OverlayMetricItem("gpu_power", "GPU Potência", false));
+        MetricItems.Add(new OverlayMetricItem("gpu_load", L("GPU Carga")));
+        MetricItems.Add(new OverlayMetricItem("gpu_power", L("GPU Potência"), false));
         MetricItems.Add(new OverlayMetricItem("gpu_clock", "GPU Clock", false));
-        MetricItems.Add(new OverlayMetricItem("gpu_fan", "GPU Ventoinha", false));
-        MetricItems.Add(new OverlayMetricItem("vram_used", "VRAM Usada", false));
-        MetricItems.Add(new OverlayMetricItem("ram_used", "RAM Usada"));
-        MetricItems.Add(new OverlayMetricItem("fan_rpm", "Ventoinha", false));
-        MetricItems.Add(new OverlayMetricItem("net_speed", "Rede D/U", false));
-        MetricItems.Add(new OverlayMetricItem("system_time", "Hora"));
+        MetricItems.Add(new OverlayMetricItem("gpu_fan", L("GPU Ventoinha"), false));
+        MetricItems.Add(new OverlayMetricItem("vram_used", L("VRAM Usada"), false));
+        MetricItems.Add(new OverlayMetricItem("ram_used", L("RAM Usada")));
+        MetricItems.Add(new OverlayMetricItem("fan_rpm", L("Ventoinha"), false));
+        MetricItems.Add(new OverlayMetricItem("net_speed", L("Rede D/U"), false));
+        MetricItems.Add(new OverlayMetricItem("system_time", L("Hora")));
         NormalizeMetricOrder();
     }
 
@@ -406,7 +406,7 @@ public sealed class OverlayConfig
             if (sb.Length > 0)
                 sb.Append(';');
 
-            string title = (m.CustomTitle ?? string.Empty).Replace('|', '/').Replace(';', ',');
+            string title = (m.IsCustom ? m.DisplayName : m.CustomTitle ?? string.Empty).Replace('|', '/').Replace(';', ',');
             sb.Append(m.Id).Append('|').Append(m.Enabled ? '1' : '0').Append('|').Append(title).Append('|')
               .Append(m.IsCustom ? "custom" : "std").Append('|').Append(m.GridX).Append('|').Append(m.GridY).Append('|')
               .Append(m.CustomLabelColor?.ToArgb().ToString() ?? string.Empty).Append('|')
@@ -437,7 +437,8 @@ public sealed class OverlayConfig
                 continue;
 
             m.Enabled = p[1] == "1";
-            m.CustomTitle = p[2];
+            // Older versions also saved the default (Portuguese) name.
+            m.CustomTitle = L(p[2]) == m.DefaultTitle ? null : p[2];
             if (p.Length >= 6 && int.TryParse(p[4], out int x) && int.TryParse(p[5], out int y))
             {
                 m.GridX = x;

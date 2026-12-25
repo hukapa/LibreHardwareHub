@@ -35,14 +35,14 @@ public sealed partial class OverlayEditorPanel
     {
         _metricsCard = new FluentSectionCard
         {
-            Title = "Leituras",
-            Subtitle = "Escolha o que aparece no HUD, mude nomes e cores, e ordene. Qualquer sensor do PC pode ser adicionado.",
+            Title = L("Leituras"),
+            Subtitle = L("Escolha o que aparece no HUD, mude nomes e cores, e ordene. Qualquer sensor do PC pode ser adicionado."),
             AutoHeight = true
         };
 
         ToolbarRow header = new() { OnSurface = true, Height = LogicalToDeviceUnits(40) };
         _activeCaption = new OverlaySectionCaption { Tag = PageMetrics.Fill };
-        FluentButton add = PageMetrics.FitButton(new FluentButton { Text = "+ Adicionar sensor...", Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
+        FluentButton add = PageMetrics.FitButton(new FluentButton { Text = L("+ Adicionar sensor..."), Variant = FluentButtonVariant.Accent, Tag = PageMetrics.AlignRight });
         add.Click += (_, _) => ShowSensorMenu(add);
         header.Controls.Add(_activeCaption);
         header.Controls.Add(add);
@@ -54,7 +54,7 @@ public sealed partial class OverlayEditorPanel
             if (_config.MoveActiveMetric(item, index))
                 MetricsChanged();
         };
-        _emptyNote = new NoteLabel("Nenhuma leitura ativa. Clique num sensor abaixo para adicionar ao HUD.");
+        _emptyNote = new NoteLabel(L("Nenhuma leitura ativa. Clique num sensor abaixo para adicionar ao HUD."));
         _availableCaption = new OverlaySectionCaption { Divider = true };
         _availableChips = new OverlayChipFlow();
         return Stack(_metricsCard, header, _metricsList, _emptyNote, _availableCaption, _availableChips);
@@ -86,8 +86,8 @@ public sealed partial class OverlayEditorPanel
         }
 
         int hidden = _config.MetricItems.Count - active;
-        _activeCaption.Text = $"ATIVOS NO HUD ({active})";
-        _availableCaption.Text = $"DISPONÍVEIS ({hidden}) - clique para ativar";
+        _activeCaption.Text = L($"ATIVOS NO HUD ({active})");
+        _availableCaption.Text = L($"DISPONÍVEIS ({hidden}) - clique para ativar");
         _emptyNote.Visible = active == 0;
         _availableCaption.Visible = hidden > 0;
         _availableChips.Visible = hidden > 0;
@@ -142,7 +142,7 @@ public sealed partial class OverlayEditorPanel
     private OverlayMetricChip BuildMetricChip(OverlayMetricItem item)
     {
         OverlayMetricChip chip = new(item);
-        _toolTip.SetToolTip(chip, item.IsCustom ? "Clique para mostrar no HUD. O x apaga o sensor da configuração" : "Mostrar no HUD");
+        _toolTip.SetToolTip(chip, item.IsCustom ? L("Clique para mostrar no HUD. O x apaga o sensor da configuração") : L("Mostrar no HUD"));
         chip.Activated += (_, _) =>
         {
             _config.SetMetricEnabled(item, true);

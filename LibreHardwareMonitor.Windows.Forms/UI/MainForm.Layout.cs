@@ -86,14 +86,14 @@ public sealed partial class MainForm
 
         _btnRawTable = PageMetrics.FitButton(new FluentButton
         {
-            Text = "Tabela Completa",
+            Text = L("Tabela completa"),
             Tag = PageMetrics.AlignRight
         });
         _btnRawTable.Click += (s, e) => SetViewMode(false);
 
         _btnVisualCards = PageMetrics.FitButton(new FluentButton
         {
-            Text = "Vista Visual",
+            Text = L("Vista visual"),
             Variant = FluentButtonVariant.Accent,
             Tag = PageMetrics.AlignRight
         });
@@ -224,14 +224,14 @@ public sealed partial class MainForm
         string savedScope = _settings.GetValue(ScopeSettingKey, string.Empty);
         List<SidebarItem> items = new()
         {
-            new SidebarItem("Visão geral", FluentIcons.Computer, null),
-            new SidebarItem("Ventoinhas", FluentIcons.ForSensorType(SensorType.Fan), "fan_control", tools),
-            new SidebarItem("Ajuste de CPU", FluentIcons.ForHardware(HardwareType.Cpu), "cpu_tuning", tools),
-            new SidebarItem("Ajuste de GPU", FluentIcons.ForSensorType(SensorType.Clock), "gpu_tuning", tools),
+            new SidebarItem(L("Visão geral"), FluentIcons.Computer, null),
+            new SidebarItem(L("Ventoinhas"), FluentIcons.ForSensorType(SensorType.Fan), "fan_control", tools),
+            new SidebarItem(L("Ajuste de CPU"), FluentIcons.ForHardware(HardwareType.Cpu), "cpu_tuning", tools),
+            new SidebarItem(L("Ajuste de GPU"), FluentIcons.ForSensorType(SensorType.Clock), "gpu_tuning", tools),
             // Pinned to the bottom of the pane, outside the scrolling list.
             new SidebarItem("Overlay HUD", FluentIcons.ForSensorType(SensorType.Level), "overlay_hud", footer: true, shortcut: "Ctrl+5"),
-            new SidebarItem("Estatísticas", FluentIcons.Statistics, "statistics", footer: true, shortcut: "Ctrl+7"),
-            new SidebarItem("Definições", FluentIcons.Settings, "settings", footer: true, shortcut: "Ctrl+8"),
+            new SidebarItem(L("Estatísticas"), FluentIcons.Statistics, "statistics", footer: true, shortcut: "Ctrl+7"),
+            new SidebarItem(L("Definições"), FluentIcons.Settings, "settings", footer: true, shortcut: "Ctrl+8"),
             CreateReleaseNotesItem()
         };
 
@@ -239,7 +239,7 @@ public sealed partial class MainForm
         foreach (string section in new[] { "Hardware", "Memória", StorageSection, "Rede" })
         {
             if (section == StorageSection)
-                items.Add(new SidebarItem("Saúde dos discos", FluentIcons.ForHardware(HardwareType.Storage), "disk_health", section, shortcut: "Ctrl+6"));
+                items.Add(new SidebarItem(L("Saúde dos discos"), FluentIcons.ForHardware(HardwareType.Storage), "disk_health", section, shortcut: "Ctrl+6"));
 
             foreach (HardwareNode node in _root.Nodes.OfType<HardwareNode>())
             {

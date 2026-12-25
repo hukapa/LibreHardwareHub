@@ -21,7 +21,7 @@ public sealed class CpuBentoCard : BentoCardBase
 
     private readonly List<float> _coreLoads = new();
     private float? _packageTemp;
-    private string _tempLabel = "Temp. Package";
+    private string _tempLabel = L("Temp. Package");
     private float? _totalLoad;
     private float? _packagePower;
     private float? _peakClock;
@@ -29,8 +29,8 @@ public sealed class CpuBentoCard : BentoCardBase
     public CpuBentoCard()
     {
         Icon = FluentIcons.ForHardware(HardwareType.Cpu);
-        Title = "Processador (CPU)";
-        Subtitle = "Telemetria e matriz de núcleos";
+        Title = L("Processador (CPU)");
+        Subtitle = L("Telemetria e matriz de núcleos");
     }
 
     private int MatrixColumns => _coreLoads.Count > 16 ? 5 : 4;
@@ -50,7 +50,7 @@ public sealed class CpuBentoCard : BentoCardBase
         ISensor temperature = SensorLookup.CpuTemperature(cpu);
         _packageTemp = temperature?.Value;
         // A fallback sensor (no Package/Tctl/Tdie/Core Max on this CPU) is named instead of being called "Package".
-        _tempLabel = temperature == null || SensorLookup.NameContainsAny(temperature, PackageTemperatureNames) ? "Temp. Package" : temperature.Name;
+        _tempLabel = temperature == null || SensorLookup.NameContainsAny(temperature, PackageTemperatureNames) ? L("Temp. Package") : temperature.Name;
         _totalLoad = SensorLookup.Find(cpu, SensorType.Load, "Total")?.Value;
         _packagePower = SensorLookup.FindOrFirst(cpu, SensorType.Power, "Package")?.Value;
 
@@ -64,7 +64,7 @@ public sealed class CpuBentoCard : BentoCardBase
                 _peakClock = s.Value;
         }
 
-        SetBadge(_packageTemp, 70f, 85f, "Normal", "Quente", "Crítico");
+        SetBadge(_packageTemp, 70f, 85f, "Normal", L("Quente"), L("Crítico"));
 
         EndUpdate();
     }
@@ -73,12 +73,12 @@ public sealed class CpuBentoCard : BentoCardBase
     {
         Color? tempColor = StateColor(theme, _packageTemp, 70f, 85f);
         DrawKpiBox(g, KpiTile(area, 0), _tempLabel,_packageTemp?.ToString("F1"), "°C", _packageTemp / 100f, tempColor, theme);
-        DrawKpiBox(g, KpiTile(area, 1), "Carga Total", _totalLoad?.ToString("F1"), "%", _totalLoad / 100f, null, theme);
-        DrawKpiBox(g, KpiTile(area, 2), "Consumo Package", _packagePower?.ToString("F1"), "W", null, null, theme);
-        DrawKpiBox(g, KpiTile(area, 3), "Clock Pico", _peakClock?.ToString("F0"), "MHz", null, null, theme);
+        DrawKpiBox(g, KpiTile(area, 1), L("Carga Total"), _totalLoad?.ToString("F1"), "%", _totalLoad / 100f, null, theme);
+        DrawKpiBox(g, KpiTile(area, 2), L("Consumo Package"), _packagePower?.ToString("F1"), "W", null, null, theme);
+        DrawKpiBox(g, KpiTile(area, 3), L("Clock Pico"), _peakClock?.ToString("F0"), "MHz", null, null, theme);
 
         int matrixY = area.Y + LogicalToDeviceUnits(104 + 14);
-        DrawSectionTitle(g, _coreLoads.Count > 0 ? $"MATRIZ DE NÚCLEOS ({_coreLoads.Count} THREADS)" : "MATRIZ DE NÚCLEOS", area, matrixY, theme);
+        DrawSectionTitle(g, _coreLoads.Count > 0 ? L($"MATRIZ DE NÚCLEOS ({_coreLoads.Count} THREADS)") : L("MATRIZ DE NÚCLEOS"), area, matrixY, theme);
         if (_coreLoads.Count == 0)
             return;
 

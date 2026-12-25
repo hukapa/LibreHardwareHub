@@ -39,7 +39,7 @@ public sealed class NvidiaGpuTuningDevice : GenericGpuTuningDevice
         if (hardware.HardwareType != HardwareType.GpuNvidia)
         {
             Capabilities.IsSupported = false;
-            Capabilities.UnsupportedReason = "Dispositivo nao e uma placa de video NVIDIA compativel.";
+            Capabilities.UnsupportedReason = L("O dispositivo não é uma placa gráfica NVIDIA compatível.");
             return;
         }
 
@@ -145,7 +145,7 @@ public sealed class NvidiaGpuTuningDevice : GenericGpuTuningDevice
         }
         catch (Exception ex)
         {
-            errorMessage = $"Falha de comunicacao com o driver NVIDIA: {ex.Message}";
+            errorMessage = L($"Falha ao comunicar com o driver NVIDIA: {ex.Message}");
             return false;
         }
     }
@@ -172,7 +172,7 @@ public sealed class NvidiaGpuTuningDevice : GenericGpuTuningDevice
         }
         catch (Exception ex)
         {
-            errorMessage = $"Erro ao repor valores de fabrica: {ex.Message}";
+            errorMessage = L($"Erro ao repor os valores de fábrica: {ex.Message}");
             return false;
         }
     }

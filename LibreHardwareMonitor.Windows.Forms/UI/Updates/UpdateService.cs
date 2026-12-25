@@ -42,7 +42,7 @@ public sealed class UpdateService : IDisposable
     /// <summary>The newest release when it is newer than this build; null otherwise.</summary>
     public UpdateReleaseInfo Latest { get; private set; }
 
-    public string StatusText { get; private set; } = "Ainda não foi feita nenhuma verificação nesta sessão.";
+    public string StatusText { get; private set; } = L("Ainda não foi feita nenhuma verificação nesta sessão.");
 
     public bool IsChecking { get; private set; }
 
@@ -74,7 +74,7 @@ public sealed class UpdateService : IDisposable
             return Latest != null;
 
         IsChecking = true;
-        SetStatus("A procurar atualizações...");
+        SetStatus(L("A procurar atualizações..."));
         try
         {
             UpdateReleaseInfo release = await AppUpdater.GetLatestAsync(_cancellation.Token);
@@ -82,18 +82,18 @@ public sealed class UpdateService : IDisposable
             if (AppUpdater.IsNewer(release))
             {
                 Latest = release;
-                SetStatus($"Nova versão disponível: v{release.VersionText} (verificado às {time}).");
+                SetStatus(L($"Nova versão disponível: v{release.VersionText} (verificado às {time})."));
             }
             else
             {
                 Latest = null;
-                SetStatus($"Sem atualizações disponíveis. Versão instalada: v{AppInfo.Version} (verificado às {time}).");
+                SetStatus(L($"Sem atualizações disponíveis. Versão instalada: v{AppInfo.Version} (verificado às {time})."));
             }
         }
         catch (Exception e) when (IsExpected(e))
         {
             Latest = null;
-            SetStatus("Não foi possível procurar atualizações (sem ligação à Internet ou GitHub indisponível).");
+            SetStatus(L("Não foi possível procurar atualizações (sem ligação à Internet ou GitHub indisponível)."));
         }
         finally
         {
@@ -121,11 +121,11 @@ public sealed class UpdateService : IDisposable
             try
             {
                 await AppUpdater.DownloadUpdateAsync(Latest, null, _cancellation.Token);
-                SetStatus($"A versão v{Latest.VersionText} já foi descarregada e está pronta a instalar.");
+                SetStatus(L($"A versão v{Latest.VersionText} já foi descarregada e está pronta a instalar."));
             }
             catch (Exception e) when (IsExpected(e))
             {
-                SetStatus("Nova versão disponível, mas o descarregamento automático falhou.");
+                SetStatus(L("Nova versão disponível, mas o descarregamento automático falhou."));
             }
         }
 
@@ -161,7 +161,7 @@ public sealed class UpdateService : IDisposable
         }
         else
         {
-            MessageBox.Show("Não foi possível iniciar a atualização. Tente novamente mais tarde.", AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(L("Não foi possível iniciar a atualização. Tente novamente mais tarde."), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 

@@ -36,11 +36,11 @@ public sealed class AreaSummary
             Area = area,
             HasData = hasData,
             Severity = severity,
-            State = !hasData ? "Sem dados" : severity switch { RuleSeverity.Alert => "Alerta", RuleSeverity.Attention => "Atenção", _ => "Normal" },
+            State = !hasData ? L("Sem dados") : severity switch { RuleSeverity.Alert => L("Alerta"), RuleSeverity.Attention => L("Atenção"), _ => "Normal" },
             Value = ChartData.Format(main, profile.Summary.Avg),
             Caption = CaptionOf(area),
-            Detail = hasData ? $"Máximo {ChartData.Format(main, profile.Summary.Max)}" : string.Empty,
-            Message = problems.Count > 0 ? problems[0].Rule.Title + (problems[0].Episodes > 1 ? $" ({problems[0].Episodes} vezes)" : string.Empty)
+            Detail = hasData ? L($"Máximo {ChartData.Format(main, profile.Summary.Max)}") : string.Empty,
+            Message = problems.Count > 0 ? problems[0].Rule.Title + (problems[0].Episodes > 1 ? L($" ({problems[0].Episodes} vezes)") : string.Empty)
                 : hasData ? CalmMessage(a, area, profile) : EmptyMessage(area)
         };
     }
@@ -67,11 +67,11 @@ public sealed class AreaSummary
 
     private static string CaptionOf(HistoryArea area) => area switch
     {
-        HistoryArea.Cpu or HistoryArea.Gpu => "temperatura média",
-        HistoryArea.Memory => "ocupada em média",
-        HistoryArea.Disk => "atividade média",
-        HistoryArea.Fans => "rotação média",
-        _ => "FPS médios"
+        HistoryArea.Cpu or HistoryArea.Gpu => L("temperatura média"),
+        HistoryArea.Memory => L("ocupada em média"),
+        HistoryArea.Disk => L("atividade média"),
+        HistoryArea.Fans => L("rotação média"),
+        _ => L("FPS médios")
     };
 
     private static string CalmMessage(HistoryAnalysis a, HistoryArea area, in ChannelProfile p)
@@ -81,25 +81,25 @@ public sealed class AreaSummary
             case HistoryArea.Cpu:
             case HistoryArea.Gpu:
                 float limit = area == HistoryArea.Cpu ? a.Limits.CpuHot : a.Limits.GpuHot;
-                return p.Summary.Max < limit - 15 ? "Fresco, com muita folga até ao limite"
-                    : p.Summary.Max < limit ? "Temperaturas dentro do normal"
-                    : "Tocou no limite por instantes, sem se manter";
+                return p.Summary.Max < limit - 15 ? L("Fresco, com muita folga até ao limite")
+                    : p.Summary.Max < limit ? L("Temperaturas dentro do normal")
+                    : L("Tocou no limite por instantes, sem se manter");
             case HistoryArea.Memory:
-                return p.High < 70 ? "Com folga durante o período" : "Bastante ocupada, mas sem esgotar";
+                return p.High < 70 ? L("Com folga durante o período") : L("Bastante ocupada, mas sem esgotar");
             case HistoryArea.Disk:
-                return p.High < 20 ? "Quase sempre livre" : "Com uso regular, sem abusos";
+                return p.High < 20 ? L("Quase sempre livre") : L("Com uso regular, sem abusos");
             case HistoryArea.Fans:
-                return "A rodar sem paragens";
+                return L("A rodar sem paragens");
             default:
                 float low = a.Channels[(int)HistoryChannel.OnePercentLow].Avg;
-                return $"{ChartData.FormatMinutes(p.Minutes)} de medição" + (float.IsNaN(low) ? string.Empty : $", 1% Low médio de {low:F0} FPS");
+                return L($"{ChartData.FormatMinutes(p.Minutes)} de medição{(float.IsNaN(low) ? string.Empty : L($", 1% Low médio de {low:F0} FPS"))}");
         }
     }
 
     private static string EmptyMessage(HistoryArea area) => area switch
     {
-        HistoryArea.Games => "Ligue o Overlay HUD num jogo para medir FPS",
-        HistoryArea.Fans => "Nenhuma ventoinha legível na motherboard",
-        _ => "Este sensor não deu leituras no período"
+        HistoryArea.Games => L("Ligue o Overlay HUD num jogo para medir FPS"),
+        HistoryArea.Fans => L("Nenhuma ventoinha legível na motherboard"),
+        _ => L("Este sensor não deu leituras no período")
     };
 }

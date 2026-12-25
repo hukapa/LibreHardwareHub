@@ -259,12 +259,12 @@ public class SensorNode : Node
         if (min.HasValue)
         {
             str.AppendLine(max.HasValue
-                               ? $"{CultureInfo.CurrentUICulture.TextInfo.ToTitleCase(kind)} range: {ValueToString(min)} to {ValueToString(max)}."
-                               : $"Minimal {kind} value: {ValueToString(min)}.");
+                               ? L($"Intervalo {CultureInfo.CurrentUICulture.TextInfo.ToTitleCase(kind)}: {ValueToString(min)} a {ValueToString(max)}.")
+                               : L($"Valor {kind} mínimo: {ValueToString(min)}."));
         }
         else if (max.HasValue)
         {
-            str.AppendLine($"Maximal {kind} value: {ValueToString(max)}.");
+            str.AppendLine(L($"Valor {kind} máximo: {ValueToString(max)}."));
         }
     }
 

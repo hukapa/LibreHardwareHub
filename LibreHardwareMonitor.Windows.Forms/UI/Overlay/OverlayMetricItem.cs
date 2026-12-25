@@ -45,14 +45,16 @@ public sealed class OverlayMetricItem
     {
         Id = id;
         DefaultTitle = defaultTitle;
-        CustomTitle = defaultTitle;
         Enabled = enabled;
         IsCustom = isCustom;
     }
 
     public string Id { get; }
     public string DefaultTitle { get; }
+
+    /// <summary>Name typed by the user; empty follows the default one, in the language of the interface.</summary>
     public string CustomTitle { get; set; }
+
     public bool Enabled { get; set; }
     public bool IsCustom { get; }
 

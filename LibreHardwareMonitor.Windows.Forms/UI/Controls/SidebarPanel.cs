@@ -392,12 +392,12 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             string text = null;
             if (row == -2)
             {
-                text = _compact ? "Expandir navegação" : "Compactar navegação";
+                text = _compact ? L("Expandir navegação") : L("Compactar navegação");
             }
             else if (row <= FooterHit)
             {
                 SidebarItem pinned = _footer[FooterHit - row];
-                text = pinned.IsAction ? $"Ver o que mudou em cada versão ({pinned.Shortcut})" : ItemToolTip(pinned);
+                text = pinned.IsAction ? L($"Ver o que mudou em cada versão ({pinned.Shortcut})") : ItemToolTip(pinned);
             }
             else if (row >= 0 && _rows[row].Item is { } item)
             {

@@ -115,7 +115,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             }
 
             Rectangle textBounds = new(bounds.Left + LogicalToDeviceUnits(10), bounds.Top, Math.Max(1, bounds.Width - LogicalToDeviceUnits(10) - chevronSpace - countWidth), bounds.Height);
-            TextRenderer.DrawText(g, row.Section.ToUpperInvariant(), FluentStyle.UiFontSmallBold, textBounds, tone,
+            TextRenderer.DrawText(g, L(row.Section).ToUpperInvariant(), FluentStyle.UiFontSmallBold, textBounds, tone,
                                   TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
             // Chevron: 1.25 px vector stroke, down when open and pointing right when collapsed.

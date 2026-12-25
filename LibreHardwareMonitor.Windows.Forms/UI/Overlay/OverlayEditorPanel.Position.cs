@@ -16,8 +16,8 @@ public sealed partial class OverlayEditorPanel
     {
         FluentSectionCard card = new()
         {
-            Title = "Posição e interação",
-            Subtitle = "Onde o HUD fica no ecrã e se reage ao rato.",
+            Title = L("Posição e interação"),
+            Subtitle = L("Onde o HUD fica no ecrã e se reage ao rato."),
             AutoHeight = true
         };
 
@@ -29,7 +29,7 @@ public sealed partial class OverlayEditorPanel
         };
         _sync.Add(() =>
         {
-            clickThrough.Text = _config.ClickThrough ? "Bloqueado: os cliques passam para o jogo" : "Desbloqueado: arraste o HUD no ecrã";
+            clickThrough.Text = _config.ClickThrough ? L("Bloqueado: os cliques passam para o jogo") : L("Desbloqueado: arraste o HUD no ecrã");
             clickThrough.IsActive = !_config.ClickThrough;
         });
 
@@ -47,10 +47,10 @@ public sealed partial class OverlayEditorPanel
         _sync.Add(() => anchor.SelectedIndex = Array.FindIndex(Anchors, a => a.Anchor == _config.Anchor));
 
         FluentComboBox screen = new();
-        screen.Items.Add("Ecrã principal");
+        screen.Items.Add(L("Ecrã principal"));
         Screen[] screens = Screen.AllScreens;
         for (int i = 0; i < screens.Length; i++)
-            screen.Items.Add($"Ecrã {i + 1} ({screens[i].Bounds.Width} x {screens[i].Bounds.Height})");
+            screen.Items.Add(L($"Ecrã {i + 1} ({screens[i].Bounds.Width} x {screens[i].Bounds.Height})"));
         screen.SelectedIndexChanged += (_, _) =>
         {
             if (_syncing || screen.SelectedIndex < 0)
@@ -66,18 +66,18 @@ public sealed partial class OverlayEditorPanel
         dragWarning.Controls.Add(new FluentBadge { Height = LogicalToDeviceUnits(24) });
         _sync.Add(() =>
         {
-            ((FluentBadge)dragWarning.Controls[0]).SetBadge("Modo Arrasto Ativo - Bloqueie antes de jogar", BadgeStyle.Warning);
+            ((FluentBadge)dragWarning.Controls[0]).SetBadge(L("Modo de arrasto ativo - bloqueie antes de jogar"), BadgeStyle.Warning);
             dragWarning.Visible = !_config.ClickThrough;
         });
 
-        NoteLabel note = new("Nota de jogos: para o HUD aparecer sobre jogos como League of Legends, selecione o modo Sem Bordas (Borderless) nas definições de vídeo do jogo. Zero injeção de DLLs (seguro com anti-cheats).");
+        NoteLabel note = new(L("Nota de jogos: para o HUD aparecer sobre jogos como League of Legends, selecione o modo Sem Bordas (Borderless) nas definições de vídeo do jogo. Zero injeção de DLLs (seguro com anti-cheats)."));
 
         return Stack(card,
-            new SettingRow("Interação com o rato", "Alterna também com o atalho Bloquear/mover", clickThrough, false) { ShowDivider = false },
+            new SettingRow(L("Interação com o rato"), L("Alterna também com o atalho Bloquear/mover"), clickThrough, false) { ShowDivider = false },
             dragWarning,
-            new SettingRow("Âncora", "Canto do ecrã onde o HUD fica preso", anchor, false),
-            new SettingRow("Ecrã", "Monitor usado pelas âncoras fixas", screen, false),
-            Slider("Margem ao ecrã", "Distância às margens nas âncoras fixas", 0, 200, "px", () => _config.Margin, v => _config.Margin = v),
+            new SettingRow(L("Âncora"), L("Canto do ecrã onde o HUD fica preso"), anchor, false),
+            new SettingRow(L("Ecrã"), L("Monitor usado pelas âncoras fixas"), screen, false),
+            Slider(L("Margem ao ecrã"), L("Distância às margens nas âncoras fixas"), 0, 200, "px", () => _config.Margin, v => _config.Margin = v),
             note);
     }
 }

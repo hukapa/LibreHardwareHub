@@ -69,7 +69,7 @@ public sealed class FanSetupWizard : Form
         _channels = _engine.Channels.ToList();
 
         Theme theme = Theme.Current;
-        Text = "Assistente de configuração das ventoinhas";
+        Text = L("Assistente de configuração das ventoinhas");
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
@@ -87,7 +87,7 @@ public sealed class FanSetupWizard : Form
         int inner = width - (pad * 2);
         int gap = LogicalToDeviceUnits(8);
 
-        _title = new Label { Text = "Assistente de configuração", AutoSize = false, Font = FluentStyle.CreateUiFont(FontStyle.Bold, 12f), Location = new Point(pad, pad), Size = new Size(inner, LogicalToDeviceUnits(26)), BackColor = theme.BackgroundColor };
+        _title = new Label { Text = L("Assistente de configuração"), AutoSize = false, Font = FluentStyle.CreateUiFont(FontStyle.Bold, 12f), Location = new Point(pad, pad), Size = new Size(inner, LogicalToDeviceUnits(26)), BackColor = theme.BackgroundColor };
         _subtitle = new Label { AutoSize = false, Font = FluentStyle.UiFont, ForeColor = theme.MutedForegroundColor, Location = new Point(pad, pad + LogicalToDeviceUnits(28)), Size = new Size(inner, LogicalToDeviceUnits(36)), BackColor = theme.BackgroundColor };
         int top = _subtitle.Bottom + LogicalToDeviceUnits(14);
         int pageHeight = LogicalToDeviceUnits(362);
@@ -98,8 +98,8 @@ public sealed class FanSetupWizard : Form
         _channelLabel = new Label { AutoSize = false, AutoEllipsis = true, ForeColor = theme.MutedForegroundColor, Location = new Point(0, LogicalToDeviceUnits(22)), Size = new Size(inner, LogicalToDeviceUnits(20)), BackColor = theme.BackgroundColor };
         _liveLabel = new Label { AutoSize = false, Font = FluentStyle.CreateDisplayFont(14f), Location = new Point(0, LogicalToDeviceUnits(56)), Size = new Size(inner, LogicalToDeviceUnits(30)), BackColor = theme.BackgroundColor };
 
-        _btnIdentify = new FluentButton { Text = "Identificar (8 s)", Variant = FluentButtonVariant.Accent };
-        _btnIdentify.Width = TextRenderer.MeasureText("Parar identificação (8 s)", FluentStyle.UiFontSemibold).Width + LogicalToDeviceUnits(40);
+        _btnIdentify = new FluentButton { Text = L("Identificar (8 s)"), Variant = FluentButtonVariant.Accent };
+        _btnIdentify.Width = TextRenderer.MeasureText(L("Parar identificação (8 s)"), FluentStyle.UiFontSemibold).Width + LogicalToDeviceUnits(40);
         _btnIdentify.Location = new Point(0, LogicalToDeviceUnits(100));
         _btnIdentify.Click += (_, _) =>
         {
@@ -113,18 +113,18 @@ public sealed class FanSetupWizard : Form
             ForeColor = theme.MutedForegroundColor,
             Location = new Point(_btnIdentify.Right + gap, LogicalToDeviceUnits(98)),
             Size = new Size(inner - _btnIdentify.Width - gap, LogicalToDeviceUnits(40)),
-            Text = "O canal sobe a 100 % durante 8 s e depois volta ao que estava. Veja ou ouça qual ventoinha acelera e se as RPM sobem.",
+            Text = L("O canal sobe a 100 % durante 8 s e depois volta ao que estava. Veja ou ouça qual ventoinha acelera e se as RPM sobem."),
             BackColor = theme.BackgroundColor
         };
 
         int y = LogicalToDeviceUnits(150);
-        Label roleCaption = Caption("O que está ligado a este canal", y);
+        Label roleCaption = Caption(L("O que está ligado a este canal"), y);
         _roleCombo = new FluentComboBox { Location = new Point(0, y + LogicalToDeviceUnits(22)), Width = inner };
         foreach (FanChannelRole role in Enum.GetValues(typeof(FanChannelRole)))
             _roleCombo.Items.Add(FanRolePolicy.DisplayName(role));
 
         y += LogicalToDeviceUnits(70);
-        Label nameCaption = Caption("Nome (opcional)", y);
+        Label nameCaption = Caption(L("Nome (opcional)"), y);
         _nameBox = new FluentTextBox
         {
             MaxLength = 40,
@@ -133,7 +133,7 @@ public sealed class FanSetupWizard : Form
         };
 
         y += LogicalToDeviceUnits(70);
-        Label countCaption = Caption("Ventoinhas neste canal (hub ou splitter)", y);
+        Label countCaption = Caption(L("Ventoinhas neste canal (hub ou splitter)"), y);
         _countBox = new FluentNumberBox
         {
             Minimum = 1,
@@ -153,24 +153,24 @@ public sealed class FanSetupWizard : Form
             Size = new Size(inner, LogicalToDeviceUnits(64)),
             ForeColor = theme.MutedForegroundColor,
             BackColor = theme.BackgroundColor,
-            Text = "A calibração mede a que velocidade cada ventoinha ainda roda e se responde ao PWM (cerca de 1 minuto por canal; as ventoinhas vão variar de velocidade). " +
-                   "Pára sozinha se o CPU passar dos 80 °C ou a GPU dos 75 °C, e no fim cada canal volta ao estado anterior. É opcional."
+            Text = L("A calibração mede a que velocidade cada ventoinha ainda roda e se responde ao PWM (cerca de 1 minuto por canal; as ventoinhas vão variar de velocidade). " +
+                   "Pára sozinha se o CPU passar dos 80 °C ou a GPU dos 75 °C, e no fim cada canal volta ao estado anterior. É opcional.")
         };
         _listContent = new Panel { BackColor = theme.BackgroundColor, Size = new Size(inner, LogicalToDeviceUnits(120)) };
         _list = new ScrollHost(_listContent) { Location = new Point(0, _calibrateInfo.Bottom + gap), Size = new Size(inner, LogicalToDeviceUnits(120)) };
         _calibrateStatus = new Label { AutoSize = false, Location = new Point(0, _list.Bottom + gap), Size = new Size(inner, LogicalToDeviceUnits(20)), Font = FluentStyle.UiFontSemibold, BackColor = theme.BackgroundColor };
         _progress = new ThinProgress { Location = new Point(0, _calibrateStatus.Bottom + LogicalToDeviceUnits(4)), Size = new Size(inner, LogicalToDeviceUnits(6)) };
         _results = new Label { AutoSize = false, Location = new Point(0, _progress.Bottom + gap), Size = new Size(inner, LogicalToDeviceUnits(60)), ForeColor = theme.MutedForegroundColor, BackColor = theme.BackgroundColor };
-        _btnCalibrate = PageMetrics.FitButton(new FluentButton { Text = "Calibrar selecionados", Variant = FluentButtonVariant.Accent });
-        _btnCalibrate.Width = Math.Max(_btnCalibrate.Width, TextRenderer.MeasureText("Parar calibração", FluentStyle.UiFontSemibold).Width + LogicalToDeviceUnits(40));
+        _btnCalibrate = PageMetrics.FitButton(new FluentButton { Text = L("Calibrar selecionados"), Variant = FluentButtonVariant.Accent });
+        _btnCalibrate.Width = Math.Max(_btnCalibrate.Width, TextRenderer.MeasureText(L("Parar calibração"), FluentStyle.UiFontSemibold).Width + LogicalToDeviceUnits(40));
         _btnCalibrate.Location = new Point(0, _results.Bottom + gap);
         _btnCalibrate.Click += BtnCalibrate_Click;
         _pageCalibrate.Controls.AddRange(new Control[] { _calibrateInfo, _list, _calibrateStatus, _progress, _results, _btnCalibrate });
 
         // ---- navigation
-        _btnNext = PageMetrics.FitButton(new FluentButton { Text = "Seguinte", Variant = FluentButtonVariant.Accent });
-        _btnBack = PageMetrics.FitButton(new FluentButton { Text = "Anterior" });
-        _btnNext.Width = Math.Max(_btnNext.Width, TextRenderer.MeasureText("Ir para a calibração", FluentStyle.UiFontSemibold).Width + LogicalToDeviceUnits(36));
+        _btnNext = PageMetrics.FitButton(new FluentButton { Text = L("Seguinte"), Variant = FluentButtonVariant.Accent });
+        _btnBack = PageMetrics.FitButton(new FluentButton { Text = L("Anterior") });
+        _btnNext.Width = Math.Max(_btnNext.Width, TextRenderer.MeasureText(L("Ir para a calibração"), FluentStyle.UiFontSemibold).Width + LogicalToDeviceUnits(36));
         int buttonsY = _pageIdentify.Bottom + LogicalToDeviceUnits(12);
         _btnNext.Location = new Point(ClientSize.Width - pad - _btnNext.Width, buttonsY);
         _btnBack.Location = new Point(_btnNext.Left - gap - _btnBack.Width, buttonsY);
@@ -189,8 +189,8 @@ public sealed class FanSetupWizard : Form
 
         if (_channels.Count == 0)
         {
-            _subtitle.Text = "Não foram encontrados canais de ventoinha neste PC.";
-            _btnNext.Text = "Fechar";
+            _subtitle.Text = L("Não foram encontrados canais de ventoinha neste PC.");
+            _btnNext.Text = L("Fechar");
             _btnBack.Visible = false;
             _pageIdentify.Visible = false;
         _identifyPageActive = false;
@@ -212,9 +212,9 @@ public sealed class FanSetupWizard : Form
         _loading = true;
         try
         {
-            _subtitle.Text = "Para cada canal: carregue em «Identificar», veja qual ventoinha acelera e diga o que está ligado. " +
-                             "Canais por identificar ficam sempre na BIOS.";
-            _stepLabel.Text = $"Canal {_index + 1} de {_channels.Count}";
+            _subtitle.Text = L("Para cada canal: carregue em «Identificar», veja qual ventoinha acelera e diga o que está ligado. " +
+                             "Canais por identificar ficam sempre na BIOS.");
+            _stepLabel.Text = L($"Canal {_index + 1} de {_channels.Count}");
             _channelLabel.Text = $"{c.HardwareName} · {c.ChannelName}";
             _roleCombo.SelectedIndex = (int)c.Config.Role;
             _nameBox.Text = c.Config.Name ?? string.Empty;
@@ -227,7 +227,7 @@ public sealed class FanSetupWizard : Form
 
         _btnBack.Visible = true;
         _btnBack.Enabled = _index > 0;
-        _btnNext.Text = _index == _channels.Count - 1 ? "Ir para a calibração" : "Seguinte";
+        _btnNext.Text = _index == _channels.Count - 1 ? L("Ir para a calibração") : L("Seguinte");
         RefreshLive();
     }
 
@@ -239,12 +239,12 @@ public sealed class FanSetupWizard : Form
         FanChannelRuntime c = _channels[_index];
         float pwm = c.Control.ControlMode == ControlMode.Software ? c.LastAppliedPwm : (c.Control.Sensor?.Value ?? 0f);
         float? rpm = c.RpmSensor?.Value;
-        string rpmText = !rpm.HasValue ? "sem leitura de RPM" : (rpm.Value < 1f && !c.HasSeenRpm ? "sem rotação" : string.Format(CultureInfo.CurrentCulture, "{0:N0} RPM", rpm.Value));
+        string rpmText = !rpm.HasValue ? L("sem leitura de RPM") : (rpm.Value < 1f && !c.HasSeenRpm ? L("sem rotação") : string.Format(CultureInfo.CurrentCulture, "{0:N0} RPM", rpm.Value));
         _liveLabel.Text = string.Format(CultureInfo.CurrentCulture, "{0:F0} %   ·   {1}", pwm, rpmText);
 
         _btnIdentify.Text = c.IsIdentifying
-            ? $"Parar identificação ({Math.Ceiling(c.IdentifyRemainingMs(Environment.TickCount64) / 1000.0):0} s)"
-            : "Identificar (8 s)";
+            ? L($"Parar identificação ({Math.Ceiling(c.IdentifyRemainingMs(Environment.TickCount64) / 1000.0):0} s)")
+            : L("Identificar (8 s)");
         _btnIdentify.IsActive = c.IsIdentifying;
     }
 
@@ -318,8 +318,8 @@ public sealed class FanSetupWizard : Form
         _pageIdentify.Visible = false;
         _identifyPageActive = false;
         _pageCalibrate.Visible = true;
-        _subtitle.Text = "Opcional: meça a velocidade mínima de cada ventoinha para que as curvas nunca a deixem parar.";
-        _btnNext.Text = "Concluir";
+        _subtitle.Text = L("Opcional: meça a velocidade mínima de cada ventoinha para que as curvas nunca a deixem parar.");
+        _btnNext.Text = L("Concluir");
         _btnBack.Visible = true;
         _btnBack.Enabled = true;
         _results.Text = string.Empty;
@@ -341,10 +341,10 @@ public sealed class FanSetupWizard : Form
             bool eligible = FanRolePolicy.AllowsCurve(c.Config.Role) && c.RpmSensor != null;
             bool spinning = c.RpmSensor?.Value > FanCalibrationRun.SpinRpm;
             bool canRun = eligible && spinning;
-            string state = !FanRolePolicy.AllowsCurve(c.Config.Role) ? "não calibrável (" + FanRolePolicy.DisplayName(c.Config.Role).ToLowerInvariant() + ")"
-                : c.RpmSensor == null ? "sem leitura de RPM"
-                : !spinning ? "parada neste momento"
-                : c.Config.Calibration != null ? "já calibrado" : "pronto";
+            string state = !FanRolePolicy.AllowsCurve(c.Config.Role) ? L($"não calibrável ({FanRolePolicy.DisplayName(c.Config.Role).ToLowerInvariant()})")
+                : c.RpmSensor == null ? L("sem leitura de RPM")
+                : !spinning ? L("parada neste momento")
+                : c.Config.Calibration != null ? L("já calibrado") : L("pronto");
 
             // Rows that cannot be calibrated stay enabled but cannot be ticked, so their text keeps a readable color
             // (a disabled check box would be drawn in the system gray).
@@ -391,7 +391,7 @@ public sealed class FanSetupWizard : Form
 
         if (_queue.Count == 0)
         {
-            _calibrateStatus.Text = "Escolha pelo menos um canal.";
+            _calibrateStatus.Text = L("Escolha pelo menos um canal.");
             return;
         }
 
@@ -405,7 +405,7 @@ public sealed class FanSetupWizard : Form
     private void SetCalibrating(bool value)
     {
         _calibrating = value;
-        _btnCalibrate.Text = value ? "Parar calibração" : "Calibrar selecionados";
+        _btnCalibrate.Text = value ? L("Parar calibração") : L("Calibrar selecionados");
         _btnCalibrate.Variant = value ? FluentButtonVariant.Danger : FluentButtonVariant.Accent;
         _btnNext.Enabled = !value;
         _btnBack.Enabled = !value;
@@ -424,7 +424,7 @@ public sealed class FanSetupWizard : Form
                 return;
             }
 
-            AppendResult($"{next.DisplayName}: não iniciada ({error})");
+            AppendResult(L($"{next.DisplayName}: não iniciada ({error})"));
             _done++;
         }
 
@@ -436,7 +436,7 @@ public sealed class FanSetupWizard : Form
         _current = null;
         SetCalibrating(false);
         _progress.Value = 1;
-        _calibrateStatus.Text = "Calibração terminada.";
+        _calibrateStatus.Text = L("Calibração terminada.");
         BuildList();
     }
 
@@ -468,11 +468,11 @@ public sealed class FanSetupWizard : Form
         FanCalibrationResult result = _current.Config.Calibration;
         string abort = _current.CalibrationAbortReason;
         if (abort != null)
-            AppendResult($"{_current.DisplayName}: interrompida ({abort})");
+            AppendResult(L($"{_current.DisplayName}: interrompida ({abort})"));
         else if (result != null)
             AppendResult(result.Responsive
-                ? string.Format(CultureInfo.CurrentCulture, "{0}: roda a partir de {1:F0} %, máx. {2:N0} RPM (mínimo seguro {3:F0} %)", _current.DisplayName, result.MinSpinPwm, result.MaxRpm, result.SafeFloorPwm)
-                : $"{_current.DisplayName}: a velocidade não acompanha o PWM");
+                ? string.Format(CultureInfo.CurrentCulture, L("{0}: roda a partir de {1:F0} %, máx. {2:N0} RPM (mínimo seguro {3:F0} %)"), _current.DisplayName, result.MinSpinPwm, result.MaxRpm, result.SafeFloorPwm)
+                : L($"{_current.DisplayName}: a velocidade não acompanha o PWM"));
 
         _done++;
         _current = null;

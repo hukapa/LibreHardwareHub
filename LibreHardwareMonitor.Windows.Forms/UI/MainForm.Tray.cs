@@ -14,6 +14,7 @@ using System.Windows.Forms;
 using Aga.Controls.Tree.NodeControls;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Hardware.Storage;
+using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI;
@@ -28,6 +29,26 @@ public sealed partial class MainForm
     /// <summary>Full shutdown requested from outside the window (the "--exit" command line of another process).</summary>
     public void RequestExit() => CloseApplication();
 
+    /// <summary>True when the application must open again after closing.</summary>
+    public bool RestartRequested { get; private set; }
+
+    // The texts are read when each control is created, so a new language needs a new start.
+    private void ChangeLanguage(string choice)
+    {
+        if (!Loc.IsCurrent(choice))
+        {
+            if (!FluentConfirmDialog.Ask(this, L("Mudar o idioma?"),
+                    L("A aplicação fecha e volta a abrir no novo idioma, o que demora alguns segundos.\n\nAs definições, os perfis e o histórico mantêm-se. Se cancelar, fica tudo como está."),
+                    L("Reiniciar agora")))
+                return;
+
+            RestartRequested = true;
+        }
+
+        _settings.SetValue(Loc.SettingKey, choice);
+        if (RestartRequested)
+            BeginInvoke(CloseApplication);
+    }
 
     private void CloseApplication()
     {

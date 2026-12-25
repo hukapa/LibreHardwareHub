@@ -29,7 +29,7 @@ public static class VerifiedFile
         {
             byte[] actual = SHA256.HashData(stream);
             if (expectedSha256 == null || !CryptographicOperations.FixedTimeEquals(actual, expectedSha256))
-                throw new InvalidDataException("O ficheiro mudou desde que foi verificado: " + Path.GetFileName(path));
+                throw new InvalidDataException(L($"O ficheiro mudou desde que foi verificado: {Path.GetFileName(path)}"));
 
             stream.Position = 0;
             return stream;

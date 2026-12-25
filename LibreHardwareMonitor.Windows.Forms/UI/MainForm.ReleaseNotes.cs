@@ -19,7 +19,7 @@ public sealed partial class MainForm
 
     private SidebarItem CreateReleaseNotesItem()
     {
-        _releaseNotesItem = new SidebarItem("Novidades", FluentIcons.ReleaseNotes, "release_notes", footer: true, shortcut: "Ctrl+9", isAction: true)
+        _releaseNotesItem = new SidebarItem(L("Novidades"), FluentIcons.ReleaseNotes, "release_notes", footer: true, shortcut: "Ctrl+9", isAction: true)
         {
             Highlight = _settings.GetValue(SeenNotesSettingKey, string.Empty) != AppInfo.Version
         };

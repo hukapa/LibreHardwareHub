@@ -72,12 +72,12 @@ public static class FanRolePolicy
 
     public static string DisplayName(FanChannelRole role) => role switch
     {
-        FanChannelRole.CpuCooler => "Cooler do CPU",
-        FanChannelRole.Pump => "Bomba (watercooler)",
-        FanChannelRole.Radiator => "Radiador",
-        FanChannelRole.CaseFan => "Ventoinha da caixa",
-        FanChannelRole.Gpu => "Placa gráfica",
-        FanChannelRole.NotConnected => "Nada ligado / não usar",
-        _ => "Por identificar"
+        FanChannelRole.CpuCooler => L("Cooler do CPU"),
+        FanChannelRole.Pump => L("Bomba (watercooler)"),
+        FanChannelRole.Radiator => L("Radiador"),
+        FanChannelRole.CaseFan => L("Ventoinha da caixa"),
+        FanChannelRole.Gpu => L("Placa gráfica"),
+        FanChannelRole.NotConnected => L("Nada ligado / não usar"),
+        _ => L("Por identificar")
     };
 }

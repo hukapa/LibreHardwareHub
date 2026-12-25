@@ -16,7 +16,7 @@ namespace LibreHardwareMonitor.Windows.Forms.Utilities;
 public static class AppInfo
 {
     /// <summary>Name shown to the user (window title, tray, installer).</summary>
-    public const string Name = "LibreHardwareHub";
+    public static readonly string Name = "LibreHardwareHub";
 
     /// <summary>Executable and process name, also used for file names.</summary>
     public const string Id = "LibreHardwareHub";

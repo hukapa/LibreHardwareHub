@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Globalization;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
@@ -19,7 +18,6 @@ public sealed class VersionList : Control, IThemedControl
 {
     private const int RowLogicalHeight = 52;
     private const TextFormatFlags Flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
 
     private readonly List<(string Version, string Date, string State)> _rows = new();
     private int _selected = -1;
@@ -31,7 +29,7 @@ public sealed class VersionList : Control, IThemedControl
         TabStop = true;
         Cursor = Cursors.Hand;
         AccessibleRole = AccessibleRole.List;
-        AccessibleName = "Versões";
+        AccessibleName = L("Versões");
     }
 
     public event EventHandler SelectionChanged;
@@ -44,7 +42,7 @@ public sealed class VersionList : Control, IThemedControl
     {
         _rows.Clear();
         foreach (ReleaseNoteEntry entry in entries)
-            _rows.Add((entry.Version, entry.Date?.ToString("d MMM yyyy", Pt) ?? string.Empty, StateOf(entry)));
+            _rows.Add((entry.Version, entry.Date?.ToString("d MMM yyyy", Loc.Culture) ?? string.Empty, StateOf(entry)));
 
         Height = Math.Max(1, _rows.Count * RowHeight);
         _selected = -1;
@@ -56,7 +54,7 @@ public sealed class VersionList : Control, IThemedControl
     public static string StateOf(ReleaseNoteEntry entry)
     {
         int order = AppUpdater.ParseVersion(entry.Version)?.CompareTo(AppUpdater.ParseVersion(AppInfo.Version)) ?? -1;
-        return order == 0 ? "Instalada" : order > 0 ? "Nova" : string.Empty;
+        return order == 0 ? L("Instalada") : order > 0 ? L("Nova") : string.Empty;
     }
 
     public void Select(int index)

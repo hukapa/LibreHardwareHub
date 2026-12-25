@@ -33,8 +33,8 @@ public class GenericGpuTuningDevice : IGpuTuningDevice
 
         string reason = unsupportedReason ??
             (hardware.HardwareType == HardwareType.GpuIntel
-                ? "GPU Intel sem suporte a ajuste de frequencias pelo driver em modo utilizador."
-                : "Dispositivo sem suporte a overclock/undervolt pelo driver de video.");
+                ? L("O driver da GPU Intel não permite ajustar frequências.")
+                : L("O driver de vídeo não permite overclock nem undervolt neste dispositivo."));
 
         _capabilities = new GpuTuningCapabilities
         {

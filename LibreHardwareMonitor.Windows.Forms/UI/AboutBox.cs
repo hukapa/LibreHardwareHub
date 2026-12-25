@@ -23,10 +23,10 @@ public sealed partial class AboutBox : Form
             pictureBox1.Image = logo.ToBitmap();
         FormClosed += (_, _) => pictureBox1.Image?.Dispose();
         Font = SystemFonts.MessageBoxFont;
-        Text = "About " + AppInfo.Name;
+        Text = L($"Sobre o {AppInfo.Name}");
         label1.Text = AppInfo.Name;
         label2.Text = "Copyright © LibreHardwareHub Contributors";
-        label3.Text = "Version " + Application.ProductVersion;
+        label3.Text = L($"Versão {Application.ProductVersion}");
         projectLinkLabel.Links.Remove(projectLinkLabel.Links[0]);
         projectLinkLabel.Links.Add(0, projectLinkLabel.Text.Length, "https://github.com/hukapa/LibreHardwareHub");
         licenseLinkLabel.Links.Remove(licenseLinkLabel.Links[0]);

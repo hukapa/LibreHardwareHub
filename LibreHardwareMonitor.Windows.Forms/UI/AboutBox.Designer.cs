@@ -105,7 +105,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.projectLinkLabel.Size = new System.Drawing.Size(82, 13);
             this.projectLinkLabel.TabIndex = 6;
             this.projectLinkLabel.TabStop = true;
-            this.projectLinkLabel.Text = "Project Website";
+            this.projectLinkLabel.Text = L("Página do projeto");
             this.projectLinkLabel.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.LinkLabel_LinkClicked);
             //
             // flowLayoutPanel1
@@ -127,7 +127,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.licenseLinkLabel.Size = new System.Drawing.Size(107, 13);
             this.licenseLinkLabel.TabIndex = 9;
             this.licenseLinkLabel.TabStop = true;
-            this.licenseLinkLabel.Text = "Licensing Information";
+            this.licenseLinkLabel.Text = L("Informação de licenças");
             this.licenseLinkLabel.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.LinkLabel_LinkClicked);
             //
             // AboutBox
@@ -151,7 +151,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI
             this.Name = "AboutBox";
             this.ShowInTaskbar = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Text = "About";
+            this.Text = L("Sobre");
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();

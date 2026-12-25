@@ -101,7 +101,7 @@ internal sealed class FluentColorPickerPanel : Control
         };
         Controls.Add(_hex);
 
-        _reset = PageMetrics.FitButton(new FluentButton { Text = "Repor", Visible = allowReset });
+        _reset = PageMetrics.FitButton(new FluentButton { Text = L("Repor"), Visible = allowReset });
         _reset.Click += (_, _) => ResetRequested?.Invoke();
         Controls.Add(_reset);
 

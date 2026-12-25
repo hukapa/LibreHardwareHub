@@ -64,9 +64,9 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         DoubleBuffered = true;
         Dock = DockStyle.Fill;
 
-        _back = PageMetrics.FitButton(new FluentButton { Text = "Voltar" });
+        _back = PageMetrics.FitButton(new FluentButton { Text = L("Voltar") });
         _back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
-        _deviceTitle = new GroupHeader { Tag = PageMetrics.Fill, Detail = "mínimos e máximos desde que a aplicação abriu" };
+        _deviceTitle = new GroupHeader { Tag = PageMetrics.Fill, Detail = L("mínimos e máximos desde que a aplicação abriu") };
         _navigation = new ToolbarRow { Visible = false };
         _navigation.Controls.Add(_back);
         _navigation.Controls.Add(_deviceTitle);
@@ -321,7 +321,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         if (_dayCard.Visible)
         {
             _dayCard.Area = area.Value;
-            _dayCard.Text = "Hoje: " + HistoryAreas.Title(area.Value).ToLowerFirst();
+            _dayCard.Text = L($"Hoje: {HistoryAreas.Title(area.Value).ToLowerFirst()}");
             _dayCard.SetData(_today);
         }
     }
@@ -331,7 +331,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         if (_scope != null || _today?.Channels[(int)channel] is not { HasData: true } day)
             return string.Empty;
 
-        return $"Hoje: média {ChartData.Format(channel, day.Avg)}, máximo {ChartData.Format(channel, day.Max)}";
+        return L($"Hoje: média {ChartData.Format(channel, day.Avg)}, máximo {ChartData.Format(channel, day.Max)}");
     }
 
     private HistoryArea? AreaOf(IHardware hardware) => hardware.HardwareType switch

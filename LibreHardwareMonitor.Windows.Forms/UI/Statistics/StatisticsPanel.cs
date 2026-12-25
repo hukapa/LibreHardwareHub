@@ -39,7 +39,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
     private readonly ToolbarRow _stateActions;
     private readonly HealthHeader _health = new();
     private readonly WrapGrid _grid;
-    private readonly GroupHeader _problemsHeader = new() { Text = "O que merece atenção" };
+    private readonly GroupHeader _problemsHeader = new() { Text = L("O que merece atenção") };
     private readonly StackPanel _problems;
     private readonly BarListCard _programs;
     private readonly FluentSectionCard _dataCard;
@@ -57,7 +57,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         _history = history;
         _computer = computer;
 
-        _back = PageMetrics.FitButton(new FluentButton { Text = "Voltar", Visible = false });
+        _back = PageMetrics.FitButton(new FluentButton { Text = L("Voltar"), Visible = false });
         _back.Click += (_, _) => GoBack();
         _title = new Label { AutoSize = false, Height = FluentStyle.DisplayFont.Height, Font = FluentStyle.DisplayFont, AutoEllipsis = true, UseMnemonic = false, Tag = PageMetrics.Fill };
         _period = new PeriodSelector { Dock = DockStyle.Top };
@@ -66,7 +66,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         _toolbar.Controls.AddRange(new Control[] { _back, _title });
 
         _stateNote = new NoteLabel(string.Empty) { Dock = DockStyle.Top };
-        FluentButton enable = PageMetrics.FitButton(new FluentButton { Text = "Ativar histórico", Variant = FluentButtonVariant.Accent });
+        FluentButton enable = PageMetrics.FitButton(new FluentButton { Text = L("Ativar histórico"), Variant = FluentButtonVariant.Accent });
         enable.Click += (_, _) =>
         {
             _history.Enabled = true;
@@ -87,18 +87,18 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         }
 
         _problems = new StackPanel { Dock = DockStyle.Top, Gap = 8 };
-        _programs = new BarListCard("Programas mais usados", "Tempo em primeiro plano, com a temperatura média da CPU e da GPU", "Sem programas registados neste período");
+        _programs = new BarListCard(L("Programas mais usados"), L("Tempo em primeiro plano, com a temperatura média da CPU e da GPU"), L("Sem programas registados neste período"));
 
-        _copy = PageMetrics.FitButton(new FeedbackButton { Text = "Copiar resumo para IA", Variant = FluentButtonVariant.Accent });
+        _copy = PageMetrics.FitButton(new FeedbackButton { Text = L("Copiar resumo para IA"), Variant = FluentButtonVariant.Accent });
         _copy.Click += (_, _) => CopySummary();
-        _preview = PageMetrics.FitButton(new FluentButton { Text = "Pré-visualizar..." });
+        _preview = PageMetrics.FitButton(new FluentButton { Text = L("Pré-visualizar...") });
         _preview.Click += (_, _) => AiExportPreviewDialog.ShowFor(_preview, _history, _computer(), _period.Range);
         ToolbarRow actions = new() { OnSurface = true, Dock = DockStyle.Top, Height = LogicalToDeviceUnits(44) };
         actions.Controls.Add(_copy);
         actions.Controls.Add(_preview);
-        ToolbarRow folder = HistoryActions.FolderRow(_history.Directory, true, "Guardados em");
+        ToolbarRow folder = HistoryActions.FolderRow(_history.Directory, true, L("Guardados em"));
         folder.Dock = DockStyle.Top;
-        _dataCard = new FluentSectionCard { Title = "Os seus dados", Subtitle = "Ficam só neste PC e só há registo com a aplicação aberta, também na bandeja", AutoHeight = true };
+        _dataCard = new FluentSectionCard { Title = L("Os seus dados"), Subtitle = L("Ficam só neste PC e só há registo com a aplicação aberta, também na bandeja"), AutoHeight = true };
         _storageNote = new NoteLabel(string.Empty) { Dock = DockStyle.Top };
         _dataCard.Controls.Add(folder);
         _dataCard.Controls.Add(actions);
@@ -132,9 +132,9 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         int version = ++_loadVersion;
         if (!_history.Enabled)
         {
-            ShowState("Histórico desligado",
-                "O registo está desligado nas Definições, por isso não há estatísticas. Ao ativá-lo, a aplicação guarda um resumo por minuto " +
-                "enquanto estiver aberta. Nada é recolhido com ela fechada e nada sai deste PC.", true);
+            ShowState(L("Histórico desligado"),
+                L("O registo está desligado nas Definições, por isso não há estatísticas. Ao ativá-lo, a aplicação guarda um resumo por minuto " +
+                "enquanto estiver aberta. Nada é recolhido com ela fechada e nada sai deste PC."), true);
             return;
         }
 
@@ -177,10 +177,10 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
             return;
 
         if (task.IsFaulted)
-            ShowState("Não foi possível ler o histórico", task.Exception?.GetBaseException().Message ?? string.Empty, false);
+            ShowState(L("Não foi possível ler o histórico"), task.Exception?.GetBaseException().Message ?? string.Empty, false);
         else if (task.Result.IsEmpty)
-            ShowState("Ainda sem dados neste período", "Escolha outras datas ou volte daqui a um minuto: o primeiro resumo fica pronto ao fim de " +
-                                                      "um minuto com a aplicação aberta, mesmo minimizada na bandeja.", false);
+            ShowState(L("Ainda sem dados neste período"), L("Escolha outras datas ou volte daqui a um minuto: o primeiro resumo fica pronto ao fim de " +
+                                                      "um minuto com a aplicação aberta, mesmo minimizada na bandeja."), false);
         else
             Show(task.Result);
     }
@@ -298,7 +298,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
 
     private void ShowTitle(string area = null)
     {
-        _title.Text = area ?? "Estatísticas";
+        _title.Text = area ?? L("Estatísticas");
         _back.Visible = area != null;
         _toolbar.PerformLayout();
     }

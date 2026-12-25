@@ -5,7 +5,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
@@ -20,7 +19,6 @@ public readonly record struct AxisLabel(double Position, string Text);
 public sealed class ChartData
 {
     private const int TimelinePoints = 240;
-    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-PT");
     private static readonly int[] MinuteSteps = { 1, 2, 5, 10, 15, 30, 60, 120, 180, 240, 360 };
 
     private ChartData(HistoryChannel channel) => Channel = channel;
@@ -70,11 +68,11 @@ public sealed class ChartData
 
         return channel switch
         {
-            HistoryChannel.CpuClock or HistoryChannel.GpuClock => string.Format(Pt, "{0:F1} GHz", value / 1000),
-            HistoryChannel.VramUsedMb => string.Format(Pt, "{0:F1} GB", value / 1024),
-            HistoryChannel.FanAvgRpm or HistoryChannel.FanMinRpm => string.Format(Pt, "{0:N0} RPM", value),
-            HistoryChannel.DiskActivity when value is > 0 and < 10 => string.Format(Pt, "{0:F1} %", value),
-            _ => string.Format(Pt, "{0:F0} {1}", value, HistoryChannels.Unit(channel))
+            HistoryChannel.CpuClock or HistoryChannel.GpuClock => string.Format(Loc.Culture, "{0:F1} GHz", value / 1000),
+            HistoryChannel.VramUsedMb => string.Format(Loc.Culture, "{0:F1} GB", value / 1024),
+            HistoryChannel.FanAvgRpm or HistoryChannel.FanMinRpm => string.Format(Loc.Culture, "{0:N0} RPM", value),
+            HistoryChannel.DiskActivity when value is > 0 and < 10 => string.Format(Loc.Culture, "{0:F1} %", value),
+            _ => string.Format(Loc.Culture, "{0:F0} {1}", value, HistoryChannels.Unit(channel))
         };
     }
 
@@ -83,7 +81,7 @@ public sealed class ChartData
     {
         string first = Format(channel, from);
         int space = first.LastIndexOf(' ');
-        return $"{(space > 0 ? first[..space] : first)} a {Format(channel, to)}";
+        return L($"{(space > 0 ? first[..space] : first)} a {Format(channel, to)}");
     }
 
     /// <summary>"8 h 20 min" for a number of recorded minutes.</summary>
@@ -132,7 +130,7 @@ public sealed class ChartData
         if (Days != null)
         {
             for (int i = 0; i < Days.Count; i++)
-                TimeLabels.Add(new AxisLabel((i + 0.5) / Days.Count, Days[i].Day.ToString("dd/MM", Pt)));
+                TimeLabels.Add(new AxisLabel((i + 0.5) / Days.Count, Days[i].Day.ToString("dd/MM", Loc.Culture)));
             return;
         }
 
@@ -152,6 +150,6 @@ public sealed class ChartData
 
         int minuteOfDay = (first.Hour * 60) + first.Minute;
         for (int m = (minuteOfDay + step - 1) / step * step; m <= minuteOfDay + total; m += step)
-            TimeLabels.Add(new AxisLabel((m - minuteOfDay) / total, first.Date.AddMinutes(m).ToString("HH:mm", Pt)));
+            TimeLabels.Add(new AxisLabel((m - minuteOfDay) / total, first.Date.AddMinutes(m).ToString("HH:mm", Loc.Culture)));
     }
 }

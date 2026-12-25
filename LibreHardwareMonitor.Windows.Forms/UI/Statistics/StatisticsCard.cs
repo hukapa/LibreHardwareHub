@@ -43,7 +43,7 @@ public sealed class StatisticsCard : ClickableCard, IWrapGridItem
     {
         _summary = AreaSummary.Create(analysis, Area);
         _painter.Data = ChartData.Create(analysis, HistoryAreas.Channels(Area)[0]);
-        AccessibleName = $"{Text}: {_summary.State}. {_summary.Message}. Ver detalhes";
+        AccessibleName = L($"{Text}: {_summary.State}. {_summary.Message}. Ver detalhes");
         Invalidate();
     }
 
@@ -96,8 +96,8 @@ public sealed class StatisticsCard : ClickableCard, IWrapGridItem
         _painter.Paint(g, new Rectangle(pad, y, width, Height - y - footer), -1);
 
         Rectangle link = new(pad, Height - footer, width, footer - LogicalToDeviceUnits(4));
-        TextRenderer.DrawText(g, "Ver detalhes", FluentStyle.UiFontSmallBold, link, theme.AccentColor, TextLeft);
-        DrawChevron(g, _chevronPen, pad + TextWidth("Ver detalhes", FluentStyle.UiFontSmallBold) + LogicalToDeviceUnits(Hovered ? 12 : 9), link.Y + (link.Height / 2f) + 1);
+        TextRenderer.DrawText(g, L("Ver detalhes"), FluentStyle.UiFontSmallBold, link, theme.AccentColor, TextLeft);
+        DrawChevron(g, _chevronPen, pad + TextWidth(L("Ver detalhes"), FluentStyle.UiFontSmallBold) + LogicalToDeviceUnits(Hovered ? 12 : 9), link.Y + (link.Height / 2f) + 1);
     }
 
     protected override void Dispose(bool disposing)

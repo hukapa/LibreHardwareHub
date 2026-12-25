@@ -90,27 +90,27 @@ public sealed partial class MainForm
 
                 if (nodeTextBoxText.EditEnabled)
                 {
-                    ToolStripItem item = new ToolStripMenuItem("Rename");
+                    ToolStripItem item = new ToolStripMenuItem(L("Mudar o nome"));
                     item.Click += delegate { nodeTextBoxText.BeginEdit(); };
                     treeContextMenu.Items.Add(item);
                 }
 
                 if (node.IsVisible)
                 {
-                    ToolStripItem item = new ToolStripMenuItem("Hide");
+                    ToolStripItem item = new ToolStripMenuItem(L("Ocultar"));
                     item.Click += delegate { node.IsVisible = false; };
                     treeContextMenu.Items.Add(item);
                 }
                 else
                 {
-                    ToolStripItem item = new ToolStripMenuItem("Unhide");
+                    ToolStripItem item = new ToolStripMenuItem(L("Mostrar"));
                     item.Click += delegate { node.IsVisible = true; };
                     treeContextMenu.Items.Add(item);
                 }
 
                 treeContextMenu.Items.Add(new ToolStripSeparator());
                 {
-                    ToolStripItem item = new ToolStripMenuItem("Pen Color...");
+                    ToolStripItem item = new ToolStripMenuItem(L("Cor da linha..."));
                     item.Click += delegate
                     {
                         ColorDialog dialog = new() { Color = node.PenColor.GetValueOrDefault() };
@@ -122,14 +122,14 @@ public sealed partial class MainForm
                 }
 
                 {
-                    ToolStripItem item = new ToolStripMenuItem("Reset Pen Color");
+                    ToolStripItem item = new ToolStripMenuItem(L("Repor a cor da linha"));
                     item.Click += delegate { node.PenColor = null; };
                     treeContextMenu.Items.Add(item);
                 }
 
                 treeContextMenu.Items.Add(new ToolStripSeparator());
                 {
-                    ToolStripMenuItem item = new("Show in Tray") { Checked = _systemTray.Contains(node.Sensor) };
+                    ToolStripMenuItem item = new(L("Mostrar na bandeja")) { Checked = _systemTray.Contains(node.Sensor) };
                     item.Click += delegate
                     {
                         if (item.Checked)
@@ -144,7 +144,7 @@ public sealed partial class MainForm
                 if (_overlayConfig != null)
                 {
                     string sensorId = node.Sensor.Identifier.ToString();
-                    ToolStripMenuItem overlayItem = new("Mostrar no Overlay") { Checked = _overlayConfig.HasCustomSensor(sensorId) };
+                    ToolStripMenuItem overlayItem = new(L("Mostrar no Overlay")) { Checked = _overlayConfig.HasCustomSensor(sensorId) };
                     overlayItem.Click += delegate { ToggleOverlaySensor(node.Sensor); };
                     treeContextMenu.Items.Add(overlayItem);
                 }
@@ -158,13 +158,13 @@ public sealed partial class MainForm
                     // A channel driven by the Fan Control page must not be fought over from here.
                     if (FanControl.FanControlEngine.IsControlManaged(control))
                     {
-                        treeContextMenu.Items.Add(new ToolStripMenuItem("Controlado pela página Fan Control") { Enabled = false });
+                        treeContextMenu.Items.Add(new ToolStripMenuItem(L("Controlado na página Ventoinhas")) { Enabled = false });
                         treeContextMenu.Show(treeView, new Point(m.X, m.Y));
                         return;
                     }
 
-                    ToolStripMenuItem controlItem = new("Control");
-                    ToolStripItem defaultItem = new ToolStripMenuItem("Default") { Checked = control.ControlMode == ControlMode.Default };
+                    ToolStripMenuItem controlItem = new(L("Controlo"));
+                    ToolStripItem defaultItem = new ToolStripMenuItem(L("Automático")) { Checked = control.ControlMode == ControlMode.Default };
                     controlItem.DropDownItems.Add(defaultItem);
                     defaultItem.Click += delegate { control.SetDefault(); };
                     ToolStripMenuItem manualItem = new("Manual");
@@ -195,7 +195,7 @@ public sealed partial class MainForm
 
                 if (nodeTextBoxText.EditEnabled)
                 {
-                    ToolStripItem item = new ToolStripMenuItem("Rename");
+                    ToolStripItem item = new ToolStripMenuItem(L("Mudar o nome"));
                     item.Click += delegate { nodeTextBoxText.BeginEdit(); };
                     treeContextMenu.Items.Add(item);
                 }

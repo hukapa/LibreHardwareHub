@@ -313,11 +313,11 @@ public sealed class FanControlEngine
     {
         string name = control.Sensor?.Name ?? string.Empty;
         if (name.IndexOf("pump", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("aio", StringComparison.OrdinalIgnoreCase) >= 0)
-            return "O nome indica uma bomba";
+            return L("O nome indica uma bomba");
         if (name.IndexOf("cpu", StringComparison.OrdinalIgnoreCase) >= 0)
-            return "O nome indica o cooler do CPU";
+            return L("O nome indica o cooler do CPU");
         if (name.IndexOf("sys", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("case", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("chassis", StringComparison.OrdinalIgnoreCase) >= 0)
-            return "O nome indica uma ventoinha da caixa";
+            return L("O nome indica uma ventoinha da caixa");
 
         return string.Empty;
     }
@@ -452,13 +452,13 @@ public sealed class FanControlEngine
         bool gpuFresh = GpuFresh(now);
 
         if (_globalEmergency)
-            return "Emergência térmica";
+            return L("Emergência térmica");
         if (cpuFresh && LastCpuTemp >= CpuCalibrationAbortC)
-            return $"CPU acima de {CpuCalibrationAbortC:0} °C";
+            return L($"CPU acima de {CpuCalibrationAbortC:0} °C");
         if (gpuFresh && LastGpuTemp >= GpuCalibrationAbortC)
-            return $"GPU acima de {GpuCalibrationAbortC:0} °C";
+            return L($"GPU acima de {GpuCalibrationAbortC:0} °C");
         if (!cpuFresh && !gpuFresh)
-            return "Sem leitura de temperatura";
+            return L("Sem leitura de temperatura");
 
         return null;
     }
@@ -475,27 +475,27 @@ public sealed class FanControlEngine
             error = null;
 
             if (!FanRolePolicy.AllowsCurve(channel.Config.Role))
-                error = "Só canais com função de ventoinha (cooler, radiador, caixa ou GPU) se podem calibrar";
+                error = L("Só canais com função de ventoinha (cooler, radiador, caixa ou GPU) se podem calibrar");
             else if (channel.RpmSensor == null)
-                error = "O canal não tem leitura de RPM";
+                error = L("O canal não tem leitura de RPM");
             else if (channel.IsCalibrating || _channels.Any(c => c.IsCalibrating))
-                error = "Já há uma calibração em curso";
+                error = L("Já há uma calibração em curso");
             else if (channel.IsIdentifying)
-                error = "O canal está a ser identificado";
+                error = L("O canal está a ser identificado");
             else if (channel.Stalled || channel.InEmergencyOverride)
-                error = "O canal tem um alerta ativo";
+                error = L("O canal tem um alerta ativo");
             else if (!(channel.RpmSensor.Value > FanCalibrationRun.SpinRpm))
-                error = "A ventoinha tem de estar a rodar para ser calibrada";
+                error = L("A ventoinha tem de estar a rodar para ser calibrada");
             else
             {
                 bool cpuFresh = CpuFresh(now);
                 bool gpuFresh = GpuFresh(now);
                 if (!cpuFresh && !gpuFresh)
-                    error = "Sem leitura de temperatura";
+                    error = L("Sem leitura de temperatura");
                 else if ((cpuFresh && LastCpuTemp >= CalibrationStartMaxC) || (gpuFresh && LastGpuTemp >= CalibrationStartMaxC))
-                    error = $"O sistema está quente (acima de {CalibrationStartMaxC:0} °C). Espere que arrefeça";
+                    error = L($"O sistema está quente (acima de {CalibrationStartMaxC:0} °C). Espere que arrefeça");
                 else if (_globalEmergency)
-                    error = "Emergência térmica ativa";
+                    error = L("Emergência térmica ativa");
             }
 
             if (error != null)

@@ -26,7 +26,7 @@ public sealed class ChannelEditDialog : Form
     {
         Theme theme = Theme.Current;
 
-        Text = "Editar canal";
+        Text = L("Editar canal");
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
@@ -55,7 +55,7 @@ public sealed class ChannelEditDialog : Form
         };
         y += origin.Height + LogicalToDeviceUnits(10);
 
-        Label nameCaption = new() { Text = "Nome", AutoSize = true, Location = new Point(pad, y), BackColor = theme.BackgroundColor };
+        Label nameCaption = new() { Text = L("Nome"), AutoSize = true, Location = new Point(pad, y), BackColor = theme.BackgroundColor };
         y += nameCaption.PreferredHeight + LogicalToDeviceUnits(4);
 
         _nameBox = new FluentTextBox
@@ -67,7 +67,7 @@ public sealed class ChannelEditDialog : Form
         };
         y += _nameBox.Height + LogicalToDeviceUnits(12);
 
-        Label countCaption = new() { Text = "Ventoinhas neste canal (hub ou splitter)", AutoSize = true, Location = new Point(pad, y), BackColor = theme.BackgroundColor };
+        Label countCaption = new() { Text = L("Ventoinhas neste canal (hub ou splitter)"), AutoSize = true, Location = new Point(pad, y), BackColor = theme.BackgroundColor };
         y += countCaption.PreferredHeight + LogicalToDeviceUnits(4);
 
         _countBox = new FluentNumberBox
@@ -80,8 +80,8 @@ public sealed class ChannelEditDialog : Form
         };
         y += _countBox.Height + LogicalToDeviceUnits(18);
 
-        FluentButton cancel = PageMetrics.FitButton(new FluentButton { Text = "Cancelar" });
-        FluentButton save = PageMetrics.FitButton(new FluentButton { Text = "Guardar", Variant = FluentButtonVariant.Accent });
+        FluentButton cancel = PageMetrics.FitButton(new FluentButton { Text = L("Cancelar") });
+        FluentButton save = PageMetrics.FitButton(new FluentButton { Text = L("Guardar"), Variant = FluentButtonVariant.Accent });
         save.Location = new Point(ClientSize.Width - pad - save.Width, y);
         cancel.Location = new Point(save.Left - LogicalToDeviceUnits(8) - cancel.Width, y);
 
