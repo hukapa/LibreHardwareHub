@@ -152,6 +152,7 @@ public static class Program
             {
                 Application.Exit();
             };
+            Application.AddMessageFilter(new ScreenshotKeyForwarder());
             Application.Run();
             restart = form.RestartRequested;
         }
