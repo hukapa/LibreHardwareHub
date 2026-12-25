@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Development tool, outside the solution. The C# parser is the one of the installed SDK: no NuGet package. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RoslynDirectory>$(NetCoreTargetingPackRoot)\..\sdk\$(NETCoreSdkVersion)\Roslyn\bincore\</RoslynDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(RoslynDirectory)Microsoft.CodeAnalysis.dll" />
+    <Reference Include="$(RoslynDirectory)Microsoft.CodeAnalysis.CSharp.dll" />
+  </ItemGroup>
+
+</Project>

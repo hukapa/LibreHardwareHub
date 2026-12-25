@@ -150,6 +150,12 @@ $Committed = $false
 try {
     [System.IO.File]::WriteAllText($PropsPath, $NewProps, $Utf8)
 
+    Write-Host "A verificar as traducoes..." -ForegroundColor Green
+    & dotnet run --project (Join-Path $Root "tools\Traducoes") -- (Join-Path $Root "LibreHardwareMonitor.Windows.Forms")
+    if ($LASTEXITCODE -ne 0) {
+        Stop-Release "Ha textos por traduzir ou sem uso em Resources\Languages. Nada foi enviado."
+    }
+
     Write-Host "A compilar (sem avisos)..." -ForegroundColor Green
     & dotnet build (Join-Path $Root "LibreHardwareMonitor.sln") -c Release -p:Platform=x64 -warnaserror -nologo -v q
     if ($LASTEXITCODE -ne 0) {
