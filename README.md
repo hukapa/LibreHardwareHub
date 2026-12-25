@@ -49,6 +49,9 @@ Built as an advanced fork of LibreHardwareMonitor, LibreHardwareHub unifies the 
 * Adaptive tiered sensor polling (critical sensors polled frequently, SMART storage and battery polled conservatively).
 * Full UI rendering suspension and memory footprint minimization (`EmptyWorkingSet` and `GC.Collect`) when minimized to the System Tray.
 
+### 6. Languages
+* Portuguese and English, chosen in Settings or following Windows. Each language is one JSON file in `Resources/Languages`: copy `en-GB.json`, name it after a culture (`es-ES.json`), translate the values, and it shows up in the settings. Run `dotnet run --project tools/Traducoes` to check that nothing is missing.
+
 ---
 
 ## Downloads

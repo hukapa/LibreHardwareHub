@@ -13,7 +13,8 @@ LibreHardwareMonitor/
 +-- Iniciar-LibreHardwareMonitor.bat             # Launcher rapido com deteccao e arranque elevado
 +-- CHANGELOG.md                                 # Registo de alteracoes; embutido na aplicacao como alternativa offline das notas de versao
 +-- tools/                                      # Ferramentas e instaladores externos desacoplados
-|   \-- PawnIO_setup.exe                        # Instalador de Ring-0 PawnIO (3.22 MB desacoplado)
+|   +-- PawnIO_setup.exe                        # Instalador de Ring-0 PawnIO (3.22 MB desacoplado)
+|   \-- Traducoes/                              # Verificador: compara cada L("...") do codigo com os ficheiros de idioma
 +-- docs/                                      # Hub Central de Documentacao
 |   +-- INDEX.md                               # Guia Master de navegacao e sitemap
 |   +-- architecture/
@@ -29,6 +30,7 @@ LibreHardwareMonitor/
 |   +-- Program.cs                             # Ponto de entrada, verificacao de integridade, CLI (--exit/--elevate) e crash handler
 |   +-- Resources/
 |   |   +-- app.manifest                       # Manifest de compatibilidade OS e nivel de execucao (asInvoker)
+|   |   +-- Languages/                         # Um JSON por idioma (en-GB.json); a chave e o texto em portugues
 |   +-- UI/
 |   |   +-- MainForm.cs                        # Classe parcial: Construtor, ciclo de vida e estado
 |   |   +-- MainForm.Designer.cs               # Controlos graficos gerados pelo designer WinForms
@@ -161,6 +163,8 @@ LibreHardwareMonitor/
 |   |       \-- ThemedVScrollIndicator.cs      # Indicador de barra vertical
 |   \-- Utilities/
 |       +-- PersistentSettings.cs              # Leitura e escrita de definicoes em ficheiro XML/config
+|       +-- Localization/                      # Loc (idioma, cultura e L("...")) e LocText (textos com valores)
+|       +-- ScreenshotKeyForwarder.cs          # Repete o Print Screen para as ferramentas de captura com a app em primeiro plano
 |       +-- ProcessSnapshot.cs                 # Lista de processos por NtQuerySystemInformation, sem abrir handles (CPU, memoria privada, I/O)
 |       +-- History/                           # Historico de telemetria (caixa negra), regras, incidentes e export para IA
 |       |   +-- TelemetryHistoryService.cs     # Gravador passivo: baldes de 1 minuto, lotes de 5 min, suspensao, retencao

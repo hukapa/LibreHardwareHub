@@ -770,3 +770,14 @@
 * **Confirmacoes (`FluentConfirmDialog`):** o parametro `acknowledge` pede um visto antes de ativar o botao; usado no que apaga dados. Repor valores de CPU ou GPU durante um teste continua imediato.
 * **Correcoes de base:** `FluentStyle.Outline` e o unico calculo de contorno (meio pixel de desvio esborratava duas margens e cortava as outras); `StackPanel.FitHeight` repete o calculo quando a barra de deslocamento aparece a meio, o que cortava os cartoes a direita.
 * **Medido:** abrir a pagina de um componente demora 8 a 25 ms ate ao ecra.
+
+---
+
+## 46. Fase 45: Idiomas e Capturas de Ecra
+* **Um ficheiro por lingua (`Resources/Languages/en-GB.json`):** o texto em portugues escrito no codigo, `L("...")`, e a chave da traducao. Em portugues nao se carrega nada; nas outras linguas le-se um so ficheiro embutido no arranque (cerca de 1000 textos, 13 ms e 360 KB). Uma frase em falta aparece em portugues.
+* **Adicionar uma lingua:** copiar `en-GB.json` para o nome da cultura (por exemplo `es-ES.json`), traduzir os valores e compilar. A opcao aparece sozinha nas Definicoes.
+* **Textos com valores (`LocText`):** `L($"Hoje: {x}")` procura "Hoje: {0}", por isso cada lingua pode mudar a ordem dos valores. Em portugues e uma interpolacao normal.
+* **Verificador (`tools/Traducoes`):** `dotnet run --project tools/Traducoes` compara o codigo com cada ficheiro e acusa textos por traduzir, sem uso ou com valores diferentes. Corre antes de cada lancamento. Usa o Roslyn do SDK, sem pacotes NuGet.
+* **Mudar de lingua:** `ui.language` guarda "auto" ou a cultura; a aplicacao fecha de forma limpa, liberta o mutex e abre de novo com `--show`. Em automatico, conta a lingua do Windows e depois o formato regional.
+* **Chaves guardadas:** larguras de coluna, seccoes recolhidas, atalhos e nomes do Overlay nao dependem da lingua.
+* **Capturas (`ScreenshotKeyForwarder`):** com uma janela de administrador em primeiro plano, o Windows nao entrega atalhos globais a programas normais. Ao largar Print Screen, o ambiente de trabalho passa a janela ativa (nada se move no ecra) e a tecla e repetida. Usa as mensagens de teclado das proprias janelas (`WM_INPUT`): sem hooks, sem temporizadores e sem ver teclas quando outro programa esta a frente. Se a Ferramenta de Recorte do Windows estiver ligada ao Print Screen, nao interfere.

@@ -3,6 +3,17 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.17.0 - 2026-12-25
+
+### Novidades
+- Aplicacao toda em portugues e em ingles, incluindo os menus de cima, que ainda estavam em ingles. A lingua escolhe-se em Definicoes, "Idioma"; em automatico segue o Windows.
+- Capturas de ecra com a aplicacao em primeiro plano: a tecla Print Screen volta a abrir programas como o Flameshot, o ShareX ou o Greenshot.
+
+### Melhorias e Correcoes
+- Datas e numeros seguem a lingua escolhida em toda a aplicacao, e o resumo para IA tambem.
+- Os nomes das leituras do Overlay acompanham a lingua; os que foram escritos a mao ficam como estao.
+- Mensagens do ajuste de CPU e GPU e do driver PawnIO com os acentos que faltavam.
+
 ## v0.16.0 - 2026-12-23
 
 ### Novidades

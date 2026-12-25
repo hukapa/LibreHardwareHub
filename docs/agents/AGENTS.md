@@ -61,6 +61,8 @@ Isto permite que a aplicacao execute normalmente em modo utilizador e possa ser 
 
 ## 4. Padroes de Interface e Bandeja (System Tray)
 
+* **Idiomas:** todo o texto visivel escreve-se em portugues dentro de `L("...")` e ganha a traducao em cada ficheiro de `Resources/Languages`. Confirmar com `dotnet run --project tools/Traducoes`. Nomes guardados nas definicoes nunca se traduzem.
+
 1. **Comportamento de Fecho (Botao "X"):**
    - Ao clicar no "X", se `_minimizeOnClose.Value` estiver ativo, o formulario cancela o fecho (`e.Cancel = true`) e oculta-se para a barra de tarefas (`Visible = false`).
    - Apenas o comando explicito "Exit" (atraves do menu da bandeja ou menu de ficheiro) pode chamar `CloseApplication()` e terminar o processo.
