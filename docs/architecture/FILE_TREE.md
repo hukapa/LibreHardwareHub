@@ -58,13 +58,14 @@ LibreHardwareMonitor/
 |   |   +-- AboutBox.cs                        # Dialogo "Sobre" com informacoes de versao e creditos
 |   |   +-- ParameterForm.cs                   # Dialogo para ajuste fino de parametros de calibracao
 |   |   +-- Dashboard/                         # Painel de Cartoes Bento Inteligentes (Substituicao de Tabelas Brutas)
-|   |   |   +-- BentoCardBase.cs               # Base dos cartoes: cabecalho, resumo de altura fixa e rodape com o dia
-|   |   |   +-- BentoCardBase.Drawing.cs       # Classe parcial: tiles KPI, barras de uso, legendas e badge
-|   |   |   +-- CpuBentoCard.cs                # Cartao de CPU com KPIs de Package e Matriz de Nucleos (Core Matrix)
-|   |   |   +-- GpuBentoCard.cs                # Cartao de GPU com Core/Hotspot, carga, consumo e barra visual de VRAM
-|   |   |   +-- MemoryBentoCard.cs             # Cartao de RAM com barra segmentada Usada/Livre, swap e modulos
+|   |   |   +-- BentoCardBase.cs               # Base dos cartoes: dados comuns (dois numeros, linhas de detalhe, estado) e limites
+|   |   |   +-- BentoCardBase.Drawing.cs       # Classe parcial: desenho igual para todos os cartoes
+|   |   |   +-- CpuBentoCard.cs                # Cartao do processador com uma barra por nucleo logico
+|   |   |   +-- GpuBentoCard.cs                # Cartao da placa grafica: memoria de video, ponto mais quente, consumo e ventoinha
+|   |   |   +-- MemoryBentoCard.cs             # Cartao de RAM: em uso, livre, reservada pelos programas e modulos
+|   |   |   +-- NetworkBentoCard.cs            # Cartao da placa de rede em uso
 |   |   |   +-- StorageBentoCard.cs            # Cartao de Armazenamento com saude SMART, espaco e taxa de leitura/escrita
-|   |   |   +-- SystemBentoCard.cs             # Cartao de Motherboard com tensoes principais (+12V, +5V, etc.), ventoinhas e rede
+|   |   |   +-- SystemBentoCard.cs             # Cartao da motherboard: temperatura e ventoinhas
 |   |   |   +-- HardwareBentoPanel.cs          # Visao geral (dia e cartoes) e pagina de cada componente
 |   |   |   \-- SensorGroupCard.cs            # Tabela de sensores do mesmo tipo: atual, minimo e maximo
 |   |   +-- Overlay/                           # In-Game Overlay (HUD) e Keybind Global
@@ -132,6 +133,7 @@ LibreHardwareMonitor/
 |   |   |   +-- FanCurve.cs                    # Interpolacao linear, serializacao e curvas de fabrica
 |   |   |   +-- FanChannelConfig.cs            # Definicoes de configuracao e persistencia por canal
 |   |   |   +-- FanChannelRuntime.cs           # Motor de canal: media movel, histerese assimetrica e Hard Thermal Override
+|   |   |   +-- FanSpinConfirmation.cs         # Confirma que um conector tem mesmo uma ventoinha a rodar
 |   |   |   +-- FanControlEngine.cs            # Orquestrador central, descoberta de IControl e Dead-Man's Switch
 |   |   |   +-- FanChannelCard.cs              # Cartao de canal com modo, slider fixo e selecao de curva
 |   |   |   \-- FanControlPanel.cs             # Painel integrado de controlo de ventiladores Fluent
@@ -269,7 +271,7 @@ LibreHardwareMonitor/
 | `UI/Updates/UpdateService.cs` | Estado da verificacao, descarga opcional em segundo plano e dialogo de reinicio; nada corre entre verificacoes. | <= 200 lin | `AppUpdater`, `UpdateApplier`, `UpdateDialog` |
 | `Utilities/AppUpdater.cs` | Consulta as Releases do GitHub (um `HttpClient`, 15 s, `User-Agent`), compara versoes, descarrega e valida o ZIP portatil. | <= 250 lin | `System.Net.Http`, `System.Text.Json` |
 | `Utilities/UpdateApplier.cs` | Troca o executavel com `--apply-update PID DESTINO` e limpa `%TEMP%` com `--cleanup-update`, sem tocar em `portable.txt`, definicoes nem registos. | <= 250 lin | `AppInfo`, `AppUpdater` |
-| `UI/Dashboard/BentoCardBase.cs` | Geometria fixa dos cartoes (`IWrapGridItem`): cabecalho, resumo da subclasse e rodape; o clique abre a pagina do componente. | <= 400 lin | `WrapGrid`, `SensorLookup` |
+| `UI/Dashboard/BentoCardBase.cs` | Geometria fixa dos cartoes (`IWrapGridItem`): dados da subclasse e desenho comum; o clique abre a pagina do componente. | <= 400 lin | `WrapGrid`, `SensorLookup` |
 | `UI/Controls/SidebarPanel.cs` | Linhas de navegacao por seccao, estado recolhido persistente, selecao por rato e teclado. | <= 400 lin | `SidebarItem`, `Theme` |
 | `UI/MainForm.Tray.cs` | Controlo da barra de notificacoes (System Tray), intercepcao do comando fechar no botao 'X' e esvaziamento unico de WorkingSet. | <= 150 lin | `SystemTray`, `FormClosingEventArgs`, `psapi.dll` |
 | `UI/MainForm.Plot.cs` | Sincronizacao do formulario ou painel embutido de graficos, selecao de cores de sensores e rotacao de logs. | <= 300 lin | `PlotPanel`, `OxyPlot`, `Logger` |

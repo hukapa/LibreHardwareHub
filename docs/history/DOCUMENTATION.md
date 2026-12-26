@@ -781,3 +781,15 @@
 * **Mudar de lingua:** `ui.language` guarda "auto" ou a cultura; a aplicacao fecha de forma limpa, liberta o mutex e abre de novo com `--show`. Em automatico, conta a lingua do Windows e depois o formato regional.
 * **Chaves guardadas:** larguras de coluna, seccoes recolhidas, atalhos e nomes do Overlay nao dependem da lingua.
 * **Capturas (`ScreenshotKeyForwarder`):** com uma janela de administrador em primeiro plano, o Windows nao entrega atalhos globais a programas normais. Ao largar Print Screen, o ambiente de trabalho passa a janela ativa (nada se move no ecra) e a tecla e repetida. Usa as mensagens de teclado das proprias janelas (`WM_INPUT`): sem hooks, sem temporizadores e sem ver teclas quando outro programa esta a frente. Se a Ferramenta de Recorte do Windows estiver ligada ao Print Screen, nao interfere.
+
+---
+
+## 47. Fase 46: Visao Geral Legivel e Avisos Falsos de Ventoinha
+* **Causa dos avisos falsos:** com outro programa a usar o mesmo chip Super I/O (Armoury Crate, por exemplo), uma leitura vem de vez em quando errada em todos os canais. Uma so bastava para um conector vazio contar como "ja rodou" e os 0 RPM seguintes passarem por ventoinha parada. `FanSpinConfirmation` exige 10 s e 3 leituras seguidas.
+* **Aviso unico:** depois de parada, a ventoinha so volta a contar como a rodar com 3 leituras seguidas; antes, cada leitura errada apagava o alerta e criava outro.
+* **Simulado (1 h, 1 leitura por segundo, erro de 5 em 5 minutos):** conector vazio passa de 12 avisos para 0; ventoinha que para mesmo passa de 11 para 1, e o primeiro continua a sair aos 8 s.
+* **Cartoes (`BentoCardBase`):** as subclasses so preenchem dados (`SetFigures`, `AddRow`, `SetBadge`); a base desenha todos da mesma forma. A cor so aparece quando um valor passa o limite. `NetworkBentoCard` mostra a placa com mais trafego (somar todas contava duas vezes as virtuais).
+* **Grelha (`WrapGrid.BalanceRows`):** usa o menor numero de colunas que nao acrescenta linhas (6 cartoes em espaco para 4 ficam 3 + 3).
+* **Resumo do dia (`HealthHeader.SetToday`, `HistoryProblem.IsOver`):** um alerta com fim registado e contado no passado. Um incidente sem fim conta como ativo.
+* **Unidades:** `SensorType.Data` e sempre em bytes nesta biblioteca; a adivinha de unidades (`ToGigabytes`) saiu.
+* **Medido:** atualizar a visao geral demora 0,02 a 0,09 ms por ciclo.

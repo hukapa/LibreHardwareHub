@@ -3,6 +3,19 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.18.0 - 2026-12-26
+
+### Novidades
+- Visao geral refeita para se perceber de relance: todos os cartoes tem a mesma forma, com o nome do componente, dois numeros grandes, os detalhes que interessam e como correu o dia. Os termos tecnicos (tensoes, matriz de threads) ficam na pagina de cada componente.
+- Cartao proprio para a rede, com a velocidade e o trafego da placa em uso.
+- O resumo do topo distingue o que esta a acontecer do que ja passou: um problema da manha ja nao deixa o aviso vermelho o dia todo, e diz a hora e o programa que mais pesava.
+
+### Melhorias e Correcoes
+- Leituras erradas do chip da motherboard deixam de dar avisos falsos de ventoinha parada em conectores vazios. Uma ventoinha que para mesmo continua a ser avisada, agora uma so vez.
+- Na memoria, a que os programas reservaram aparece com o nome certo; e ela que faz o Windows dizer que nao ha memoria.
+- Os cartoes repartem-se por igual pelas linhas, sem deixar um sozinho, e os componentes que o PC nao tem deixam de aparecer.
+- Trafego de rede e memoria de video abaixo de 100 MB apareciam com valores errados em GB.
+
 ## v0.17.0 - 2026-12-25
 
 ### Novidades
