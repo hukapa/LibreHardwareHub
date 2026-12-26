@@ -34,14 +34,15 @@ LibreHardwareMonitor/
 |   +-- UI/
 |   |   +-- MainForm.cs                        # Classe parcial: Construtor, ciclo de vida e estado
 |   |   +-- MainForm.Designer.cs               # Controlos graficos gerados pelo designer WinForms
-|   |   +-- MainForm.Layout.cs                 # Classe parcial: Layout Fluent moderno, barra lateral e cartao de arvore
+|   |   +-- MainForm.Layout.cs                 # Classe parcial: barra lateral, cabecalho das paginas, paginas e rodape
+|   |   +-- MainForm.Navigation.cs             # Classe parcial: troca de paginas e separadores, atalhos e pagina inicial
 |   |   +-- MainForm.Tray.cs                   # Classe parcial: Bandeja do sistema e minimizar ao fechar 'X'
 |   |   +-- MainForm.Plot.cs                   # Classe parcial: Painel de graficos, selecao e sincronizacao
 |   |   +-- MainForm.Tree.cs                   # Classe parcial: Gestao de TreeViewAdv, colunas e contexto
 |   |   +-- MainForm.Overlay.cs                # Classe parcial: configuracao, telemetria, atalhos e refresh do overlay
 |   |   +-- MainForm.Updates.cs                # Classe parcial: pagina Definicoes, servico de atualizacoes e verificacao 6 s apos o arranque
 |   |   +-- MainForm.History.cs                # Classe parcial: gravador de historico no fim do ciclo de sensores, suspensao e pagina Estatisticas
-|   |   +-- MainForm.ReleaseNotes.cs           # Classe parcial: item Novidades da barra lateral (Ctrl+9) e ponto de notas por ver
+|   |   +-- MainForm.ReleaseNotes.cs           # Classe parcial: janela Novidades (Ctrl+9) e ponto de notas por ver no rodape
 |   |   +-- MainForm.TitleBar.cs               # Classe parcial: barra de titulo propria (WM_NCCALCSIZE, WM_NCHITTEST, botoes por WM_SYSCOMMAND)
 |   |   +-- SensorLookup.cs                    # Escolha de hardware/sensores principais e formatacao de valores (sem LINQ)
 |   |   +-- UpdateVisitor.cs                   # Motor de polling adaptativo por tiers (Critico, Normal, Lento)
@@ -63,10 +64,12 @@ LibreHardwareMonitor/
 |   |   |   +-- CpuBentoCard.cs                # Cartao do processador com uma barra por nucleo logico
 |   |   |   +-- GpuBentoCard.cs                # Cartao da placa grafica: memoria de video, ponto mais quente, consumo e ventoinha
 |   |   |   +-- MemoryBentoCard.cs             # Cartao de RAM: em uso, livre, reservada pelos programas e modulos
-|   |   |   +-- NetworkBentoCard.cs            # Cartao da placa de rede em uso
+|   |   |   +-- NetworkBentoCard.cs            # Cartao de uma ligacao de rede e escolha da principal
+|   |   |   +-- ComponentKind.cs               # Tipos de componente: nome, ordem e area do historico
+|   |   |   +-- DetailsCard.cs                 # Lista de factos: modulos de RAM e ligacao em uso
 |   |   |   +-- StorageBentoCard.cs            # Cartao de Armazenamento com saude SMART, espaco e taxa de leitura/escrita
 |   |   |   +-- SystemBentoCard.cs             # Cartao da motherboard: temperatura e ventoinhas
-|   |   |   +-- HardwareBentoPanel.cs          # Visao geral (dia e cartoes) e pagina de cada componente
+|   |   |   +-- HardwareBentoPanel.cs          # Visao geral, resumo de um componente e as suas tabelas de sensores
 |   |   |   \-- SensorGroupCard.cs            # Tabela de sensores do mesmo tipo: atual, minimo e maximo
 |   |   +-- Overlay/                           # In-Game Overlay (HUD) e Keybind Global
 |   |   |   +-- GlobalHotkeyManager.cs         # Gestor nativo de atalhos globais via user32.dll RegisterHotKey (Zero Input Lag)
@@ -123,10 +126,10 @@ LibreHardwareMonitor/
 |   |   |   +-- FluentMetricCard.cs            # Cartao KPI Fluent de alta performance (rotulo, valor grande, unidade e severidade)
 |   |   |   +-- FluentSectionCard.cs           # Painel de seccao arredondado com cabecalho estilizado e borda suave
 |   |   |   +-- SearchBox.cs                   # Caixa de pesquisa estilizada
-|   |   |   +-- SidebarItem.cs                 # Entrada de navegacao (texto, icone, tag e seccao)
-|   |   |   +-- SidebarPanel.cs                # Navegacao por seccoes recolhiveis, modo compacto, teclado e scroll
+|   |   |   +-- SidebarItem.cs                 # Entrada de navegacao (texto, icone, tag, seccao e atalho)
+|   |   |   +-- SidebarPanel.cs                # Navegacao: entradas por seccao, modo compacto, teclado e scroll
 |   |   |   +-- SidebarPanel.Paint.cs          # Classe parcial: pintura da barra lateral
-|   |   |   \-- SummaryPanel.cs                # Barra superior com cartoes de resumo de telemetria
+|   |   |   \-- AppFooter.cs                   # Rodape das paginas: versao e Novidades
 |   |   +-- FanControl/                        # Subsistema de Controlo Ativo de Ventilacao
 |   |   |   +-- FanControlTypes.cs             # Enumeracoes de modos de canal e perfis globais
 |   |   |   +-- FanCurvePoint.cs               # Ponto imutavel de curva (Temperatura, PWM %)
@@ -242,7 +245,8 @@ LibreHardwareMonitor/
 |---|---|---|---|
 | `Program.cs` | Ponto de entrada, verificacao de integridade de ficheiros, CLI (--exit/--elevate), mutex unico e crash handler. | <= 250 lin | `System.Windows.Forms`, `MainForm`, `FanControlEngine` |
 | `UI/MainForm.cs` | Orquestracao principal do formulario, ciclo de vida, construtor, polling adaptativo e despacho de atualizacoes. | <= 800 lin | `Computer`, `PersistentSettings`, `FanControlEngine` |
-| `UI/MainForm.Layout.cs` | Disposicao Fluent do ecra: CardPanel, Toolbar de pesquisa, KPI summary strip e alternancia de paineis. | <= 250 lin | `SidebarPanel`, `SummaryPanel`, `FanControlPanel` |
+| `UI/MainForm.Layout.cs` | Disposicao da janela: barra lateral, cabecalho das paginas de componente, paginas e rodape. | <= 250 lin | `SidebarPanel`, `AppFooter`, `HardwareBentoPanel` |
+| `UI/MainForm.Navigation.cs` | Unico caminho para mudar de pagina (`OpenPage`), separadores, atalhos, pagina inicial e pesquisa da lista de sensores. | <= 400 lin | `ComponentKind`, `SegmentedBar` |
 | `UI/MainForm.Overlay.cs` | Cria a janela do HUD e os atalhos globais, aplica e persiste a configuracao e atualiza HUD e pre-visualizacao apos cada ciclo de sensores. | <= 150 lin | `OverlayForm`, `OverlayTelemetry`, `GlobalHotkeyManager` |
 | `UI/SensorLookup.cs` | Escolha do hardware principal (GPU dedicada, memoria fisica), pesquisa de sensores por palavras-chave e formatacao por tipo de sensor. | <= 250 lin | `IHardware`, `ISensor` |
 | `UI/Overlay/OverlayTelemetry.cs` | Resolve e guarda em cache os sensores de cada leitura (reavaliados a cada 10 ciclos) e devolve se algum texto mudou. | <= 300 lin | `SensorLookup`, `OverlayConfig` |
@@ -272,7 +276,7 @@ LibreHardwareMonitor/
 | `Utilities/AppUpdater.cs` | Consulta as Releases do GitHub (um `HttpClient`, 15 s, `User-Agent`), compara versoes, descarrega e valida o ZIP portatil. | <= 250 lin | `System.Net.Http`, `System.Text.Json` |
 | `Utilities/UpdateApplier.cs` | Troca o executavel com `--apply-update PID DESTINO` e limpa `%TEMP%` com `--cleanup-update`, sem tocar em `portable.txt`, definicoes nem registos. | <= 250 lin | `AppInfo`, `AppUpdater` |
 | `UI/Dashboard/BentoCardBase.cs` | Geometria fixa dos cartoes (`IWrapGridItem`): dados da subclasse e desenho comum; o clique abre a pagina do componente. | <= 400 lin | `WrapGrid`, `SensorLookup` |
-| `UI/Controls/SidebarPanel.cs` | Linhas de navegacao por seccao, estado recolhido persistente, selecao por rato e teclado. | <= 400 lin | `SidebarItem`, `Theme` |
+| `UI/Controls/SidebarPanel.cs` | Linhas de navegacao por seccao, modo compacto, selecao por rato e teclado. | <= 400 lin | `SidebarItem`, `Theme` |
 | `UI/MainForm.Tray.cs` | Controlo da barra de notificacoes (System Tray), intercepcao do comando fechar no botao 'X' e esvaziamento unico de WorkingSet. | <= 150 lin | `SystemTray`, `FormClosingEventArgs`, `psapi.dll` |
 | `UI/MainForm.Plot.cs` | Sincronizacao do formulario ou painel embutido de graficos, selecao de cores de sensores e rotacao de logs. | <= 300 lin | `PlotPanel`, `OxyPlot`, `Logger` |
 | `UI/MainForm.Tree.cs` | Gestao de eventos da arvore `TreeViewAdv`, redimensionamento de colunas, cliques, atalhos de teclado e menu de contexto. | <= 400 lin | `TreeViewAdv`, `SensorNode`, `HardwareNode` |

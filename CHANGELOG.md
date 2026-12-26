@@ -3,6 +3,19 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.19.0 - 2026-12-26
+
+### Novidades
+- Barra lateral muito mais curta: uma entrada por componente (Processador, Placa grafica, Memoria RAM, Placa-mae, Discos, Rede) em vez de uma por modulo de RAM, por disco e por placa de rede. Recolhida, cabe toda no ecra.
+- Cada componente tem uma so pagina, que abre num resumo curto. O ajuste de CPU e de GPU, a saude dos discos e as tabelas com todos os sensores passam a separadores no topo da pagina.
+- Pagina "Todos os sensores", com a lista completa e a pesquisa (Ctrl+F). Substitui os botoes "Vista visual" e "Tabela completa".
+- Rede organizada: so aparecem as ligacoes com trafego, com a velocidade, os maximos, o endereco IP, o router e os DNS da que esta em uso. A pagina da memoria mostra os modulos instalados.
+- A versao e as Novidades passam para o rodape; a barra de titulo fica so com o nome da aplicacao.
+
+### Melhorias e Correcoes
+- As paginas abrem de uma so vez e em menos tempo, sem se verem os cartoes a serem montados. O Overlay HUD e as Definicoes deixam de demorar na primeira vez.
+- O resumo do dia ja nao aparece com atraso ao voltar a Visao geral.
+
 ## v0.18.0 - 2026-12-26
 
 ### Novidades

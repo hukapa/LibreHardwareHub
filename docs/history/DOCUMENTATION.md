@@ -793,3 +793,16 @@
 * **Resumo do dia (`HealthHeader.SetToday`, `HistoryProblem.IsOver`):** um alerta com fim registado e contado no passado. Um incidente sem fim conta como ativo.
 * **Unidades:** `SensorType.Data` e sempre em bytes nesta biblioteca; a adivinha de unidades (`ToGigabytes`) saiu.
 * **Medido:** atualizar a visao geral demora 0,02 a 0,09 ms por ciclo.
+
+---
+
+## 48. Fase 47: Barra Lateral por Componente e Navegacao Imediata
+* **Barra lateral (`ComponentKind`):** uma entrada por tipo de componente presente no PC, na ordem da enumeracao; o numero de modulos, discos ou placas de rede ja nao a faz crescer. Com 12 entradas, as seccoes recolhiveis deixaram de fazer falta e sairam.
+* **Paginas (`MainForm.Navigation.cs`):** uma pagina e identificada pela tag da entrada (null, `ComponentKind` ou texto) e por um separador (`PageTab`: Resumo, Ajuste, Saude, Sensores). `OpenPage` e o unico caminho para mudar de pagina: rato, teclado, cartoes e arranque. `Ctrl+1` a `Ctrl+9` abrem o mesmo de sempre; `Ctrl+F` abre "Todos os sensores".
+* **Resumo e Sensores (`HardwareBentoPanel`):** um cartao por dispositivo, criado quando e preciso; a visao geral escolhe a placa grafica principal e a ligacao com mais trafego. Um dispositivo com 10 sensores ou menos tem uma so tabela.
+* **Factos (`DetailsCard`):** modulos de RAM (tamanho e temperatura) e ligacao em uso. Os dados da rede sao pedidos ao Windows no thread pool, uma vez por abertura da pagina.
+* **Troca de pagina:** o desenho da area fica suspenso (`WM_SETREDRAW`) enquanto a pagina e montada e e feito de uma vez no fim; a entrada escolhida na barra e pintada antes. Os cartoes eram reconstruidos duas ou tres vezes por clique e passam a se-lo uma.
+* **Primeira abertura:** Overlay HUD e Definicoes sao preparados no fim de um ciclo de leitura cada um, so com a janela aberta e sem temporizadores.
+* **Rodape (`AppFooter`):** versao e Novidades (com o ponto de notas por ver); o titulo da janela e so o nome.
+* **Definicoes:** `navigation.page` guarda a ultima pagina. `ui.view_mode`, `navigation.scope` e `navigation.collapsed` sao removidas; quem usava a tabela completa comeca em "Todos os sensores".
+* **Medido (sem administrador, clique ate a pagina pintada):** GPU 60-112 ms para 14-19 ms; outros componentes 17-65 ms para 10-29 ms; Overlay na primeira vez 361 ms para 84-107 ms; Definicoes 223 ms para 39-44 ms. 300 trocas de pagina sem crescer em objetos GDI nem USER.
