@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Aga.Controls.Tree;
 using LibreHardwareMonitor.Hardware;
@@ -52,6 +53,7 @@ public sealed partial class MainForm
     private object _openPage;
     private bool _shellReady;
     private string _startPage;
+    private int _warmUp = -3;
 
     private static PageTab[] TabsOf(object page) => page switch
     {
@@ -82,27 +84,45 @@ public sealed partial class MainForm
         ShowPage(page, tab);
     }
 
-    /// <summary>Swaps the page on screen.</summary>
+    /// <summary>
+    /// Swaps the page on screen. Drawing is suspended meanwhile, so the new page appears at once and complete instead of
+    /// being seen while it is put together.
+    /// </summary>
     private void ShowPage(object page, PageTab tab)
     {
         _openPage = page;
         _shellReady = true;
-        _content.SuspendLayout();
-        ShowHeader(page, tab);
-        Control target = PageControl(page, tab);
-        if (target == _hardwareBentoPanel)
-            _hardwareBentoPanel.Open(page as ComponentKind?, tab == PageTab.Sensors);
+        bool drawn = _content.IsHandleCreated;
+        if (drawn)
+            SendMessage(_content.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
 
-        foreach (Control c in _content.Controls)
+        try
         {
-            if (c != target && c != _header)
-                c.Visible = false;
-        }
+            _content.SuspendLayout();
+            ShowHeader(page, tab);
+            Control target = PageControl(page, tab);
+            if (target == _hardwareBentoPanel)
+                _hardwareBentoPanel.Open(page as ComponentKind?, tab == PageTab.Sensors);
 
-        target.BringToFront();
-        target.Visible = true;
-        _content.ResumeLayout(true);
-        RefreshPage(target);
+            foreach (Control c in _content.Controls)
+            {
+                if (c != target && c != _header)
+                    c.Visible = false;
+            }
+
+            target.BringToFront();
+            target.Visible = true;
+            _content.ResumeLayout(true);
+            RefreshPage(target);
+        }
+        finally
+        {
+            if (drawn)
+            {
+                SendMessage(_content.Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
+                RedrawWindow(_content.Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            }
+        }
     }
 
     private void ShowHeader(object page, PageTab tab)
@@ -180,6 +200,33 @@ public sealed partial class MainForm
         }
     }
 
+    /// <summary>
+    /// The two pages with the most controls take a few tenths of a second to open for the first time. They are prepared
+    /// here, one per sensor cycle while the window is open, so the first click is as fast as the next ones.
+    /// </summary>
+    private void WarmUpNextPage()
+    {
+        if (_warmUp > 1)
+            return;
+
+        switch (_warmUp++)
+        {
+            case 0:
+                CreateHandles(_overlayEditorPanel);
+                break;
+            case 1:
+                CreateHandles(PageControl(SettingsPage, PageTab.Summary));
+                break;
+        }
+
+        static void CreateHandles(Control control)
+        {
+            _ = control.Handle;
+            foreach (Control child in control.Controls)
+                CreateHandles(child);
+        }
+    }
+
     // ---- Start page ----
 
     // The page of the last session. Whoever used the "complete table" view of earlier versions starts on the sensor list.
@@ -248,4 +295,13 @@ public sealed partial class MainForm
 
         return base.ProcessCmdKey(ref msg, keyData);
     }
+
+    private const int WM_SETREDRAW = 0x000B;
+    private const uint RDW_INVALIDATE = 0x0001, RDW_ERASE = 0x0004, RDW_ALLCHILDREN = 0x0080, RDW_UPDATENOW = 0x0100;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool RedrawWindow(IntPtr hWnd, IntPtr rect, IntPtr region, uint flags);
 }

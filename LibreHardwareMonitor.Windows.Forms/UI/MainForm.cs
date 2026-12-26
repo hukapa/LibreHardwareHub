@@ -607,6 +607,8 @@ public sealed partial class MainForm : Form
 
             if (_showPlot != null && _showPlot.Value)
                 _plotPanel?.InvalidatePlot();
+
+            WarmUpNextPage();
         }
 
         UpdateOverlay(isFormVisible);
