@@ -41,12 +41,10 @@ public abstract partial class BentoCardBase
 
         y += LogicalToDeviceUnits(FigureLogical);
         int row = LogicalToDeviceUnits(RowLogical);
-        using SolidBrush line = new(theme.LineColor);
         for (int i = 0; i < _rows.Count; i++)
         {
             Rectangle bounds = new(pad, y + (i * row), width, row);
-            g.FillRectangle(line, bounds.X, bounds.Y, bounds.Width, 1);
-            DrawRow(g, theme, bounds, _rows[i].Label, _rows[i].Value, _rows[i].Color ?? theme.ForegroundColor);
+            DrawDetail(g, theme, bounds, _rows[i].Label, _rows[i].Value, _rows[i].Color ?? theme.ForegroundColor);
         }
 
         int free = (MaxRows - _rows.Count) * row;
@@ -113,15 +111,6 @@ public abstract partial class BentoCardBase
 
     /// <summary>Quiet background of the bars.</summary>
     protected static Color TrackColor(Theme theme) => Color.FromArgb(30, theme.MutedForegroundColor);
-
-    // The value keeps its space; the label gives way.
-    private void DrawRow(Graphics g, Theme theme, Rectangle bounds, string label, string value, Color color)
-    {
-        int gap = LogicalToDeviceUnits(12);
-        int labelWidth = Math.Min(TextWidth(label, FluentStyle.UiFontSmall), bounds.Width / 2);
-        TextRenderer.DrawText(g, label, FluentStyle.UiFontSmall, new Rectangle(bounds.X, bounds.Y, labelWidth, bounds.Height), theme.MutedForegroundColor, TextLeft);
-        TextRenderer.DrawText(g, value, FluentStyle.UiFontSmallBold, new Rectangle(bounds.X + labelWidth + gap, bounds.Y, bounds.Width - labelWidth - gap, bounds.Height), color, TextRight);
-    }
 
     // How the day went, and where a click leads.
     private void DrawFooter(Graphics g, Theme theme, Rectangle bounds)

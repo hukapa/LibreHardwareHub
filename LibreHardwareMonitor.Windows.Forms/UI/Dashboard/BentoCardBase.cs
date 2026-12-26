@@ -47,7 +47,7 @@ public abstract partial class BentoCardBase : ClickableCard, IWrapGridItem
 
     protected Image Icon { get; set; }
 
-    /// <summary>The device the card stands for (the page a click opens); null when the PC has none.</summary>
+    /// <summary>The device the card stands for (a click opens the page of its kind).</summary>
     public IHardware Hardware { get; private set; }
 
     /// <summary>Quiet line at the bottom, for example the average and the maximum of the day.</summary>
@@ -63,16 +63,18 @@ public abstract partial class BentoCardBase : ClickableCard, IWrapGridItem
 
     public bool FullRow => false;
 
-    /// <summary>Starts a sensor update; false when there is no device to read.</summary>
-    protected bool BeginUpdate(IHardware hardware)
+    /// <summary>Reads the sensors of the device; <paramref name="all" /> is every device of the PC, for the cards that sum up several.</summary>
+    public abstract void UpdateSensors(IHardware device, IList<IHardware> all);
+
+    /// <summary>Starts a sensor update.</summary>
+    protected void BeginUpdate(IHardware hardware)
     {
         Hardware = hardware;
-        Model = hardware?.Name ?? string.Empty;
+        Model = hardware.Name;
         AccessibleName = $"{Title}, {Model}";
         _rows.Clear();
         _badgeText = null;
         Invalidate();
-        return hardware != null;
     }
 
     protected void SetFigures(Figure left, Figure right)

@@ -17,11 +17,10 @@ public sealed class SystemBentoCard : BentoCardBase
     {
     }
 
-    public void UpdateSensors(IHardware board)
+    public override void UpdateSensors(IHardware board, IList<IHardware> all)
     {
         _fans.Clear();
-        if (!BeginUpdate(board))
-            return;
+        BeginUpdate(board);
 
         float? temperature = SensorLookup.FindOrFirst(board, SensorType.Temperature, "System", "Motherboard", "Mainboard")?.Value;
         SensorLookup.Collect(board, _fans, SensorType.Fan);

@@ -15,17 +15,20 @@ public sealed class NetworkBentoCard : BentoCardBase
     {
     }
 
-    /// <summary>The adapter that moved the most data. Adding them all up would count the same traffic twice (virtual adapters).</summary>
+    /// <summary>
+    /// The adapter that moved the most data (any of them before there is traffic). Adding them all up would count the same
+    /// traffic twice (virtual adapters).
+    /// </summary>
     public static IHardware MainAdapter(IList<IHardware> hardware)
     {
         IHardware main = null;
-        float most = 0f;
+        float most = -1f;
         foreach (IHardware hw in hardware)
         {
             if (hw.HardwareType != HardwareType.Network)
                 continue;
 
-            float total = Bytes(hw, "Data Downloaded").GetValueOrDefault() + Bytes(hw, "Data Uploaded").GetValueOrDefault();
+            float total = Traffic(hw);
             if (total > most)
                 (main, most) = (hw, total);
         }
@@ -33,17 +36,23 @@ public sealed class NetworkBentoCard : BentoCardBase
         return main;
     }
 
-    public void UpdateSensors(IHardware adapter)
+    /// <summary>Bytes an adapter moved since the PC was turned on.</summary>
+    public static float Traffic(IHardware adapter) => Bytes(adapter, "Data Downloaded").GetValueOrDefault() + Bytes(adapter, "Data Uploaded").GetValueOrDefault();
+
+    public override void UpdateSensors(IHardware adapter, IList<IHardware> all)
     {
-        if (!BeginUpdate(adapter))
-            return;
+        BeginUpdate(adapter);
 
         SetFigures(Speed(L("A receber"), "Download"), Speed(L("A enviar"), "Upload"));
         AddRow(L("Recebido desde que o PC ligou"), Data("Data Downloaded"));
         AddRow(L("Enviado desde que o PC ligou"), Data("Data Uploaded"));
-        AddRow(L("Capacidade da ligação em uso"), SensorLookup.Find(adapter, SensorType.Load, "Utilization")?.Value?.ToString("0 '%'"));
+        AddRow(L("Máximo a receber"), Peak("Download"));
+        AddRow(L("Máximo a enviar"), Peak("Upload"));
 
         string Data(string name) => Bytes(adapter, name) is float bytes ? UnitManager.BytesToString(bytes) : null;
+
+        // Highest speed since the application started.
+        string Peak(string name) => SensorLookup.Find(adapter, SensorType.Throughput, name)?.Max is float max ? SensorLookup.FormatThroughput(max) : null;
 
         Figure Speed(string label, string name)
         {

@@ -15,23 +15,10 @@ public sealed partial class MainForm
 {
     private const string SeenNotesSettingKey = "notes.seenVersion";
 
-    private SidebarItem _releaseNotesItem;
-
-    private SidebarItem CreateReleaseNotesItem()
-    {
-        _releaseNotesItem = new SidebarItem(L("Novidades"), FluentIcons.ReleaseNotes, "release_notes", footer: true, shortcut: "Ctrl+9", isAction: true)
-        {
-            Highlight = _settings.GetValue(SeenNotesSettingKey, string.Empty) != AppInfo.Version
-        };
-        return _releaseNotesItem;
-    }
-
     private void ShowReleaseNotes()
     {
         _settings.SetValue(SeenNotesSettingKey, AppInfo.Version);
-        if (_releaseNotesItem != null)
-            _releaseNotesItem.Highlight = false;
-        _sidebar.Invalidate();
+        _footer.HasNews = false;
 
         using ReleaseNotesDialog dialog = new();
         dialog.ShowDialog(this);

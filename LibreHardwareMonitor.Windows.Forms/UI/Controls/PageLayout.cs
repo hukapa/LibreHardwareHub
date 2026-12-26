@@ -21,10 +21,10 @@ public static class PageMetrics
     /// <summary>Gap between page blocks; matches the dashboard summary/toolbar gutter.</summary>
     public const int Gap = 12;
 
-    /// <summary>KPI card height; matches <see cref="SummaryPanel" />.</summary>
+    /// <summary>KPI card height.</summary>
     public const int CardHeight = 104;
 
-    /// <summary>Minimum KPI card width; matches <see cref="SummaryPanel" />.</summary>
+    /// <summary>Minimum KPI card width.</summary>
     public const int CardMinWidth = 150;
 
     /// <summary>Inner padding of content cards.</summary>
@@ -384,8 +384,7 @@ public sealed class ScrollHost : Control, IThemedControl, IMessageFilter
 }
 
 /// <summary>
-/// Row of KPI cards laid out exactly like the dashboard <see cref="SummaryPanel" />: equal widths,
-/// 12px gutter, and cards that no longer fit are hidden instead of being squeezed.
+/// Row of KPI cards: equal widths, 12px gutter, and cards that no longer fit are hidden instead of being squeezed.
 /// </summary>
 public sealed class MetricStrip : Panel, IThemedControl
 {

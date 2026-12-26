@@ -85,7 +85,7 @@ public sealed class WrapGrid : StackPanel
         FitHeight(y + Padding.Bottom, e);
     }
 
-    // Fewest columns that keep the number of rows; a single row stays as it is.
+    // Fewest columns that keep the number of rows; the items of a single row share its whole width.
     private int Balance(int columns)
     {
         int count = 0;
@@ -96,7 +96,7 @@ public sealed class WrapGrid : StackPanel
         }
 
         int rows = (count + columns - 1) / columns;
-        return rows > 1 ? (count + rows - 1) / rows : columns;
+        return rows > 0 ? (count + rows - 1) / rows : columns;
     }
 
     // Positions the pending row at y, clears it and returns the y after it.

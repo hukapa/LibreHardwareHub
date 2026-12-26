@@ -123,17 +123,6 @@ public sealed partial class MainForm
             _overlayEditorPanel.RefreshPreview();
     }
 
-    /// <summary>Opens the HUD studio with fresh readings in its preview.</summary>
-    private void ShowOverlayEditor()
-    {
-        if (_overlayEditorPanel == null)
-            return;
-
-        _overlayEditorPanel.BringToFront();
-        _overlayTelemetry.Update(_computer);
-        _overlayEditorPanel.SyncState();
-    }
-
     /// <summary>"Mostrar no Overlay" of the sensor tree context menu.</summary>
     private void ToggleOverlaySensor(ISensor sensor)
     {

@@ -39,33 +39,24 @@ public sealed partial class MainForm
         _updateStartTimer.Start();
     }
 
-    /// <summary>The settings page is built on first use: nothing is created until it is opened.</summary>
-    private void ShowSettings()
+    private SettingsPanel CreateSettingsPanel()
     {
-        if (_settingsPanel == null)
+        return new SettingsPanel(new SettingsContext
         {
-            _settingsPanel = new SettingsPanel(new SettingsContext
-            {
-                Startup = _autoStart,
-                StartupAvailable = _startupManager.IsAvailable,
-                StartMinimized = _startMinimized,
-                MinimizeOnClose = _minimizeOnClose,
-                GetUnit = () => _unitManager.TemperatureUnit,
-                SetUnit = unit => _unitManager.TemperatureUnit = unit,
-                GetTheme = () => _settings.GetValue("theme", AutoTheme),
-                SetTheme = ApplyThemeChoice,
-                GetLanguage = () => _settings.GetValue(Loc.SettingKey, Loc.Automatic),
-                SetLanguage = ChangeLanguage,
-                Updates = _updateService,
-                History = _history,
-                Computer = _computer
-            }) { Dock = DockStyle.Fill };
-            _content.Controls.Add(_settingsPanel);
-        }
-
-        _settingsPanel.Visible = true;
-        _settingsPanel.BringToFront();
-        _settingsPanel.SyncState();
+            Startup = _autoStart,
+            StartupAvailable = _startupManager.IsAvailable,
+            StartMinimized = _startMinimized,
+            MinimizeOnClose = _minimizeOnClose,
+            GetUnit = () => _unitManager.TemperatureUnit,
+            SetUnit = unit => _unitManager.TemperatureUnit = unit,
+            GetTheme = () => _settings.GetValue("theme", AutoTheme),
+            SetTheme = ApplyThemeChoice,
+            GetLanguage = () => _settings.GetValue(Loc.SettingKey, Loc.Automatic),
+            SetLanguage = ChangeLanguage,
+            Updates = _updateService,
+            History = _history,
+            Computer = _computer
+        });
     }
 
     // The update prompt waits for the window to be on screen (the app may start hidden in the tray).
@@ -73,7 +64,11 @@ public sealed partial class MainForm
     {
         base.OnVisibleChanged(e);
         if (!Visible)
+        {
+            _hardwareBentoPanel?.ReleaseData();
             _statisticsPanel?.ReleaseData();
+        }
+
         if (Visible && _updateService != null && IsHandleCreated)
             BeginInvoke(new Action(() => _updateService?.ShowPendingPrompt(this)));
     }

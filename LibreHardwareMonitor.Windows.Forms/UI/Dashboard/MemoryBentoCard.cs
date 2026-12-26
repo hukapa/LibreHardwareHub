@@ -19,14 +19,12 @@ public sealed class MemoryBentoCard : BentoCardBase
     {
     }
 
-    public void UpdateSensors(IList<IHardware> hardware)
+    public override void UpdateSensors(IHardware physical, IList<IHardware> all)
     {
-        IHardware physical = SensorLookup.PhysicalMemory(hardware);
-        if (!BeginUpdate(physical))
-            return;
+        BeginUpdate(physical);
 
         float? reservedGb = null, reservedTotalGb = null, moduleTemp = null;
-        foreach (IHardware hw in hardware)
+        foreach (IHardware hw in all)
         {
             if (hw.HardwareType != HardwareType.Memory)
                 continue;
@@ -36,7 +34,7 @@ public sealed class MemoryBentoCard : BentoCardBase
                 (reservedGb, reservedTotalGb) = Usage(hw);
 
             // Hottest module.
-            if (SensorLookup.FindOrFirst(hw, SensorType.Temperature)?.Value is float temp && !(temp <= moduleTemp))
+            if (SensorLookup.Find(hw, SensorType.Temperature, "DIMM")?.Value is float temp && !(temp <= moduleTemp))
                 moduleTemp = temp;
         }
 

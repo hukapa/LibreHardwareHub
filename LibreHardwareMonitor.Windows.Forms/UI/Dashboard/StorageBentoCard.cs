@@ -4,6 +4,7 @@
 // All Rights Reserved.
 
 using System;
+using System.Collections.Generic;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
@@ -22,14 +23,9 @@ public sealed class StorageBentoCard : BentoCardBase
     {
     }
 
-    public void UpdateSensors(IHardware storage)
+    public override void UpdateSensors(IHardware storage, IList<IHardware> all)
     {
-        // Cards are reused by position; a different drive must not inherit the cached verdict.
-        if (!ReferenceEquals(Hardware, storage))
-            _health = null;
-
-        if (!BeginUpdate(storage))
-            return;
+        BeginUpdate(storage);
 
         UpdateHealth(storage);
         float? temperature = SensorLookup.FindOrFirst(storage, SensorType.Temperature)?.Value;

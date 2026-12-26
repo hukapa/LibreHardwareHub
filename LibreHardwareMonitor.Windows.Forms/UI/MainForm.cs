@@ -96,9 +96,7 @@ public sealed partial class MainForm : Form
         InitializeShell();
         InitializeTitleBar();
 
-        string exePath = Environment.ProcessPath ?? Application.ExecutablePath;
-        DateTime buildTime = File.Exists(exePath) ? File.GetLastWriteTime(exePath) : DateTime.Now;
-        Text = $"{AppInfo.Name} v{Application.ProductVersion} [Build: {buildTime:yyyy-MM-dd HH:mm}]";
+        Text = AppInfo.Name;
 
         Font = FluentStyle.UiFont;
         treeView.Font = FluentStyle.UiFont;
@@ -594,12 +592,10 @@ public sealed partial class MainForm : Form
         bool isFormVisible = Visible && WindowState != FormWindowState.Minimized;
         if (isFormVisible)
         {
-            if (!_isVisualMode)
-                treeView?.Invalidate();
+            if (_treeCard.Visible)
+                treeView.Invalidate();
 
-            UpdateShell();
-            if (_hardwareBentoPanel != null && _hardwareBentoPanel.Visible && _computer != null)
-                _hardwareBentoPanel.UpdateTelemetry(_computer);
+            _hardwareBentoPanel.UpdateTelemetry();
             if (_fanControlPanel != null && _fanControlPanel.Visible)
                 _fanControlPanel.UpdateTelemetry();
             if (_cpuTuningPanel != null && _cpuTuningPanel.Visible)

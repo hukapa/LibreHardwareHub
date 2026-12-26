@@ -82,6 +82,18 @@ public abstract class ClickableCard : Control, IThemedControl
     protected static int TextWidth(string text, Font font) =>
         TextRenderer.MeasureText(text, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
 
+    /// <summary>Line of detail: a hairline, what it is on the left and its value on the right. The value keeps its space; the label gives way.</summary>
+    protected void DrawDetail(Graphics g, Theme theme, Rectangle bounds, string label, string value, Color color)
+    {
+        using (SolidBrush line = new(theme.LineColor))
+            g.FillRectangle(line, bounds.X, bounds.Y, bounds.Width, 1);
+
+        int gap = LogicalToDeviceUnits(12);
+        int labelWidth = Math.Min(TextWidth(label, FluentStyle.UiFontSmall), bounds.Width / 2);
+        TextRenderer.DrawText(g, label, FluentStyle.UiFontSmall, new Rectangle(bounds.X, bounds.Y, labelWidth, bounds.Height), theme.MutedForegroundColor, TextLeft);
+        TextRenderer.DrawText(g, value, FluentStyle.UiFontSmallBold, new Rectangle(bounds.X + labelWidth + gap, bounds.Y, bounds.Width - labelWidth - gap, bounds.Height), color, TextRight);
+    }
+
     /// <summary>Right-pointing chevron centred on a point.</summary>
     protected void DrawChevron(Graphics g, Pen pen, float x, float y)
     {

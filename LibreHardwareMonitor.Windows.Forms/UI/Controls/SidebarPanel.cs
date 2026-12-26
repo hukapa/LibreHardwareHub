@@ -7,7 +7,7 @@ using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
 {
     /// <summary>
-    /// Fluent navigation pane: entries grouped in collapsible sections, rounded hover and selection highlights
+    /// Fluent navigation pane: a short list of entries under plain captions, rounded hover and selection highlights
     /// with an accent pill, a button to switch to the icon-only compact mode, keyboard navigation
     /// (Up/Down/Home/End) and mouse wheel scrolling with a thin scroll indicator.
     /// </summary>
@@ -26,17 +26,14 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
         private struct Row
         {
             public SidebarItem Item;
-            public string Section;
+            public string Caption;
             public int Top;
             public int Height;
-            public int Hidden;
-            public string HiddenText;
         }
 
         private readonly List<SidebarItem> _items = new();
         private readonly List<SidebarItem> _footer = new();
         private readonly List<Row> _rows = new();
-        private readonly HashSet<string> _collapsed = new(StringComparer.Ordinal);
         private ToolTip _toolTip;
         private SidebarItem _selected;
         private int _hoverRow = -1; // -2 = compact toggle
@@ -51,16 +48,11 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             TabStop = true;
         }
 
+        /// <summary>Raised when the user chooses another entry (not when the code does).</summary>
         public event EventHandler SelectionChanged;
-
-        /// <summary>Raised when an entry that only opens something is clicked (see <see cref="SidebarItem.IsAction" />).</summary>
-        public event Action<SidebarItem> ActionInvoked;
 
         /// <summary>Raised when the user asks to switch between the wide and the icon-only mode.</summary>
         public event EventHandler CompactToggleRequested;
-
-        /// <summary>Raised when a section was collapsed or expanded (see <see cref="CollapsedSections" />).</summary>
-        public event EventHandler CollapsedSectionsChanged;
 
         public SidebarItem SelectedItem => _selected;
 
@@ -77,20 +69,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             }
         }
 
-        /// <summary>Names of the collapsed sections joined with '|', for persistence.</summary>
-        public string CollapsedSections
-        {
-            get => string.Join("|", _collapsed);
-            set
-            {
-                _collapsed.Clear();
-                foreach (string section in (value ?? string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries))
-                    _collapsed.Add(section);
-
-                BuildRows();
-            }
-        }
-
         /// <summary>Replaces the items, keeping the selection on the item with the same tag when possible.</summary>
         public void SetItems(IEnumerable<SidebarItem> items, object selectedTag)
         {
@@ -101,23 +79,31 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             BuildRows();
         }
 
-        /// <summary>Selects the item carrying <paramref name="tag" /> and raises <see cref="SelectionChanged" /> when it changes.</summary>
-        public void SelectTag(object tag) => Select(_items.Find(i => Equals(i.Tag, tag)));
+        /// <summary>Selects the item carrying <paramref name="tag" />; false when there is none.</summary>
+        public bool SelectTag(object tag)
+        {
+            SidebarItem item = _items.Find(i => Equals(i.Tag, tag));
+            if (item == null)
+                return false;
+
+            if (item != _selected)
+            {
+                _selected = item;
+                EnsureVisible(item);
+
+                // The choice shows on screen before the page starts to load.
+                Update();
+            }
+
+            return true;
+        }
 
         private void Select(SidebarItem item)
         {
-            if (item == null || item == _selected)
+            if (item == _selected)
                 return;
 
-            if (item.IsAction)
-            {
-                ActionInvoked?.Invoke(item);
-                return;
-            }
-
-            _selected = item;
-            BuildRows();
-            EnsureVisible(item);
+            SelectTag(item.Tag);
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -144,7 +130,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             _footer.Clear();
             int y = 0;
             string section = string.Empty;
-            int header = -1;
 
             foreach (SidebarItem item in _items)
             {
@@ -158,7 +143,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
                 if (item.Section != section)
                 {
                     section = item.Section;
-                    header = -1;
                     if (section.Length > 0)
                     {
                         // Same breathing room above every caption; in compact mode it is just a hairline separator.
@@ -166,39 +150,14 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
                             y += LogicalToDeviceUnits(SectionGapLogical);
 
                         int height = LogicalToDeviceUnits(_compact ? 13 : HeaderLogicalHeight);
-                        header = _rows.Count;
-                        _rows.Add(new Row { Section = section, Top = y, Height = height });
+                        _rows.Add(new Row { Caption = section.ToUpperInvariant(), Top = y, Height = height });
                         y += height;
                     }
                 }
 
-                // A collapsed section still shows the selected entry, so the user never loses track of where they are.
-                if (!_compact && _collapsed.Contains(section) && item != _selected)
-                {
-                    if (header >= 0)
-                    {
-                        Row caption = _rows[header];
-                        caption.Hidden++;
-                        _rows[header] = caption;
-                    }
-
-                    continue;
-                }
-
                 int itemHeight = LogicalToDeviceUnits(ItemLogicalHeight);
-                _rows.Add(new Row { Item = item, Section = section, Top = y, Height = itemHeight });
+                _rows.Add(new Row { Item = item, Top = y, Height = itemHeight });
                 y += itemHeight;
-            }
-
-            // The count of hidden entries of a collapsed section is formatted here, not on every paint.
-            for (int i = 0; i < _rows.Count; i++)
-            {
-                if (_rows[i].Hidden > 0)
-                {
-                    Row caption = _rows[i];
-                    caption.HiddenText = caption.Hidden.ToString();
-                    _rows[i] = caption;
-                }
             }
 
             _contentHeight = y + LogicalToDeviceUnits(8);
@@ -229,17 +188,13 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
         private void EnsureVisible(SidebarItem item)
         {
             int index = _rows.FindIndex(r => r.Item == item);
-            if (index < 0)
-                return;
+            if (index >= 0)
+            {
+                Row row = _rows[index];
+                _scrollOffset = Math.Clamp(_scrollOffset, Math.Min(row.Top, row.Top + row.Height - ViewHeight), row.Top);
+                ClampScroll();
+            }
 
-            Row row = _rows[index];
-            int view = ViewHeight;
-            if (row.Top < _scrollOffset)
-                _scrollOffset = row.Top;
-            else if (row.Top + row.Height > _scrollOffset + view)
-                _scrollOffset = row.Top + row.Height - view;
-
-            ClampScroll();
             Invalidate();
         }
 
@@ -260,11 +215,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
 
             for (int i = 0; i < _rows.Count; i++)
             {
-                // In the icon-only mode captions are plain separators.
-                if (_compact && _rows[i].Item == null)
-                    continue;
-
-                if (RowBounds(_rows[i]).Contains(point))
+                if (_rows[i].Item != null && RowBounds(_rows[i]).Contains(point))
                     return i;
             }
 
@@ -309,18 +260,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             {
                 Select(_footer[FooterHit - index]);
             }
-            else if (index >= 0 && _rows[index].Item != null)
+            else if (index >= 0)
             {
                 Select(_rows[index].Item);
-            }
-            else if (index >= 0 && !_compact)
-            {
-                string section = _rows[index].Section;
-                if (!_collapsed.Remove(section))
-                    _collapsed.Add(section);
-
-                BuildRows();
-                CollapsedSectionsChanged?.Invoke(this, EventArgs.Empty);
             }
         }
 
@@ -338,7 +280,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
         {
             base.OnKeyDown(e);
 
-            // Moves through the entries currently listed (collapsed sections are skipped); the pinned entries come last.
+            // Moves through the entries in the order they are listed; the pinned entries come last.
             List<SidebarItem> visible = new();
             foreach (Row row in _rows)
             {
@@ -346,7 +288,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
                     visible.Add(row.Item);
             }
 
-            visible.AddRange(_footer.FindAll(i => !i.IsAction));
+            visible.AddRange(_footer);
 
             if (visible.Count == 0)
                 return;
@@ -396,11 +338,11 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             }
             else if (row <= FooterHit)
             {
-                SidebarItem pinned = _footer[FooterHit - row];
-                text = pinned.IsAction ? L($"Ver o que mudou em cada versão ({pinned.Shortcut})") : ItemToolTip(pinned);
+                text = ItemToolTip(_footer[FooterHit - row]);
             }
-            else if (row >= 0 && _rows[row].Item is { } item)
+            else if (row >= 0)
             {
+                SidebarItem item = _rows[row].Item;
                 bool truncated = TextRenderer.MeasureText(item.Text, FluentStyle.UiFontSemibold).Width > TextBounds(RowBounds(_rows[row])).Width;
                 if (_compact || truncated)
                     text = ItemToolTip(item);

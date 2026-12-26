@@ -32,11 +32,16 @@ public sealed class SensorGroupCard : Control, IThemedControl, IWrapGridItem
     private const TextFormatFlags ValueFlags = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
 
     private readonly List<ISensor> _sensors;
+    private readonly string _device;
 
-    public SensorGroupCard(string title, List<ISensor> sensors)
+    /// <param name="title">What the table lists.</param>
+    /// <param name="device">Whose sensors they are; empty when the page has a single device.</param>
+    /// <param name="sensors">The rows.</param>
+    public SensorGroupCard(string title, string device, List<ISensor> sensors)
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
         Text = title;
+        _device = device;
         _sensors = sensors;
     }
 
@@ -68,6 +73,8 @@ public sealed class SensorGroupCard : Control, IThemedControl, IWrapGridItem
         int pad = LogicalToDeviceUnits(PadLogical);
         int title = LogicalToDeviceUnits(TitleLogical);
         TextRenderer.DrawText(g, Text, FluentStyle.UiFontSemibold, new Rectangle(pad, 0, Width - (pad * 2), title), theme.ForegroundColor, NameFlags);
+        int titleWidth = TextRenderer.MeasureText(Text, FluentStyle.UiFontSemibold).Width + pad;
+        TextRenderer.DrawText(g, _device, FluentStyle.UiFontSmall, new Rectangle(pad + titleWidth, 0, Math.Max(0, Width - (pad * 2) - titleWidth), title), theme.MutedForegroundColor, NameFlags);
 
         int columns = Columns(Width);
         int rows = Rows(columns);

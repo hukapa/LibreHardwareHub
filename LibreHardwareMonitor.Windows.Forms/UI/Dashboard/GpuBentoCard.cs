@@ -3,6 +3,7 @@
 // Copyright (C) LibreHardwareMonitor and Contributors.
 // All Rights Reserved.
 
+using System.Collections.Generic;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 
@@ -15,10 +16,9 @@ public sealed class GpuBentoCard : BentoCardBase
     {
     }
 
-    public void UpdateSensors(IHardware gpu)
+    public override void UpdateSensors(IHardware gpu, IList<IHardware> all)
     {
-        if (!BeginUpdate(gpu))
-            return;
+        BeginUpdate(gpu);
 
         Icon = FluentIcons.ForHardware(gpu.HardwareType);
         float? temperature = SensorLookup.GpuCoreTemperature(gpu)?.Value;

@@ -22,11 +22,10 @@ public sealed class CpuBentoCard : BentoCardBase
     {
     }
 
-    public void UpdateSensors(IHardware cpu)
+    public override void UpdateSensors(IHardware cpu, IList<IHardware> all)
     {
         _coreLoads.Clear();
-        if (!BeginUpdate(cpu))
-            return;
+        BeginUpdate(cpu);
 
         foreach (ISensor s in cpu.Sensors)
         {

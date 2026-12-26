@@ -21,8 +21,7 @@ public enum MetricCardSeverity
 }
 
 /// <summary>
-/// Modern Fluent KPI metric card replicating the design, typography,
-/// layout and hover interaction of SummaryPanel.
+/// Modern Fluent KPI metric card.
 /// Supports icons, large display value, detail line, progress bar and zero flickering.
 /// </summary>
 public sealed class FluentMetricCard : Control, IThemedControl
@@ -197,7 +196,7 @@ public sealed class FluentMetricCard : Control, IThemedControl
         float radius = LogicalToDeviceUnits(theme.CornerRadius + 2);
         RectangleF card = FluentStyle.Outline(Size);
 
-        // Hover matches SummaryPanel exactly: only surface changes to HoverBackgroundColor, stroke stays SurfaceStrokeColor
+        // Hover: only the surface changes to HoverBackgroundColor, stroke stays SurfaceStrokeColor
         Color surface = _isHovered ? theme.HoverBackgroundColor : theme.SurfaceColor;
         FluentStyle.FillRounded(g, surface, card, radius);
         FluentStyle.DrawRounded(g, theme.SurfaceStrokeColor, card, radius);
@@ -250,7 +249,7 @@ public sealed class FluentMetricCard : Control, IThemedControl
         Rectangle detailRect = new(x, y, innerWidth, _detailFont.Height + LogicalToDeviceUnits(2));
         TextRenderer.DrawText(g, _detailText, _detailFont, detailRect, theme.MutedForegroundColor, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
-        // 4. Progress bar (matching SummaryPanel bottom bar)
+        // 4. Progress bar
         if (_ratio.HasValue)
         {
             float barHeight = Math.Max(3f, LogicalToDeviceUnits(4));

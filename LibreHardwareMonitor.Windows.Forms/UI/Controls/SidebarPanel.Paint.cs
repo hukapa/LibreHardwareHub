@@ -30,7 +30,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
                         continue;
 
                     if (row.Item == null)
-                        DrawHeader(g, theme, row, bounds, i == _hoverRow);
+                        DrawHeader(g, theme, row, bounds);
                     else
                         DrawItem(g, theme, row.Item, bounds, row.Item == _selected, i == _hoverRow);
                 }
@@ -51,7 +51,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             }
         }
 
-        /// <summary>The pinned entries (Definicoes): always visible, above them a 1 px hairline.</summary>
+        /// <summary>The pinned entries: always visible, above them a 1 px hairline.</summary>
         private void DrawFooter(Graphics g, Theme theme)
         {
             if (_footer.Count == 0)
@@ -83,7 +83,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
                 g.DrawLine(pen, cx - half, cy + (i * LogicalToDeviceUnits(5)), cx + half, cy + (i * LogicalToDeviceUnits(5)));
         }
 
-        private void DrawHeader(Graphics g, Theme theme, Row row, Rectangle bounds, bool hover)
+        private void DrawHeader(Graphics g, Theme theme, Row row, Rectangle bounds)
         {
             if (_compact)
             {
@@ -93,40 +93,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
                 return;
             }
 
-            // A collapsible caption reacts to the mouse: a subtle rounded wash (6 px radius, like the entries).
-            if (hover)
-                FluentStyle.FillRounded(g, FluentStyle.Blend(theme.SidebarColor, theme.ForegroundColor, theme.IsDark ? 0.05 : 0.035), bounds, LogicalToDeviceUnits(6));
-
-            bool collapsed = _collapsed.Contains(row.Section);
-            Color tone = hover ? theme.ForegroundColor : theme.MutedForegroundColor;
-
-            // Right edge: chevron, and left of it the number of entries hidden by a collapsed section.
-            int chevronSpace = LogicalToDeviceUnits(30);
-            int countWidth = 0;
-            if (row.HiddenText != null)
-            {
-                countWidth = TextRenderer.MeasureText(row.HiddenText, FluentStyle.UiFontSmall, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + LogicalToDeviceUnits(4);
-                Rectangle countBounds = new(bounds.Right - chevronSpace - countWidth, bounds.Top, countWidth, bounds.Height);
-                if (countBounds.Width > 0 && countBounds.Height > 0)
-                {
-                    TextRenderer.DrawText(g, row.HiddenText, FluentStyle.UiFontSmall, countBounds, theme.MutedForegroundColor,
-                                          TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-                }
-            }
-
-            Rectangle textBounds = new(bounds.Left + LogicalToDeviceUnits(10), bounds.Top, Math.Max(1, bounds.Width - LogicalToDeviceUnits(10) - chevronSpace - countWidth), bounds.Height);
-            TextRenderer.DrawText(g, L(row.Section).ToUpperInvariant(), FluentStyle.UiFontSmallBold, textBounds, tone,
+            Rectangle text = new(bounds.Left + LogicalToDeviceUnits(10), bounds.Top, Math.Max(1, bounds.Width - LogicalToDeviceUnits(16)), bounds.Height);
+            TextRenderer.DrawText(g, row.Caption, FluentStyle.UiFontSmallBold, text, theme.MutedForegroundColor,
                                   TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-
-            // Chevron: 1.25 px vector stroke, down when open and pointing right when collapsed.
-            float size = LogicalToDeviceUnits(3);
-            float cx = bounds.Right - LogicalToDeviceUnits(14);
-            float cy = bounds.Top + (bounds.Height / 2f);
-            using Pen pen = new(tone, LogicalToDeviceUnits(1) * 1.25f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-            if (collapsed)
-                g.DrawLines(pen, new[] { new PointF(cx - (size / 2), cy - size), new PointF(cx + (size / 2), cy), new PointF(cx - (size / 2), cy + size) });
-            else
-                g.DrawLines(pen, new[] { new PointF(cx - size, cy - (size / 2)), new PointF(cx, cy + (size / 2)), new PointF(cx + size, cy - (size / 2)) });
         }
 
         private void DrawItem(Graphics g, Theme theme, SidebarItem item, Rectangle bounds, bool selected, bool hover)
@@ -154,14 +123,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             int iconLeft = _compact ? bounds.Left + ((bounds.Width - iconSize) / 2) : bounds.Left + LogicalToDeviceUnits(12);
             if (item.Image != null)
                 g.DrawImage(item.Image, new Rectangle(iconLeft, bounds.Top + ((bounds.Height - iconSize) / 2), iconSize, iconSize));
-
-            if (item.Highlight)
-            {
-                float dot = LogicalToDeviceUnits(7);
-                float x = _compact ? iconLeft + iconSize - (dot / 2) : bounds.Right - LogicalToDeviceUnits(14) - (dot / 2);
-                float y = _compact ? bounds.Top + LogicalToDeviceUnits(6) : bounds.Top + ((bounds.Height - dot) / 2f);
-                FluentStyle.FillRounded(g, theme.AccentColor, new RectangleF(x, y, dot, dot), dot / 2f);
-            }
 
             if (_compact)
                 return;

@@ -26,13 +26,17 @@ internal static class HistoryActions
     public static readonly string CopiedText = L("Copiado!");
     public static readonly string BusyText = L("Tente de novo");
 
+    /// <summary>Reads and analyses a period on the thread pool.</summary>
+    public static void Load(TelemetryHistoryService history, HistoryRange range, Control owner, Action<Task<HistoryAnalysis>> done) =>
+        OnPool(() => HistoryAnalysis.Load(history, range, DateTime.UtcNow), owner, done);
+
     /// <summary>
-    /// Reads and analyses a period on the thread pool; the result is handed back to the UI thread of <paramref name="owner" />
+    /// Runs <paramref name="work" /> on the thread pool; the result is handed back to the UI thread of <paramref name="owner" />
     /// explicitly, whatever the caller's context, and dropped when the owner is gone.
     /// </summary>
-    public static void Load(TelemetryHistoryService history, HistoryRange range, Control owner, Action<Task<HistoryAnalysis>> done)
+    public static void OnPool<T>(Func<T> work, Control owner, Action<Task<T>> done)
     {
-        Task.Run(() => HistoryAnalysis.Load(history, range, DateTime.UtcNow)).ContinueWith(task =>
+        Task.Run(work).ContinueWith(task =>
         {
             try
             {
@@ -41,7 +45,7 @@ internal static class HistoryActions
             }
             catch (InvalidOperationException)
             {
-                // The page was closed while the history was being read.
+                // The page was closed while the work was being done.
             }
         }, TaskScheduler.Default);
     }
