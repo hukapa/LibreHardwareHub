@@ -8,116 +8,62 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
-using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 
-/// <summary>Processor card: package KPIs and a compact per-thread load matrix.</summary>
+/// <summary>Processor card: temperature, load, consumption, clock and one small bar per logical core.</summary>
 public sealed class CpuBentoCard : BentoCardBase
 {
     private const string CorePrefix = "CPU Core #";
-    private static readonly string[] PackageTemperatureNames = { "Package", "Tctl", "Tdie" };
-
     private readonly List<float> _coreLoads = new();
-    private float? _packageTemp;
-    private string _tempLabel = L("Temp. Package");
-    private float? _totalLoad;
-    private float? _packagePower;
-    private float? _peakClock;
 
-    public CpuBentoCard()
+    public CpuBentoCard() : base(L("Processador"), HardwareType.Cpu)
     {
-        Icon = FluentIcons.ForHardware(HardwareType.Cpu);
-        Title = L("Processador (CPU)");
-        Subtitle = L("Telemetria e matriz de núcleos");
     }
-
-    private int MatrixColumns => _coreLoads.Count > 16 ? 5 : 4;
-
-    private int MatrixRows => Math.Max(1, (_coreLoads.Count + MatrixColumns - 1) / MatrixColumns);
-
-    // Two KPI rows, the matrix caption and the matrix itself.
-    protected override int SummaryHeight => 104 + 14 + 18 + (MatrixRows * 28);
 
     public void UpdateSensors(IHardware cpu)
     {
-        if (cpu == null)
+        _coreLoads.Clear();
+        if (!BeginUpdate(cpu))
             return;
 
-        Hardware = cpu;
-        Title = cpu.Name;
-        ISensor temperature = SensorLookup.CpuTemperature(cpu);
-        _packageTemp = temperature?.Value;
-        // A fallback sensor (no Package/Tctl/Tdie/Core Max on this CPU) is named instead of being called "Package".
-        _tempLabel = temperature == null || SensorLookup.NameContainsAny(temperature, PackageTemperatureNames) ? L("Temp. Package") : temperature.Name;
-        _totalLoad = SensorLookup.Find(cpu, SensorType.Load, "Total")?.Value;
-        _packagePower = SensorLookup.FindOrFirst(cpu, SensorType.Power, "Package")?.Value;
-
-        _peakClock = null;
-        _coreLoads.Clear();
         foreach (ISensor s in cpu.Sensors)
         {
-            if (s.SensorType == SensorType.Load && s.Name.StartsWith(CorePrefix))
+            if (s.SensorType == SensorType.Load && s.Name.StartsWith(CorePrefix, StringComparison.Ordinal))
                 _coreLoads.Add(s.Value.GetValueOrDefault());
-            else if (s.SensorType == SensorType.Clock && !SensorLookup.IsBusClock(s) && s.Value > _peakClock.GetValueOrDefault())
-                _peakClock = s.Value;
         }
 
-        SetBadge(_packageTemp, 70f, 85f, "Normal", L("Quente"), L("Crítico"));
-
-        EndUpdate();
+        float? temperature = SensorLookup.CpuTemperature(cpu)?.Value;
+        SetFigures(Temperature(temperature, 70f, 85f), Percent(L("Utilização"), SensorLookup.Find(cpu, SensorType.Load, "Total")?.Value));
+        SetBadge(temperature, 70f, 85f);
+        AddRow(L("Consumo"), SensorLookup.FindOrFirst(cpu, SensorType.Power, "Package")?.Value?.ToString("0 W"));
+        AddRow(L("Frequência mais alta"), SensorLookup.CpuPeakClock(cpu)?.ToString("#,0 MHz"));
     }
 
-    protected override void DrawSummary(Graphics g, Theme theme, Rectangle area)
+    protected override void DrawExtra(Graphics g, Theme theme, Rectangle area)
     {
-        Color? tempColor = StateColor(theme, _packageTemp, 70f, 85f);
-        DrawKpiBox(g, KpiTile(area, 0), _tempLabel,_packageTemp?.ToString("F1"), "°C", _packageTemp / 100f, tempColor, theme);
-        DrawKpiBox(g, KpiTile(area, 1), L("Carga Total"), _totalLoad?.ToString("F1"), "%", _totalLoad / 100f, null, theme);
-        DrawKpiBox(g, KpiTile(area, 2), L("Consumo Package"), _packagePower?.ToString("F1"), "W", null, null, theme);
-        DrawKpiBox(g, KpiTile(area, 3), L("Clock Pico"), _peakClock?.ToString("F0"), "MHz", null, null, theme);
-
-        int matrixY = area.Y + LogicalToDeviceUnits(104 + 14);
-        DrawSectionTitle(g, _coreLoads.Count > 0 ? L($"MATRIZ DE NÚCLEOS ({_coreLoads.Count} THREADS)") : L("MATRIZ DE NÚCLEOS"), area, matrixY, theme);
-        if (_coreLoads.Count == 0)
+        int count = _coreLoads.Count;
+        if (count == 0)
             return;
 
-        int columns = MatrixColumns;
-        int gap = LogicalToDeviceUnits(4);
-        int cellWidth = (area.Width - ((columns - 1) * gap)) / columns;
-        int cellHeight = LogicalToDeviceUnits(24);
-        int gridY = matrixY + LogicalToDeviceUnits(18);
-        if (cellWidth <= 8)
-            return;
+        using SolidBrush brush = new(theme.LineColor);
+        g.FillRectangle(brush, area.X, area.Y, area.Width, 1);
+        int caption = LogicalToDeviceUnits(22);
+        TextRenderer.DrawText(g, L($"Utilização de cada núcleo ({count})"), FluentStyle.UiFontSmall, new Rectangle(area.X, area.Y, area.Width, caption), theme.MutedForegroundColor, TextLeft);
 
-        Color cellFill = FluentStyle.Blend(theme.SurfaceColor, theme.SubtleSurfaceColor, 0.55);
-        using SolidBrush track = new(Color.FromArgb(30, theme.MutedForegroundColor));
-        using SolidBrush fill = new(theme.AccentColor);
-
-        for (int i = 0; i < _coreLoads.Count; i++)
+        // The bars share the whole width, whatever the number of cores.
+        Rectangle bars = new(area.X, area.Y + caption, area.Width, area.Height - caption);
+        int gap = count > 32 ? 1 : LogicalToDeviceUnits(3);
+        for (int i = 0; i < count; i++)
         {
-            float load = _coreLoads[i];
-            Rectangle cell = new(area.X + (i % columns * (cellWidth + gap)), gridY + (i / columns * (cellHeight + gap)), cellWidth, cellHeight);
-            FluentStyle.FillRounded(g, cellFill, cell, LogicalToDeviceUnits(4));
-
-            TextRenderer.DrawText(g, $"C{i}", FluentStyle.UiFontMini, new Rectangle(cell.X + 4, cell.Y + 2, cellWidth / 2, LogicalToDeviceUnits(12)), theme.MutedForegroundColor,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            TextRenderer.DrawText(g, $"{load:F0}%", FluentStyle.MonoFontSmall, new Rectangle(cell.X + (cellWidth / 2), cell.Y + 2, (cellWidth / 2) - 4, LogicalToDeviceUnits(12)), theme.ForegroundColor,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-
-            // Silent at idle: the 2px bar only appears once the thread carries some load.
-            if (load <= 1f)
-                continue;
-
-            float ratio = Math.Clamp(load / 100f, 0f, 1f);
-            int barY = cell.Bottom - LogicalToDeviceUnits(5);
-            int barWidth = cellWidth - 12;
-            if (barWidth <= 0)
-                continue;
-
-            g.FillRectangle(track, cell.X + 6, barY, barWidth, 2);
-            fill.Color = ratio > 0.85f ? theme.StateHotColor : ratio > 0.6f ? theme.StateWarmColor : theme.AccentColor;
-            g.FillRectangle(fill, cell.X + 6, barY, Math.Max(2, (int)(barWidth * ratio)), 2);
+            int left = bars.X + (i * (bars.Width + gap) / count);
+            int width = Math.Max(1, bars.X + ((i + 1) * (bars.Width + gap) / count) - gap - left);
+            brush.Color = TrackColor(theme);
+            g.FillRectangle(brush, left, bars.Y, width, bars.Height);
+            int height = (int)Math.Round(bars.Height * Math.Clamp(_coreLoads[i] / 100f, 0f, 1f));
+            brush.Color = theme.AccentColor;
+            g.FillRectangle(brush, left, bars.Bottom - height, width, height);
         }
     }
 }

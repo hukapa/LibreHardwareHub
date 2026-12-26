@@ -23,6 +23,9 @@ public sealed class HistoryProblem
     public DateTime PeakUtc { get; private set; }
     public DateTime LastUtc { get; private set; }
 
+    /// <summary>The last occurrence already ended (an incident without an end is still going on).</summary>
+    public bool IsOver => Incidents.Count > 0 ? Incidents[^1].EndUtc.HasValue : DateTime.UtcNow - LastUtc > TimeSpan.FromMinutes(10);
+
     /// <summary>Oldest first; empty when the rule only matched over the recorded minutes.</summary>
     public List<HistoryIncident> Incidents { get; } = new();
 

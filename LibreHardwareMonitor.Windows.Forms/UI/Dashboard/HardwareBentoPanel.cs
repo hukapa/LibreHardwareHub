@@ -22,7 +22,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 /// </summary>
 public sealed class HardwareBentoPanel : Panel, IThemedControl
 {
-    private const int OverviewColumnLogical = 380;
+    private const int OverviewColumnLogical = 340;
     private const int DeviceColumnLogical = 440;
     private static readonly TimeSpan TodayInterval = TimeSpan.FromMinutes(5);
 
@@ -38,6 +38,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private readonly GpuBentoCard _gpuCard;
     private readonly MemoryBentoCard _memoryCard;
     private readonly SystemBentoCard _systemCard;
+    private readonly NetworkBentoCard _networkCard;
     private readonly List<StorageBentoCard> _storageCards = new();
     private readonly List<SensorGroupCard> _groups = new();
     private readonly List<ISensor> _sensors = new();
@@ -56,6 +57,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private HistoryAnalysis _today;
     private DateTime _todayTime;
     private int _readableSensors;
+    private int _cardsWithDevice;
     private string _filter = string.Empty;
 
     public HardwareBentoPanel(Func<TelemetryHistoryService> history)
@@ -81,6 +83,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         _gpuCard = AddCard(new GpuBentoCard());
         _memoryCard = AddCard(new MemoryBentoCard());
         _systemCard = AddCard(new SystemBentoCard());
+        _networkCard = AddCard(new NetworkBentoCard());
         _grid.Controls.Add(_dayCard);
 
         _page = new StackPanel { Dock = DockStyle.Top };
@@ -189,13 +192,15 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         ShowCard(_cpuCard, "cpu processador intel amd ryzen core");
         ShowCard(_gpuCard, "gpu placa grafica nvidia geforce rtx gtx radeon video vram");
         ShowCard(_memoryCard, "ram memoria memory dimm ddr4 ddr5 swap");
-        ShowCard(_systemCard, "motherboard placa mae fan ventilacao superio rede network ethernet wifi vcore");
+        ShowCard(_systemCard, "motherboard placa mae fan ventilacao superio vcore");
+        ShowCard(_networkCard, "rede network ethernet wifi internet download upload");
         foreach (StorageBentoCard card in _storageCards)
             ShowCard(card, "disco storage ssd nvme hdd smart");
 
         _navigation.Visible = _scope != null;
         _deviceTitle.Text = _scope?.Name ?? string.Empty;
         _grid.MinColumnWidth = _scope == null ? OverviewColumnLogical : DeviceColumnLogical;
+        _grid.BalanceRows = _scope == null;
         RebuildGroups();
         ShowToday();
 
@@ -206,7 +211,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         void ShowCard(BentoCardBase card, string keywords)
         {
             card.Clickable = _scope == null;
-            card.Visible = _scope == null ? Matches(card.Title) || Matches(card.Subtitle) || Matches(keywords) : card == device;
+            card.Visible = card.Hardware != null && (_scope == null ? Matches(card.Title) || Matches(card.Model) || Matches(keywords) : card == device);
         }
     }
 
@@ -216,22 +221,23 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     {
         HardwareType.Cpu => _cpuCard,
         HardwareType.Motherboard => _systemCard,
+        HardwareType.Network => _networkCard,
         HardwareType.Memory => hardware == _memoryCard.Hardware ? _memoryCard : null,
         HardwareType.Storage => _storageCards.Find(c => c.Hardware == hardware),
         _ => SensorLookup.IsGpu(hardware.HardwareType) ? _gpuCard : null
     };
 
-    /// <summary>Reads the sensors into the cards; true when a new drive got its card.</summary>
+    /// <summary>Reads the sensors into the cards; true when a component showed up or went away.</summary>
     private bool UpdateCards()
     {
         IList<IHardware> hardware = _computer.Hardware;
         _cpuCard.UpdateSensors(_scope is { HardwareType: HardwareType.Cpu } ? _scope : SensorLookup.First(hardware, HardwareType.Cpu));
         _gpuCard.UpdateSensors(_scope != null && SensorLookup.IsGpu(_scope.HardwareType) ? _scope : SensorLookup.PrimaryGpu(hardware));
         _memoryCard.UpdateSensors(hardware);
-        _systemCard.UpdateSensors(hardware);
+        _systemCard.UpdateSensors(SensorLookup.First(hardware, HardwareType.Motherboard));
+        _networkCard.UpdateSensors(_scope is { HardwareType: HardwareType.Network } ? _scope : NetworkBentoCard.MainAdapter(hardware));
 
         int drives = 0;
-        bool added = false;
         foreach (IHardware hw in hardware)
         {
             if (hw.HardwareType != HardwareType.Storage)
@@ -242,14 +248,26 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
                 StorageBentoCard card = AddCard(new StorageBentoCard());
                 card.ApplyTheme(Theme.Current);
                 _storageCards.Add(card);
+                _grid.Controls.SetChildIndex(_networkCard, _grid.Controls.Count - 1);
                 _grid.Controls.SetChildIndex(_dayCard, _grid.Controls.Count - 1);
-                added = true;
             }
 
             _storageCards[drives++].UpdateSensors(hw);
         }
 
-        return added;
+        for (int i = drives; i < _storageCards.Count; i++)
+            _storageCards[i].UpdateSensors(null);
+
+        int withDevice = 0;
+        foreach (Control c in _grid.Controls)
+        {
+            if (c is BentoCardBase { Hardware: not null })
+                withDevice++;
+        }
+
+        bool changed = withDevice != _cardsWithDevice;
+        _cardsWithDevice = withDevice;
+        return changed;
     }
 
     private int CountReadable()
@@ -314,7 +332,6 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         _cpuCard.Note = DayNote(HistoryChannel.CpuTemp);
         _gpuCard.Note = DayNote(HistoryChannel.GpuTemp);
         _memoryCard.Note = DayNote(HistoryChannel.RamPercent);
-        _systemCard.Note = DayNote(HistoryChannel.FanAvgRpm);
 
         HistoryArea? area = _scope == null ? null : AreaOf(_scope);
         _dayCard.Visible = _today != null && area != null && _filter.Length == 0;

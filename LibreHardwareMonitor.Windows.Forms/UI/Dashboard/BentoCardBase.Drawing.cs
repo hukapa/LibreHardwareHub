@@ -10,117 +10,132 @@ using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 
-/// <summary>Drawing helpers shared by the card summaries: KPI tiles, section captions, usage bars and badges.</summary>
+/// <summary>Drawing of a component card: header, figures, lines of detail and footer.</summary>
 public abstract partial class BentoCardBase
 {
-    /// <summary>Gap between KPI tiles, in logical units.</summary>
-    private const int KpiGapLogical = 10;
+    private const int PadLogical = 18;
+    private const int HeaderLogical = 64;
+    private const int FigureLogical = 72;
+    private const int RowLogical = 25;
+    private const int FooterLogical = 40;
+    private static readonly string OpenText = L("Ver tudo");
 
-    /// <summary>Splits <paramref name="area" /> into a 2-column grid of KPI tiles and returns tile <paramref name="index" />.</summary>
-    protected Rectangle KpiTile(Rectangle area, int index, int tileHeightLogical = 48)
+    public int HeightForWidth(int width) => LogicalToDeviceUnits(HeaderLogical + FigureLogical + (MaxRows * RowLogical) + FooterLogical);
+
+    /// <summary>Draws in the space left under the lines of detail (nothing by default).</summary>
+    protected virtual void DrawExtra(Graphics g, Theme theme, Rectangle area)
     {
-        int gapX = LogicalToDeviceUnits(KpiGapLogical);
-        int gapY = LogicalToDeviceUnits(KpiGapLogical);
-        int width = (area.Width - gapX) / 2;
-        int height = LogicalToDeviceUnits(tileHeightLogical);
-        return new Rectangle(area.X + (index % 2 * (width + gapX)), area.Y + (index / 2 * (height + gapY)), width, height);
     }
 
-    /// <summary>Theme color for a value against a warning and a critical threshold.</summary>
-    protected static Color? StateColor(Theme theme, float? value, float warn, float critical)
+    protected override void PaintContent(Graphics g, Theme theme)
     {
-        if (!value.HasValue)
-            return null;
+        int pad = LogicalToDeviceUnits(PadLogical);
+        int width = Width - (pad * 2);
+        int y = LogicalToDeviceUnits(HeaderLogical);
+        DrawHeader(g, theme, pad);
 
-        return value.Value >= critical ? theme.StateHotColor : value.Value >= warn ? theme.StateWarmColor : theme.StateCoolColor;
+        int gap = LogicalToDeviceUnits(24);
+        int figureWidth = (width - gap) / 2;
+        for (int i = 0; i < _figures.Length; i++)
+            DrawFigure(g, theme, _figures[i], new Rectangle(pad + (i * (figureWidth + gap)), y, figureWidth, LogicalToDeviceUnits(FigureLogical)));
+
+        y += LogicalToDeviceUnits(FigureLogical);
+        int row = LogicalToDeviceUnits(RowLogical);
+        using SolidBrush line = new(theme.LineColor);
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            Rectangle bounds = new(pad, y + (i * row), width, row);
+            g.FillRectangle(line, bounds.X, bounds.Y, bounds.Width, 1);
+            DrawRow(g, theme, bounds, _rows[i].Label, _rows[i].Value, _rows[i].Color ?? theme.ForegroundColor);
+        }
+
+        int free = (MaxRows - _rows.Count) * row;
+        if (free > 0)
+        {
+            Rectangle extra = new(pad, y + (_rows.Count * row), width, free);
+            DrawExtra(g, theme, extra);
+        }
+
+        DrawFooter(g, theme, new Rectangle(pad, y + (MaxRows * row) + LogicalToDeviceUnits(8), width, LogicalToDeviceUnits(22)));
     }
 
-    /// <summary>Sets the header badge from a value and its thresholds.</summary>
-    protected void SetBadge(float? value, float warn, float critical, string normal, string warning, string criticalText)
+    private void DrawHeader(Graphics g, Theme theme, int pad)
     {
-        if (!value.HasValue)
+        int iconBox = LogicalToDeviceUnits(32);
+        FluentStyle.FillRounded(g, Color.FromArgb(15, theme.ForegroundColor), new Rectangle(pad, pad, iconBox, iconBox), LogicalToDeviceUnits(8));
+        int inset = LogicalToDeviceUnits(8);
+        g.DrawImage(Icon, pad + inset, pad + inset, iconBox - (inset * 2), iconBox - (inset * 2));
+
+        int x = pad + iconBox + LogicalToDeviceUnits(12);
+        int right = Width - pad;
+        if (_badgeText != null)
+        {
+            // Soft pill: the state color at about 14% over the surface, with crisp text in the same color.
+            int height = LogicalToDeviceUnits(22);
+            int width = TextWidth(_badgeText, FluentStyle.UiFontSmallBold) + LogicalToDeviceUnits(20);
+            Rectangle badge = new(right - width, pad + ((iconBox - height) / 2), width, height);
+            FluentStyle.FillRounded(g, FluentStyle.Blend(theme.SurfaceColor, _badgeColor, 0.14), badge, height / 2f);
+            FluentStyle.DrawRounded(g, FluentStyle.Blend(theme.SurfaceColor, _badgeColor, 0.25), badge, height / 2f);
+            TextRenderer.DrawText(g, _badgeText, FluentStyle.UiFontSmallBold, badge, _badgeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            right = badge.Left - LogicalToDeviceUnits(10);
+        }
+
+        int half = iconBox / 2;
+        TextRenderer.DrawText(g, Title, FluentStyle.UiFontSemibold, new Rectangle(x, pad, right - x, half), theme.ForegroundColor, TextLeft);
+        TextRenderer.DrawText(g, Model, FluentStyle.UiFontSmall, new Rectangle(x, pad + half, right - x, half), theme.MutedForegroundColor, TextLeft);
+    }
+
+    // Label, number with the unit on the same baseline, bar.
+    private void DrawFigure(Graphics g, Theme theme, Figure figure, Rectangle bounds)
+    {
+        int label = LogicalToDeviceUnits(16);
+        TextRenderer.DrawText(g, figure.Label, FluentStyle.UiFontSmall, new Rectangle(bounds.X, bounds.Y, bounds.Width, label), theme.MutedForegroundColor, TextLeft);
+
+        string value = figure.Value ?? "--";
+        int height = LogicalToDeviceUnits(30);
+        int width = TextWidth(value, FluentStyle.DisplayFont);
+        TextRenderer.DrawText(g, value, FluentStyle.DisplayFont, new Rectangle(bounds.X, bounds.Y + label, bounds.Width, height), figure.Color ?? theme.ForegroundColor, TextLeft);
+        if (figure.Unit != null && figure.Value != null)
+        {
+            int unitX = width + LogicalToDeviceUnits(4);
+            TextRenderer.DrawText(g, figure.Unit, FluentStyle.UiFont, new Rectangle(bounds.X + unitX, bounds.Y + label + LogicalToDeviceUnits(4), bounds.Width - unitX, height - LogicalToDeviceUnits(4)),
+                theme.MutedForegroundColor, TextLeft);
+        }
+
+        if (figure.Ratio is not float ratio)
             return;
 
-        Theme theme = Theme.Current;
-        (BadgeText, BadgeColor) = value.Value >= critical ? (criticalText, theme.StateHotColor)
-            : value.Value >= warn ? (warning, theme.StateWarmColor)
-            : (normal, theme.StateCoolColor);
+        RectangleF bar = new(bounds.X, bounds.Y + label + height + LogicalToDeviceUnits(4), bounds.Width, LogicalToDeviceUnits(4));
+        FluentStyle.FillRounded(g, TrackColor(theme), bar, bar.Height / 2f);
+        bar.Width = Math.Max(bar.Height, bar.Width * Math.Clamp(ratio, 0f, 1f));
+        FluentStyle.FillRounded(g, figure.Color ?? theme.AccentColor, bar, bar.Height / 2f);
     }
 
-    protected void DrawSectionTitle(Graphics g, string title, Rectangle area, int y, Theme theme, string rightText = null)
-    {
-        Rectangle bounds = new(area.X, y, area.Width, LogicalToDeviceUnits(14));
-        TextRenderer.DrawText(g, title, FluentStyle.UiFontSmallBold, bounds, theme.MutedForegroundColor,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-        if (rightText != null)
-        {
-            TextRenderer.DrawText(g, rightText, FluentStyle.MonoFont, bounds, theme.ForegroundColor,
-                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-        }
-    }
-
-    /// <summary>Usage bar under a section title; the fill turns warm/hot past the given ratios.</summary>
-    protected void DrawUsageBar(Graphics g, Theme theme, Rectangle area, int y, float ratio, float warn, float critical)
-    {
-        Rectangle bounds = new(area.X, y + LogicalToDeviceUnits(2), area.Width, LogicalToDeviceUnits(BarLogical));
-        Color fill = ratio > critical ? theme.StateHotColor : ratio > warn ? theme.StateWarmColor : theme.AccentColor;
-        DrawProgressBar(g, bounds, ratio, fill, TrackColor(theme));
-    }
-
-    /// <summary>Thickness of every progress bar (usage and KPI), in logical units.</summary>
-    private const int BarLogical = 3;
-
-    /// <summary>Very quiet bar track: the muted foreground at about 12% opacity.</summary>
+    /// <summary>Quiet background of the bars.</summary>
     protected static Color TrackColor(Theme theme) => Color.FromArgb(30, theme.MutedForegroundColor);
 
-    protected void DrawProgressBar(Graphics g, Rectangle bounds, float ratio, Color fill, Color background)
+    // The value keeps its space; the label gives way.
+    private void DrawRow(Graphics g, Theme theme, Rectangle bounds, string label, string value, Color color)
     {
-        if (bounds.Width <= 0 || bounds.Height <= 0)
-            return;
-
-        FluentStyle.FillRounded(g, background, bounds, bounds.Height / 2f);
-        float clamped = Math.Clamp(ratio, 0f, 1f);
-        if (clamped > 0.01f)
-        {
-            int width = Math.Min(bounds.Width, Math.Max(bounds.Height, (int)(bounds.Width * clamped)));
-            FluentStyle.FillRounded(g, fill, new Rectangle(bounds.X, bounds.Y, width, bounds.Height), bounds.Height / 2f);
-        }
+        int gap = LogicalToDeviceUnits(12);
+        int labelWidth = Math.Min(TextWidth(label, FluentStyle.UiFontSmall), bounds.Width / 2);
+        TextRenderer.DrawText(g, label, FluentStyle.UiFontSmall, new Rectangle(bounds.X, bounds.Y, labelWidth, bounds.Height), theme.MutedForegroundColor, TextLeft);
+        TextRenderer.DrawText(g, value, FluentStyle.UiFontSmallBold, new Rectangle(bounds.X + labelWidth + gap, bounds.Y, bounds.Width - labelWidth - gap, bounds.Height), color, TextRight);
     }
 
-    protected void DrawKpiBox(Graphics g, Rectangle bounds, string label, string value, string unit, float? ratio, Color? valueColor, Theme theme)
+    // How the day went, and where a click leads.
+    private void DrawFooter(Graphics g, Theme theme, Rectangle bounds)
     {
-        if (bounds.Width <= 10 || bounds.Height <= 10)
-            return;
-
-        int pad = LogicalToDeviceUnits(10);
-
-        // Flat block: a subtle elevation over the card surface and a hairline at about 35% opacity.
-        FluentStyle.FillRounded(g, FluentStyle.Blend(theme.SurfaceColor, theme.SubtleSurfaceColor, 0.55), bounds, LogicalToDeviceUnits(6));
-        FluentStyle.DrawRounded(g, Color.FromArgb(90, theme.SurfaceStrokeColor), bounds, LogicalToDeviceUnits(6));
-
-        Rectangle labelBounds = new(bounds.X + pad, bounds.Y + pad - 3, bounds.Width - (pad * 2), LogicalToDeviceUnits(12));
-        TextRenderer.DrawText(g, label.ToUpperInvariant(), FluentStyle.UiFontMini, labelBounds, theme.MutedForegroundColor,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
-
-        string text = value ?? "--";
-        Size valueSize = TextRenderer.MeasureText(text, FluentStyle.MonoFontKpi, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-        Rectangle valueBounds = new(bounds.X + pad, bounds.Y + LogicalToDeviceUnits(16), Math.Min(valueSize.Width, bounds.Width - (pad * 2)), LogicalToDeviceUnits(18));
-        TextRenderer.DrawText(g, text, FluentStyle.MonoFontKpi, valueBounds, valueColor ?? theme.ForegroundColor,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-
-        // The unit follows the number in a lighter tone so the eye lands on the figure first.
-        int unitX = valueBounds.Right + LogicalToDeviceUnits(4);
-        if (!string.IsNullOrEmpty(unit) && bounds.Right - pad - unitX > 4)
+        if (Clickable)
         {
-            TextRenderer.DrawText(g, unit, FluentStyle.UiFontSmall, new Rectangle(unitX, bounds.Y + LogicalToDeviceUnits(18), bounds.Right - pad - unitX, LogicalToDeviceUnits(14)),
-                FluentStyle.Blend(theme.SurfaceColor, theme.MutedForegroundColor, 0.8), TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+            Color color = Hovered ? theme.AccentColor : theme.MutedForegroundColor;
+            int link = TextWidth(OpenText, FluentStyle.UiFontSmall) + LogicalToDeviceUnits(12);
+            TextRenderer.DrawText(g, OpenText, FluentStyle.UiFontSmall, new Rectangle(bounds.Right - link, bounds.Y, link, bounds.Height), color, TextLeft);
+            using Pen chevron = new(color, 1.25f);
+            DrawChevron(g, chevron, bounds.Right - LogicalToDeviceUnits(3), bounds.Y + (bounds.Height / 2f));
+            bounds.Width -= link + LogicalToDeviceUnits(PadLogical);
         }
 
-        if (ratio.HasValue)
-        {
-            int barHeight = LogicalToDeviceUnits(BarLogical);
-            Rectangle bar = new(bounds.X + pad, bounds.Bottom - pad - barHeight + 2, bounds.Width - (pad * 2), barHeight);
-            DrawProgressBar(g, bar, ratio.Value, valueColor ?? theme.AccentColor, TrackColor(theme));
-        }
+        TextRenderer.DrawText(g, _note, FluentStyle.UiFontSmall, bounds, theme.MutedForegroundColor, TextLeft);
     }
 }

@@ -4,130 +4,93 @@
 // All Rights Reserved.
 
 using System;
-using System.Drawing;
-using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
-using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using StorageDeviceLhm = LibreHardwareMonitor.Hardware.Storage.StorageDevice;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 
-/// <summary>Drive card: used space bar, temperature, SMART health and read/write rates.</summary>
+/// <summary>Drive card: used space, temperature, SMART verdict, remaining life and read/write rates.</summary>
 public sealed class StorageBentoCard : BentoCardBase
 {
-    private float? _temp;
-    private float? _lifeRemaining;
-    private float? _usedSpacePercent;
-    private float? _totalGb;
-    private float? _freeGb;
-    private float? _readBytes;
-    private float? _writeBytes;
-
     private static readonly TimeSpan HealthInterval = TimeSpan.FromSeconds(5);
     private DiskHealthReport _health;
     private DateTime _healthTime;
 
-    public StorageBentoCard()
+    public StorageBentoCard() : base(L("Disco"), HardwareType.Storage)
     {
-        Icon = FluentIcons.ForHardware(HardwareType.Storage);
-        Title = L("Unidade de Armazenamento");
-        Subtitle = L("Saúde SMART e ocupação");
     }
-
-    // Two KPI rows are 2 x 48 + the 10 px KPI gap tall.
-    private const int KpiRowsLogical = 106;
-
-    // The space caption and bar, two KPI rows, a gap, the main health reason and a bottom margin so that line is never clipped.
-    protected override int SummaryHeight => 26 + 14 + KpiRowsLogical + 8 + 20 + 12;
 
     public void UpdateSensors(IHardware storage)
     {
-        if (storage == null)
-            return;
-
         // Cards are reused by position; a different drive must not inherit the cached verdict.
         if (!ReferenceEquals(Hardware, storage))
             _health = null;
 
-        Hardware = storage;
-        Title = storage.Name;
-
-        _totalGb = SensorLookup.ToGigabytes(SensorLookup.Find(storage, SensorType.Data, "Total")?.Value);
-        _freeGb = SensorLookup.ToGigabytes(SensorLookup.Find(storage, SensorType.Data, "Free")?.Value);
-        _temp = SensorLookup.FindOrFirst(storage, SensorType.Temperature)?.Value;
-        _usedSpacePercent = SensorLookup.Find(storage, SensorType.Load, "Used Space")?.Value;
-        _readBytes = SensorLookup.Find(storage, SensorType.Throughput, "Read")?.Value;
-        _writeBytes = SensorLookup.Find(storage, SensorType.Throughput, "Write")?.Value;
-
-        // Same verdict as the "Saúde dos discos" page; re-evaluated at most every few seconds.
-        DateTime now = DateTime.UtcNow;
-        if (storage is StorageDeviceLhm device && (_health == null || now - _healthTime >= HealthInterval))
-        {
-            try
-            {
-                _health = DiskHealthEvaluator.Evaluate(device.Storage, device.BytesWrittenSinceBoot, TimeSpan.FromMilliseconds(Environment.TickCount64));
-                _healthTime = now;
-            }
-            catch (Exception)
-            {
-                // Keep the previous verdict if the drive changes mid-read.
-            }
-        }
-
-        _lifeRemaining = _health?.LifePercent ?? SensorLookup.Find(storage, SensorType.Level, "Remaining", "Life", "Health")?.Value;
-
-        if (_health != null)
-        {
-            Theme theme = Theme.Current;
-            (BadgeText, BadgeColor) = _health.Level switch
-            {
-                DiskHealthLevel.Good => (L("Bom"), theme.StateCoolColor),
-                DiskHealthLevel.Caution => (L("Atenção"), theme.StateWarmColor),
-                DiskHealthLevel.Bad => (L("Mau"), theme.StateHotColor),
-                _ => (L("Sem dados SMART"), theme.MutedForegroundColor)
-            };
-        }
-        else
-        {
-            SetBadge(_temp, 65f, 80f, L("Saudável"), L("Quente"), L("Crítico"));
-        }
-
-        EndUpdate();
-    }
-
-    protected override void DrawSummary(Graphics g, Theme theme, Rectangle area)
-    {
-        float ratio = Math.Clamp(_usedSpacePercent.GetValueOrDefault() / 100f, 0f, 1f);
-        string space = _totalGb is > 1f
-            ? $"{Math.Max(0f, _totalGb.Value - _freeGb.GetValueOrDefault()):F0} / {_totalGb.Value:F0} GB ({ratio * 100f:F0}%)"
-            : _usedSpacePercent.HasValue ? $"{_usedSpacePercent.Value:F0}%" : "--";
-
-        DrawSectionTitle(g, L("ESPAÇO EM DISCO"), area, area.Y, theme, space);
-        DrawUsageBar(g, theme, area, area.Y + LogicalToDeviceUnits(18), ratio, 0.75f, 0.9f);
-
-        Rectangle tiles = new(area.X, area.Y + LogicalToDeviceUnits(26 + 14), area.Width, area.Height);
-        DrawKpiBox(g, KpiTile(tiles, 0), L("Temperatura"), _temp?.ToString("F1"), "°C", _temp / 100f, StateColor(theme, _temp, 50f, 65f), theme);
-        Color? healthColor = _health?.Level switch
-        {
-            DiskHealthLevel.Bad => theme.StateHotColor,
-            DiskHealthLevel.Caution => theme.StateWarmColor,
-            _ => null
-        };
-        string healthLabel = _health == null ? L("Saúde SMART") : _health.IsHdd ? L("Saúde (estimada)") : L("Vida (reportada)");
-        DrawKpiBox(g, KpiTile(tiles, 1), healthLabel, _lifeRemaining?.ToString("F0"), "%", _lifeRemaining / 100f, healthColor, theme);
-        DrawKpiBox(g, KpiTile(tiles, 2), L("Leitura"), SensorLookup.FormatThroughput(_readBytes.GetValueOrDefault()), string.Empty, null, null, theme);
-        DrawKpiBox(g, KpiTile(tiles, 3), L("Escrita"), SensorLookup.FormatThroughput(_writeBytes.GetValueOrDefault()), string.Empty, null, null, theme);
-
-        DrawHealthReason(g, theme, new Rectangle(area.X, area.Y + LogicalToDeviceUnits(26 + 14 + KpiRowsLogical + 8), area.Width, LogicalToDeviceUnits(20)));
-    }
-
-    /// <summary>The most serious reason behind the verdict; full list on the "Saúde dos discos" page.</summary>
-    private void DrawHealthReason(Graphics g, Theme theme, Rectangle bounds)
-    {
-        if (_health == null)
+        if (!BeginUpdate(storage))
             return;
+
+        UpdateHealth(storage);
+        float? temperature = SensorLookup.FindOrFirst(storage, SensorType.Temperature)?.Value;
+        SetFigures(Percent(L("Espaço ocupado"), SensorLookup.Find(storage, SensorType.Load, "Used Space")?.Value, 85f, 95f), Temperature(temperature, 55f, 70f));
+
+        float? freeGb = UnitManager.BytesToGigaBytes(SensorLookup.Find(storage, SensorType.Data, "Free")?.Value);
+        float? totalGb = UnitManager.BytesToGigaBytes(SensorLookup.Find(storage, SensorType.Data, "Total")?.Value);
+        AddRow(L("Espaço livre"), freeGb is float free && totalGb is float total ? L($"{free:F0} de {total:F0} GB") : null);
+
+        float? life = _health?.LifePercent ?? SensorLookup.Find(storage, SensorType.Level, "Remaining", "Life", "Health")?.Value;
+        AddRow(_health is { IsHdd: true } ? L("Saúde (estimada)") : L("Vida restante"), life?.ToString("0 '%'"));
+        AddRow(L("Leitura e escrita"), Rates(storage));
+
+        if (_health == null)
+            SetBadge(temperature, 55f, 70f);
+        else
+            ShowVerdict();
+    }
+
+    private static string Rates(IHardware storage) =>
+        SensorLookup.Find(storage, SensorType.Throughput, "Read")?.Value is float read && SensorLookup.Find(storage, SensorType.Throughput, "Write")?.Value is float write
+            ? $"{SensorLookup.FormatThroughput(read)}  ·  {SensorLookup.FormatThroughput(write)}"
+            : null;
+
+    // Same verdict as the "Saúde dos discos" page; evaluated again at most every few seconds.
+    private void UpdateHealth(IHardware storage)
+    {
+        DateTime now = DateTime.UtcNow;
+        if (storage is not StorageDeviceLhm device || (_health != null && now - _healthTime < HealthInterval))
+            return;
+
+        try
+        {
+            _health = DiskHealthEvaluator.Evaluate(device.Storage, device.BytesWrittenSinceBoot, TimeSpan.FromMilliseconds(Environment.TickCount64));
+            _healthTime = now;
+        }
+        catch (Exception)
+        {
+            // Keep the previous verdict if the drive changes mid-read.
+        }
+    }
+
+    // The badge and, on the last line, the most serious reason behind it (the full list is on the "Saúde dos discos" page).
+    private void ShowVerdict()
+    {
+        Theme theme = Theme.Current;
+        switch (_health.Level)
+        {
+            case DiskHealthLevel.Good:
+                SetBadge(L("Bom"), theme.StateCoolColor);
+                break;
+            case DiskHealthLevel.Caution:
+                SetBadge(L("Atenção"), theme.StateWarmColor);
+                break;
+            case DiskHealthLevel.Bad:
+                SetBadge(L("Mau"), theme.StateHotColor);
+                break;
+            default:
+                SetBadge(L("Sem dados SMART"), theme.MutedForegroundColor);
+                return;
+        }
 
         DiskFinding? top = null;
         foreach (DiskFinding f in _health.Findings)
@@ -136,18 +99,9 @@ public sealed class StorageBentoCard : BentoCardBase
                 top = f;
         }
 
-        (string text, Color dot) = top is DiskFinding finding
-            ? (finding.Text, finding.Severity == DiskFindingSeverity.Bad ? theme.StateHotColor : theme.StateWarmColor)
-            : _health.Level == DiskHealthLevel.Unknown
-                ? (L("Sem dados SMART para avaliar este disco."), theme.MutedForegroundColor)
-                : (L("Sem problemas detetados nos dados SMART."), theme.StateCoolColor);
-
-        int size = LogicalToDeviceUnits(6);
-        using (SolidBrush brush = new(dot))
-            g.FillEllipse(brush, bounds.X, bounds.Y + ((bounds.Height - size) / 2), size, size);
-
-        Rectangle textBounds = new(bounds.X + size + LogicalToDeviceUnits(8), bounds.Y, bounds.Width - size - LogicalToDeviceUnits(8), bounds.Height);
-        TextRenderer.DrawText(g, text, FluentStyle.UiFontSmall, textBounds, top.HasValue ? theme.ForegroundColor : theme.MutedForegroundColor,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        if (top is DiskFinding finding)
+            AddRow(L("A rever"), finding.Text, finding.Severity == DiskFindingSeverity.Bad ? theme.StateHotColor : theme.StateWarmColor);
+        else
+            AddRow(L("Estado"), L("sem problemas detetados"));
     }
 }

@@ -23,6 +23,7 @@ public sealed class HealthHeader : Control, IThemedControl
     private readonly (string Value, string Caption)[] _figures = new (string, string)[3];
     private string _title = string.Empty;
     private string _subtitle = string.Empty;
+    private int _figureCount;
     private RuleSeverity _severity;
     private Pen _glyphPen;
 
@@ -45,16 +46,35 @@ public sealed class HealthHeader : Control, IThemedControl
         foreach (HistoryProblem p in a.Problems)
             episodes += p.Episodes;
         _figures[2] = (episodes.ToString(), episodes == 1 ? L("ocorrência") : L("ocorrências"));
+        _figureCount = 3;
         SetVerdict(a, L("Veja o que fazer mais abaixo."));
     }
 
-    /// <summary>The day so far, for the overview: hottest moments and the program used the most.</summary>
+    /// <summary>
+    /// The day so far, for the overview. A problem that is already over is told as such, in the past: next to cards that show
+    /// everything normal, a red "there is a problem" would be a contradiction.
+    /// </summary>
     public void SetToday(HistoryAnalysis a)
     {
-        _figures[0] = (ChartData.Format(HistoryChannel.CpuTemp, a.Channels[(int)HistoryChannel.CpuTemp].Max), L("CPU, máximo hoje"));
-        _figures[1] = (ChartData.Format(HistoryChannel.GpuTemp, a.Channels[(int)HistoryChannel.GpuTemp].Max), L("GPU, máximo hoje"));
-        _figures[2] = a.Apps.Count > 0 ? (a.Apps[0].Name, L("mais usado hoje")) : (ChartData.FormatMinutes(a.RecordedMinutes), L("registadas hoje"));
-        SetVerdict(a, L("Clique para ver o que fazer."));
+        _figureCount = 0;
+        if (a.Apps.Count > 0)
+            _figures[_figureCount++] = (a.Apps[0].Name, L("mais usado hoje"));
+        _figures[_figureCount++] = (ChartData.FormatMinutes(a.RecordedMinutes), L("registadas hoje"));
+
+        List<HistoryProblem> alerts = a.Problems.FindAll(p => p.Rule.Severity == RuleSeverity.Alert);
+        if (alerts.Count == 0 || alerts.Exists(p => !p.IsOver))
+        {
+            SetVerdict(a, L("Clique para ver o que fazer."));
+            return;
+        }
+
+        HistoryProblem main = alerts[0];
+        string what = L($"{main.Rule.Title.ToLowerFirst()}, às {main.LastUtc.ToLocalTime():HH:mm}");
+        _severity = RuleSeverity.Stable;
+        _title = L("Agora está tudo bem");
+        _subtitle = (alerts.Count == 1 ? L($"Hoje houve um problema, que já passou: {what}.") : L($"Hoje houve {alerts.Count} problemas, que já passaram. O principal: {what}."))
+                    + " " + (main.DescribeCulprit() ?? L("Clique para ver o que fazer."));
+        ShowVerdict();
     }
 
     private void SetVerdict(HistoryAnalysis a, string hint)
@@ -66,6 +86,11 @@ public sealed class HealthHeader : Control, IThemedControl
             : L("Está tudo bem com o PC");
         _subtitle = a.Problems.Count > 0 ? L($"O principal: {a.Problems[0].Rule.Title.ToLowerFirst()}. {hint}")
             : L("Temperaturas, memória e consumo em segundo plano dentro do normal.");
+        ShowVerdict();
+    }
+
+    private void ShowVerdict()
+    {
         AccessibleName = _title + ". " + _subtitle;
         Invalidate();
     }
@@ -99,7 +124,7 @@ public sealed class HealthHeader : Control, IThemedControl
         // The figures give way before the sentence does.
         int figure = LogicalToDeviceUnits(FigureLogicalWidth);
         int left = pad + badge + LogicalToDeviceUnits(16);
-        int shown = Math.Clamp((Width - left - LogicalToDeviceUnits(300)) / figure, 0, _figures.Length);
+        int shown = Math.Clamp((Width - left - LogicalToDeviceUnits(300)) / figure, 0, _figureCount);
         int textWidth = Width - left - (shown * figure) - pad;
         int titleHeight = FluentStyle.DisplayFont.Height;
         int subHeight = FluentStyle.UiFont.Height + 2;

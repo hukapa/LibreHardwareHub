@@ -19,11 +19,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         private static Font _uiFontSemibold;
         private static Font _uiFontSmall;
         private static Font _uiFontSmallBold;
-        private static Font _uiFontMini;
         private static Font _displayFont;
-        private static Font _monoFont;
         private static Font _monoFontSmall;
-        private static Font _monoFontKpi;
         private static Color? _systemAccent;
 
         private static StringFormat _formatEllipsisNoWrap;
@@ -47,20 +44,11 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         /// <summary>8pt bold UI font for group headers and category captions.</summary>
         public static Font UiFontSmallBold => _uiFontSmallBold ??= CreateUiFont(FontStyle.Bold, 8f);
 
-        /// <summary>7pt regular UI font for compact core matrix labels.</summary>
-        public static Font UiFontMini => _uiFontMini ??= CreateUiFont(FontStyle.Regular, 7f);
-
         /// <summary>17pt display font for the headline number of a card.</summary>
         public static Font DisplayFont => _displayFont ??= CreateDisplayFont(17f);
 
-        /// <summary>9pt monospace font for telemetry numbers.</summary>
-        public static Font MonoFont => _monoFont ??= CreateMonoFont(9f, FontStyle.Bold);
-
         /// <summary>7.5pt monospace font for compact core load badges.</summary>
         public static Font MonoFontSmall => _monoFontSmall ??= CreateMonoFont(7.5f, FontStyle.Bold);
-
-        /// <summary>11.5pt monospace font for KPI metric values.</summary>
-        public static Font MonoFontKpi => _monoFontKpi ??= CreateMonoFont(11.5f, FontStyle.Bold);
 
         public static StringFormat FormatEllipsisNoWrap => _formatEllipsisNoWrap ??= new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
         public static StringFormat FormatCenter => _formatCenter ??= new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.None };
