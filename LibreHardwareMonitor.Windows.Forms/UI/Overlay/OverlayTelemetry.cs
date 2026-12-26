@@ -289,10 +289,10 @@ public sealed class OverlayTelemetry
     // every format falls back to the used amount, as before.
     private OverlayReading Vram(int format)
     {
-        if (SensorLookup.ToGigabytes(_vramUsed?.Value) is not float used)
+        if (UnitManager.BytesToGigaBytes(_vramUsed?.Value) is not float used)
             return new OverlayReading("--");
 
-        float total = SensorLookup.ToGigabytes(_vramTotal?.Value) ?? (SensorLookup.ToGigabytes(_vramFree?.Value) is float free ? used + free : 0f);
+        float total = UnitManager.BytesToGigaBytes(_vramTotal?.Value) ?? (UnitManager.BytesToGigaBytes(_vramFree?.Value) is float free ? used + free : 0f);
         if (total <= 0.1f)
             return new OverlayReading($"{used:F1} GB");
 
@@ -309,10 +309,10 @@ public sealed class OverlayTelemetry
 
     private OverlayReading Memory(int format)
     {
-        if (SensorLookup.ToGigabytes(_ramUsed?.Value) is not float used)
+        if (UnitManager.BytesToGigaBytes(_ramUsed?.Value) is not float used)
             return new OverlayReading("--");
 
-        float total = used + SensorLookup.ToGigabytes(_ramAvailable?.Value).GetValueOrDefault();
+        float total = used + UnitManager.BytesToGigaBytes(_ramAvailable?.Value).GetValueOrDefault();
         float percent = _ramLoad?.Value ?? (total > 0.1f ? used / total * 100f : 0f);
         string text = format switch
         {

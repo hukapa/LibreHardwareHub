@@ -244,22 +244,6 @@ public static class SensorLookup
         return false;
     }
 
-    /// <summary>Normalizes a memory/data reading to gigabytes whatever unit the driver reports it in.</summary>
-    public static float? ToGigabytes(float? value)
-    {
-        if (!value.HasValue)
-            return null;
-
-        float v = value.Value;
-        if (v > 100_000_000f) // raw bytes
-            return v / (1024f * 1024f * 1024f);
-        if (v > 50_000f) // kilobytes
-            return v / (1024f * 1024f);
-        if (v > 100f) // megabytes
-            return v / 1024f;
-
-        return v; // already gigabytes
-    }
 
     public static string FormatThroughput(float bytesPerSecond)
     {
@@ -290,7 +274,7 @@ public static class SensorLookup
             SensorType.Frequency => $"{v:F0} Hz",
             SensorType.Fan => $"{v:F0} RPM",
             SensorType.Flow => $"{v:F0} L/h",
-            SensorType.Data => $"{ToGigabytes(v).GetValueOrDefault():F1} GB",
+            SensorType.Data => UnitManager.BytesToString(v),
             SensorType.Throughput => FormatThroughput(v),
             SensorType.TimeSpan => TimeSpan.FromSeconds(v).ToString("g"),
             SensorType.Timing => $"{v:F0} ns",

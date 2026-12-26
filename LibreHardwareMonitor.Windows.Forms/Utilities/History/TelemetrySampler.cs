@@ -64,7 +64,7 @@ public sealed class TelemetrySampler
         values[(int)HistoryChannel.GpuLoad] = Read(_gpuLoad);
         values[(int)HistoryChannel.GpuPower] = Read(_gpuPower);
         values[(int)HistoryChannel.GpuClock] = Read(_gpuClock);
-        values[(int)HistoryChannel.VramUsedMb] = SensorLookup.ToGigabytes(_vramUsed?.Value) is float gb ? gb * 1024f : float.NaN;
+        values[(int)HistoryChannel.VramUsedMb] = UnitManager.BytesToGigaBytes(_vramUsed?.Value) is float gb ? gb * 1024f : float.NaN;
         values[(int)HistoryChannel.DiskTemp] = Read(_diskTemp);
         values[(int)HistoryChannel.DiskActivity] = Read(_diskActivity);
 
