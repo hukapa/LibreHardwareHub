@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI;
+using LibreHardwareMonitor.Windows.Forms.UI.FanControl;
 using LibreHardwareMonitor.Windows.Forms.UI.Overlay.Fps;
 
 namespace LibreHardwareMonitor.Windows.Forms.Utilities.History;
@@ -24,7 +25,7 @@ public sealed class TelemetrySampler
 
     private readonly List<ISensor> _cpuClocks = new();
     private readonly List<ISensor> _fans = new();
-    private readonly HashSet<ISensor> _fanSeenSpinning = new();
+    private readonly Dictionary<ISensor, FanSpinConfirmation> _fanSpin = new();
 
     private ISensor _cpuTemp, _cpuDistanceToTjMax, _cpuLoad, _cpuPower;
     private ISensor _gpuTemp, _gpuHotSpot, _gpuLoad, _gpuPower, _gpuClock, _vramUsed;
@@ -42,7 +43,7 @@ public sealed class TelemetrySampler
     public void Invalidate()
     {
         _age = RebindSamples;
-        _fanSeenSpinning.Clear();
+        _fanSpin.Clear();
     }
 
     /// <summary>Fills <paramref name="values" /> (one per channel, NaN when missing) and the system context.</summary>
@@ -151,7 +152,7 @@ public sealed class TelemetrySampler
         }
     }
 
-    // Minimum over the fans seen spinning since the hardware last changed (a fan that never turned is not connected),
+    // Minimum over the fans seen spinning since the hardware last changed (a fan that never kept turning is not connected),
     // and the average over the same fans. A fan that stops after having turned shows up as a minimum of 0.
     private void ReadFans(out float min, out float avg)
     {
@@ -159,15 +160,16 @@ public sealed class TelemetrySampler
         avg = float.NaN;
         double sum = 0;
         int count = 0;
+        long now = Environment.TickCount64;
         for (int i = 0; i < _fans.Count; i++)
         {
             ISensor fan = _fans[i];
             if (fan.Value is not float rpm)
                 continue;
 
-            if (rpm > 0)
-                _fanSeenSpinning.Add(fan);
-            if (!_fanSeenSpinning.Contains(fan))
+            if (!_fanSpin.TryGetValue(fan, out FanSpinConfirmation spin))
+                _fanSpin[fan] = spin = new FanSpinConfirmation();
+            if (!spin.Observe(rpm, now))
                 continue;
 
             if (count == 0 || rpm < min)

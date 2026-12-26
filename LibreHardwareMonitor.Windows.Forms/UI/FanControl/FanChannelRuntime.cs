@@ -19,7 +19,6 @@ public sealed class FanChannelRuntime
     private const float HardThermalThresholdC = 90.0f;
     private const float HardThermalReleaseC = 82.0f;
     private const float StallMinPwm = 35.0f;
-    private const float StallRpmThreshold = 50.0f;
     private const long StallConfirmMs = 8000;
 
     /// <summary>How long "Identify" keeps the channel at 100 %.</summary>
@@ -27,7 +26,7 @@ public sealed class FanChannelRuntime
 
     private readonly List<(long TimeMs, float Temp)> _tempHistory = new();
     private bool _holdsManualControl;
-    private bool _hasSeenRpm;
+    private readonly FanSpinConfirmation _spin = new();
     private long _stallSinceMs;
     private long _identifyUntilMs;
     private FanCalibrationRun _cal;
@@ -68,8 +67,8 @@ public sealed class FanChannelRuntime
     public bool IsManaged =>
         Config.Mode != FanChannelMode.DefaultBios && FanRolePolicy.AllowsMode(Config.Role, Config.Mode);
 
-    /// <summary>The channel has reported rotation at least once (an empty header never does).</summary>
-    public bool HasSeenRpm => _hasSeenRpm;
+    /// <summary>The channel has reported sustained rotation (an empty header never does; a corrupted reading does not count).</summary>
+    public bool HasSeenRpm => _spin.Confirmed;
 
     /// <summary>
     /// Lowest duty a managed channel may receive: the role minimum, raised to just above the stall point
@@ -235,17 +234,17 @@ public sealed class FanChannelRuntime
     private void UpdateStall(long nowMs)
     {
         float? rpm = RpmSensor?.Value;
+        bool seenSpinning = _spin.Observe(rpm, nowMs);
 
-        if (rpm.HasValue && rpm.Value > StallRpmThreshold)
+        if (rpm > FanSpinConfirmation.SpinRpm)
         {
-            _hasSeenRpm = true;
             _stallSinceMs = 0;
             Stalled = false;
             return;
         }
 
         // Only a channel that has been seen spinning can "stall": empty headers read 0 RPM forever.
-        if (!_hasSeenRpm || !rpm.HasValue)
+        if (!seenSpinning || !rpm.HasValue)
         {
             _stallSinceMs = 0;
             Stalled = false;
