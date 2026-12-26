@@ -20,6 +20,7 @@ public sealed class FanChannelRuntime
     private const float HardThermalReleaseC = 82.0f;
     private const float StallMinPwm = 35.0f;
     private const long StallConfirmMs = 8000;
+    private const int RecoverSamples = 3;
 
     /// <summary>How long "Identify" keeps the channel at 100 %.</summary>
     public const int IdentifyDurationMs = 8000;
@@ -28,6 +29,7 @@ public sealed class FanChannelRuntime
     private bool _holdsManualControl;
     private readonly FanSpinConfirmation _spin = new();
     private long _stallSinceMs;
+    private int _recoverSamples;
     private long _identifyUntilMs;
     private FanCalibrationRun _cal;
     private bool _calibrationEvent;
@@ -238,10 +240,16 @@ public sealed class FanChannelRuntime
 
         if (rpm > FanSpinConfirmation.SpinRpm)
         {
+            // One corrupted reading must not clear the alert of a stopped fan, only to raise it again seconds later.
+            if (Stalled && ++_recoverSamples < RecoverSamples)
+                return;
+
             _stallSinceMs = 0;
             Stalled = false;
             return;
         }
+
+        _recoverSamples = 0;
 
         // Only a channel that has been seen spinning can "stall": empty headers read 0 RPM forever.
         if (!seenSpinning || !rpm.HasValue)
