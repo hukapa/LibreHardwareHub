@@ -6,18 +6,12 @@ public class LpcAcpiEc
 
     public byte ReadPort(byte port)
     {
-        long[] inArray = new long[1];
-        inArray[0] = port;
-        long[] outArray = _pawnIO.Execute("ioctl_pio_read", inArray, 1);
-        return (byte)outArray[0];
+        return (byte)_pawnIO.ExecuteSingle("ioctl_pio_read", [port]);
     }
 
     public void WritePort(byte port, byte value)
     {
-        long[] inArray = new long[2];
-        inArray[0] = port;
-        inArray[1] = value;
-        _pawnIO.Execute("ioctl_pio_write", inArray, 0);
+        _pawnIO.ExecuteVoid("ioctl_pio_write", [port, value]);
     }
 
     public void Close() => _pawnIO.Close();

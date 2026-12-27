@@ -8,21 +8,9 @@ public class AmdFamily0F
 
     public bool ReadMsr(uint index, out uint eax, out uint edx)
     {
-        long[] inArray = new long[1];
-        inArray[0] = index;
-        eax = 0;
-        edx = 0;
-        try
-        {
-            long[] outArray = _pawnIO.Execute("ioctl_read_msr", inArray, 1);
-            eax = (uint)outArray[0];
-            edx = (uint)(outArray[0] >> 32);
-        }
-        catch
-        {
-            return false;
-        }
-
+        long value = _pawnIO.ExecuteSingle("ioctl_read_msr", [index]);
+        eax = (uint)value;
+        edx = (uint)(value >> 32);
         return true;
     }
 
@@ -36,11 +24,7 @@ public class AmdFamily0F
 
     public uint GetThermtrip(int cpuIndex, uint coreIndex)
     {
-        long[] inArray = new long[2];
-        inArray[0] = cpuIndex;
-        inArray[1] = coreIndex;
-        long[] outArray = _pawnIO.Execute("ioctl_get_thermtrip", inArray, 1);
-        return (uint)outArray[0];
+        return (uint)_pawnIO.ExecuteSingle("ioctl_get_thermtrip", [cpuIndex, coreIndex]);
     }
 
     public void Close() => _pawnIO.Close();

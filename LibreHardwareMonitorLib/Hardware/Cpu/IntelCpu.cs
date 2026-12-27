@@ -636,7 +636,6 @@ internal sealed class IntelCpu : GenericCpu
             double newBusClock = 0;
             for (int i = 0; i < _coreClocks.Length; i++)
             {
-                System.Threading.Thread.Sleep(1);
                 if (_pawnModule.ReadMsr(IA32_PERF_STATUS, out eax, out _, _cpuId[i][0].Affinity))
                 {
                     newBusClock = TimeStampCounterFrequency / _timeStampCounterMultiplier;

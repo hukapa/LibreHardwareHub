@@ -6,60 +6,27 @@ public class AmdFamily17
 
     public uint ReadSmn(uint offset)
     {
-        long[] result = _pawnIo.Execute("ioctl_read_smn", [offset], 1);
-        return (uint)result[0];
+        return (uint)_pawnIo.ExecuteSingle("ioctl_read_smn", [offset]);
     }
 
     public bool ReadMsr(uint index, out uint eax, out uint edx)
     {
-        long[] inArray = new long[1];
-        inArray[0] = index;
-        eax = 0;
-        edx = 0;
-        try
-        {
-            long[] outArray = _pawnIo.Execute("ioctl_read_msr", inArray, 1);
-            eax = (uint)outArray[0];
-            edx = (uint)(outArray[0] >> 32);
-        }
-        catch
-        {
-            return false;
-        }
-
+        long value = _pawnIo.ExecuteSingle("ioctl_read_msr", [index]);
+        eax = (uint)value;
+        edx = (uint)(value >> 32);
         return true;
     }
 
     public bool ReadMsr(uint index, out ulong eaxedx)
     {
-        long[] inArray = new long[1];
-        inArray[0] = index;
-        eaxedx = 0;
-        try
-        {
-            long[] outArray = _pawnIo.Execute("ioctl_read_msr", inArray, 1);
-            eaxedx = (ulong)outArray[0];
-        }
-        catch
-        {
-            return false;
-        }
-
+        eaxedx = (ulong)_pawnIo.ExecuteSingle("ioctl_read_msr", [index]);
         return true;
     }
 
     public bool WriteMsr(uint index, ulong value)
     {
-        try
-        {
-            long[] inArray = [(long)index, (long)value];
-            _pawnIo.Execute("ioctl_write_msr", inArray, 0);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
+        _pawnIo.ExecuteVoid("ioctl_write_msr", [index, (long)value]);
+        return true;
     }
 
     public bool WriteMsr(uint index, uint eax, uint edx)

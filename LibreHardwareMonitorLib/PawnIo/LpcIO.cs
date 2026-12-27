@@ -2,51 +2,41 @@
 
 internal class LpcIo
 {
-    private readonly long[] _doubleArgArray = new long[2];
     private readonly PawnIo _pawnIO = PawnIo.LoadModuleFromResource(typeof(LpcIo).Assembly, $"{nameof(LibreHardwareMonitor)}.Resources.PawnIo.LpcIO.bin");
-    private readonly long[] _singleArgArray = new long[1];
 
     public void SelectSlot(int slot)
     {
-        _singleArgArray[0] = slot;
-        _pawnIO.Execute("ioctl_select_slot", _singleArgArray, 0);
+        _pawnIO.ExecuteVoid("ioctl_select_slot", [slot]);
     }
 
     public void FindBars()
     {
-        _pawnIO.Execute("ioctl_find_bars", [], 0);
+        _pawnIO.ExecuteVoid("ioctl_find_bars", []);
     }
 
     public byte ReadPort(ushort port)
     {
-        _singleArgArray[0] = port;
-        return (byte)_pawnIO.Execute("ioctl_pio_inb", _singleArgArray, 1)[0];
+        return (byte)_pawnIO.ExecuteSingle("ioctl_pio_inb", [port]);
     }
 
     public void WritePort(ushort port, byte value)
     {
-        _doubleArgArray[0] = port;
-        _doubleArgArray[1] = value;
-        _pawnIO.Execute("ioctl_pio_outb", _doubleArgArray, 0);
+        _pawnIO.ExecuteVoid("ioctl_pio_outb", [port, value]);
     }
 
     public byte ReadByte(byte register)
     {
-        _singleArgArray[0] = register;
-        return (byte)_pawnIO.Execute("ioctl_superio_inb", _singleArgArray, 1)[0];
+        return (byte)_pawnIO.ExecuteSingle("ioctl_superio_inb", [register]);
     }
 
     public ushort ReadWord(byte register)
     {
-        _singleArgArray[0] = register;
-        return (ushort)_pawnIO.Execute("ioctl_superio_inw", _singleArgArray, 1)[0];
+        return (ushort)_pawnIO.ExecuteSingle("ioctl_superio_inw", [register]);
     }
 
     public void WriteByte(byte register, byte value)
     {
-        _doubleArgArray[0] = register;
-        _doubleArgArray[1] = value;
-        _pawnIO.Execute("ioctl_superio_outb", _doubleArgArray, 0);
+        _pawnIO.ExecuteVoid("ioctl_superio_outb", [register, value]);
     }
 
     public void Close() => _pawnIO.Close();

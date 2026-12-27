@@ -36,33 +36,19 @@ public class AmdFamily10
 
     public uint ReadMiscCtl(int cpu, uint offset)
     {
-        long[] result = _pawnIo.Execute("ioctl_read_miscctl", [cpu, offset], 1);
-        return (uint)result[0];
+        return (uint)_pawnIo.ExecuteSingle("ioctl_read_miscctl", [cpu, offset]);
     }
 
     public uint ReadSmu(uint offset)
     {
-        long[] result = _pawnIo.Execute("ioctl_read_smu", [offset], 1);
-        return (uint)result[0];
+        return (uint)_pawnIo.ExecuteSingle("ioctl_read_smu", [offset]);
     }
 
     public bool ReadMsr(uint index, out uint eax, out uint edx)
     {
-        long[] inArray = new long[1];
-        inArray[0] = index;
-        eax = 0;
-        edx = 0;
-        try
-        {
-            long[] outArray = _pawnIo.Execute("ioctl_read_msr", inArray, 1);
-            eax = (uint)outArray[0];
-            edx = (uint)(outArray[0] >> 32);
-        }
-        catch
-        {
-            return false;
-        }
-
+        long value = _pawnIo.ExecuteSingle("ioctl_read_msr", [index]);
+        eax = (uint)value;
+        edx = (uint)(value >> 32);
         return true;
     }
 

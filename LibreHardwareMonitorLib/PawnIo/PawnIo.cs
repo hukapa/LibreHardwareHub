@@ -15,6 +15,7 @@ public class PawnIo
 {
     private const uint DEVICE_TYPE = 41394u << 16;
     private const int FN_NAME_LENGTH = 32;
+    private const int MaxStackRequest = 64;
     private const uint IOCTL_PIO_EXECUTE_FN = 0x841 << 2;
     private const uint IOCTL_PIO_LOAD_BINARY = 0x821 << 2;
 
@@ -86,6 +87,7 @@ public class PawnIo
                 return new PawnIo(handle);
         }
 
+        handle.Dispose();
         return new PawnIo(null);
     }
 
@@ -95,32 +97,30 @@ public class PawnIo
             _handle.Close();
     }
 
-    public unsafe long[] Execute(string name, long[] input, int outLength)
+    public long[] Execute(string name, long[] input, int outLength)
     {
-        if (IsLoaded)
-        {
-            byte[] output = new byte[outLength * sizeof(long)];
-            byte[] totalInput = new byte[(input.Length * sizeof(long)) + FN_NAME_LENGTH];
-            Buffer.BlockCopy(Encoding.ASCII.GetBytes(name), 0, totalInput, 0, Math.Min(FN_NAME_LENGTH - 1, name.Length));
-            Buffer.BlockCopy(input, 0, totalInput, FN_NAME_LENGTH, input.Length * sizeof(long));
+        long[] output = new long[outLength];
+        if (ExecuteCore(name, input, output, out int read))
+            return read == outLength ? output : output[..read];
 
-            uint read = 0;
-
-            fixed (byte* pIn = totalInput, pOut = output)
-            {
-                if (PInvoke.DeviceIoControl((HANDLE)_handle.DangerousGetHandle(), (uint)ControlCode.Execute, pIn, (uint)totalInput.Length, pOut, (uint)output.Length, &read, null))
-                {
-                    long[] outp = new long[read / sizeof(long)];
-                    Buffer.BlockCopy(output, 0, outp, 0, (int)read);
-                    return outp;
-                }
-            }
-        }
-
-        return new long[outLength];
+        Array.Clear(output);
+        return output;
     }
 
-    public unsafe int ExecuteHr(string name, long[] inBuffer, uint inSize, long[] outBuffer, uint outSize, out uint returnSize)
+    /// <summary>
+    /// Runs a function that returns one value, without allocating anything: ports and MSRs are read hundreds of times per
+    /// update. Returns 0 when the driver refuses, like <see cref="Execute(string, long[], int)" />.
+    /// </summary>
+    internal long ExecuteSingle(string name, ReadOnlySpan<long> input)
+    {
+        long value = 0;
+        return ExecuteCore(name, input, new Span<long>(ref value), out int read) && read > 0 ? value : 0;
+    }
+
+    /// <summary>Runs a function that returns nothing, without allocating anything.</summary>
+    internal void ExecuteVoid(string name, ReadOnlySpan<long> input) => ExecuteCore(name, input, [], out _);
+
+    public int ExecuteHr(string name, long[] inBuffer, uint inSize, long[] outBuffer, uint outSize, out uint returnSize)
     {
         if (inBuffer.Length < inSize)
             throw new ArgumentOutOfRangeException(nameof(inSize));
@@ -128,31 +128,42 @@ public class PawnIo
         if (outBuffer.Length < outSize)
             throw new ArgumentOutOfRangeException(nameof(outSize));
 
+        returnSize = 0;
         if (!IsLoaded)
+            return 0;
+
+        if (ExecuteCore(name, inBuffer.AsSpan(0, (int)inSize), outBuffer.AsSpan(0, (int)outSize), out int read))
         {
-            returnSize = 0;
+            returnSize = (uint)read;
             return 0;
         }
 
-        uint read = 0;
+        return PInvoke.HRESULT_FROM_WIN32((WIN32_ERROR)Marshal.GetLastWin32Error());
+    }
 
-        byte[] output = new byte[outSize * sizeof(long)];
-        byte[] totalInput = new byte[(inSize * sizeof(long)) + FN_NAME_LENGTH];
-        Buffer.BlockCopy(Encoding.ASCII.GetBytes(name), 0, totalInput, 0, Math.Min(FN_NAME_LENGTH - 1, name.Length));
-        Buffer.BlockCopy(inBuffer, 0, totalInput, FN_NAME_LENGTH, inBuffer.Length * sizeof(long));
+    // The request is the name of the function in a fixed field, followed by its arguments. "read" counts values, not bytes.
+    private unsafe bool ExecuteCore(string name, ReadOnlySpan<long> input, Span<long> output, out int read)
+    {
+        read = 0;
+        if (!IsLoaded)
+            return false;
 
-        fixed (byte* pIn = totalInput, pOut = output)
+        const int nameLength = FN_NAME_LENGTH / sizeof(long);
+        int length = nameLength + input.Length;
+        Span<long> request = length <= MaxStackRequest ? stackalloc long[length] : new long[length];
+        request[..nameLength].Clear();
+        Encoding.ASCII.GetBytes(name.AsSpan(0, Math.Min(FN_NAME_LENGTH - 1, name.Length)), MemoryMarshal.AsBytes(request));
+        input.CopyTo(request[nameLength..]);
+
+        uint bytes = 0;
+        fixed (long* pIn = request, pOut = output)
         {
-            if (PInvoke.DeviceIoControl((HANDLE)_handle.DangerousGetHandle(), (uint)ControlCode.Execute, pIn, (uint)totalInput.Length, pOut, (uint)output.Length, &read, null))
-            {
-                Buffer.BlockCopy(output, 0, outBuffer, 0, Math.Min((int)read, outBuffer.Length * sizeof(long)));
-                returnSize = read / sizeof(long);
-                return 0;
-            }
+            if (!PInvoke.DeviceIoControl((HANDLE)_handle.DangerousGetHandle(), (uint)ControlCode.Execute, pIn, (uint)(length * sizeof(long)), pOut, (uint)(output.Length * sizeof(long)), &bytes, null))
+                return false;
         }
 
-        returnSize = 0;
-        return PInvoke.HRESULT_FROM_WIN32((WIN32_ERROR)Marshal.GetLastWin32Error());
+        read = (int)bytes / sizeof(long);
+        return true;
     }
 
     private enum ControlCode : uint
