@@ -118,7 +118,7 @@ public class StackPanel : Panel, IThemedControl
     /// <summary>True when the stack sits inside a card (uses the surface color instead of the window background).</summary>
     public bool OnSurface { get; set; }
 
-    public void ApplyTheme(Theme theme)
+    public virtual void ApplyTheme(Theme theme)
     {
         BackColor = OnSurface ? theme.SurfaceColor : theme.BackgroundColor;
         foreach (Control child in Controls)
@@ -127,6 +127,16 @@ public class StackPanel : Panel, IThemedControl
 
     /// <summary>Gap between children in logical units.</summary>
     public int Gap { get; set; } = PageMetrics.Gap;
+
+    /// <summary>
+    /// Puts the children in this order. A child hidden until now may have moved: Windows places a window last when it is
+    /// created, which is when it is first shown, and WinForms follows it.
+    /// </summary>
+    public void SetOrder(params Control[] order)
+    {
+        for (int i = 0; i < order.Length; i++)
+            Controls.SetChildIndex(order[i], i);
+    }
 
     protected override void OnLayout(LayoutEventArgs e)
     {
@@ -210,6 +220,13 @@ public sealed class ScrollHost : Control, IThemedControl, IMessageFilter
         _content = content;
         _content.Dock = DockStyle.None;
         Controls.Add(_content);
+    }
+
+    /// <summary>How far down the page is.</summary>
+    public int Position
+    {
+        get => _offset;
+        set => ScrollTo(value);
     }
 
     private int MaxOffset => Math.Max(0, _content.Height - Height);
@@ -491,6 +508,7 @@ public sealed class ToolbarRow : Panel, IThemedControl
 public sealed class GroupHeader : Control, IThemedControl
 {
     private string _detail = string.Empty;
+    private Font _titleFont = FluentStyle.UiFontSemibold;
     private Image _icon;
     private bool _collapsible;
     private bool _collapsed;
@@ -500,6 +518,17 @@ public sealed class GroupHeader : Control, IThemedControl
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
         Height = LogicalToDeviceUnits(26);
+    }
+
+    /// <summary>True for the title of a page, larger than the ones of its groups.</summary>
+    public bool PageTitle
+    {
+        get => _titleFont == FluentStyle.DisplayFont;
+        set
+        {
+            _titleFont = value ? FluentStyle.DisplayFont : FluentStyle.UiFontSemibold;
+            Height = Math.Max(LogicalToDeviceUnits(26), _titleFont.Height);
+        }
     }
 
     /// <summary>Raised when a collapsible header is clicked; <see cref="Collapsed" /> already holds the new state.</summary>
@@ -598,8 +627,8 @@ public sealed class GroupHeader : Control, IThemedControl
         }
 
         TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
-        Size titleSize = TextRenderer.MeasureText(g, Text, FluentStyle.UiFontSemibold, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-        TextRenderer.DrawText(g, Text, FluentStyle.UiFontSemibold, new Rectangle(x, 0, Width - x, Height), theme.ForegroundColor, flags);
+        Size titleSize = TextRenderer.MeasureText(g, Text, _titleFont, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+        TextRenderer.DrawText(g, Text, _titleFont, new Rectangle(x, 0, Width - x, Height), theme.ForegroundColor, flags);
 
         if (_detail.Length > 0)
         {

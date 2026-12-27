@@ -48,7 +48,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
             TabStop = true;
         }
 
-        /// <summary>Raised when the user chooses another entry (not when the code does).</summary>
+        /// <summary>Raised when the user chooses an entry, also the one already selected (not when the code does).</summary>
         public event EventHandler SelectionChanged;
 
         /// <summary>Raised when the user asks to switch between the wide and the icon-only mode.</summary>
@@ -74,15 +74,17 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
         {
             _items.Clear();
             _items.AddRange(items);
-            _selected = _items.Find(i => Equals(i.Tag, selectedTag)) ?? (_items.Count > 0 ? _items[0] : null);
+            _selected = Find(selectedTag) ?? (_items.Count > 0 ? _items[0] : null);
             _hoverRow = -1;
             BuildRows();
         }
 
+        public SidebarItem Find(object tag) => _items.Find(i => Equals(i.Tag, tag));
+
         /// <summary>Selects the item carrying <paramref name="tag" />; false when there is none.</summary>
         public bool SelectTag(object tag)
         {
-            SidebarItem item = _items.Find(i => Equals(i.Tag, tag));
+            SidebarItem item = Find(tag);
             if (item == null)
                 return false;
 
@@ -100,9 +102,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
 
         private void Select(SidebarItem item)
         {
-            if (item == _selected)
-                return;
-
             SelectTag(item.Tag);
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         }

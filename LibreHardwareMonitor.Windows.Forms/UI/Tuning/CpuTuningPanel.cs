@@ -220,6 +220,9 @@ public sealed class CpuTuningPanel : UserControl, IThemedControl
         UpdateTelemetry();
     }
 
+    /// <summary>Name of the quick profile in use; null when the values match none of them or are not applied yet.</summary>
+    public string AppliedProfile => _btnTest.Enabled ? null : Array.Find(new[] { _btnEco, _btnBalanced, _btnMaxPerf }, b => b.IsActive)?.Text;
+
     private void MarkCustom() => RefreshActions();
 
     private void UpdateValueLabels()

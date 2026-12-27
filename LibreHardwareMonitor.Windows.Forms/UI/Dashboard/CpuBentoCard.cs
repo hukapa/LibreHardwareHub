@@ -40,6 +40,8 @@ public sealed class CpuBentoCard : BentoCardBase
         AddRow(L("Frequência mais alta"), SensorLookup.CpuPeakClock(cpu)?.ToString("#,0 MHz"));
     }
 
+    protected override int RowsUsed => _coreLoads.Count > 0 ? MaxRows : base.RowsUsed;
+
     protected override void DrawExtra(Graphics g, Theme theme, Rectangle area)
     {
         int count = _coreLoads.Count;

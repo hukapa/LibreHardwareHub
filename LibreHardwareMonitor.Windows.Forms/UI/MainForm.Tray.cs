@@ -175,6 +175,14 @@ public sealed partial class MainForm
             return;
         }
 
+        // The back button of the mouse (or of the keyboard): Windows sends it up to the window from whatever is under it.
+        const int WM_APPCOMMAND = 0x0319, APPCOMMAND_BROWSER_BACKWARD = 1;
+        if (m.Msg == WM_APPCOMMAND && (((long)m.LParam >> 16) & 0xFFF) == APPCOMMAND_BROWSER_BACKWARD && GoBack())
+        {
+            m.Result = 1;
+            return;
+        }
+
         const int WM_WININICHANGE = 0x001A;
         if (m.Msg == WM_WININICHANGE && Marshal.PtrToStringUni(m.LParam) == "ImmersiveColorSet" && _settings.GetValue("theme", AutoTheme) == AutoTheme)
         {

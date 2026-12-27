@@ -16,7 +16,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 
 /// <summary>
 /// Base of the component cards. Every card reads the same way: what it is and how it is doing, two big figures, a few
-/// lines of detail and how the day went. Derived cards only fill in the data. The size never changes, so the overview does
+/// lines of detail and how the day went. Derived cards only fill in the data. On the overview the size never changes, so it does
 /// not move; a click opens the page of the device.
 /// </summary>
 public abstract partial class BentoCardBase : ClickableCard, IWrapGridItem

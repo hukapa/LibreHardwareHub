@@ -16,7 +16,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 
 /// <summary>
 /// "Estatisticas" tool page: the verdict of a period, one clickable card per component, what deserves attention and the
-/// programs used. A card opens its detail in place (<see cref="StatisticsDetailView" />). Built on first use; the files are
+/// programs used, or the detail of one component (<see cref="StatisticsDetailView" />). Built on first use; the files are
 /// read and analysed off the UI thread each time the page is shown or the period changes, never on a timer, and what was
 /// read is let go when the page is hidden (another page, or the window in the tray).
 /// </summary>
@@ -26,9 +26,6 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
 
     private readonly TelemetryHistoryService _history;
     private readonly Func<IComputer> _computer;
-    private readonly ToolbarRow _toolbar;
-    private readonly FluentButton _back;
-    private readonly Label _title;
     private readonly PeriodSelector _period;
     private readonly FeedbackButton _copy;
     private readonly FluentButton _preview;
@@ -46,9 +43,8 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
     private readonly NoteLabel _storageNote;
     private HistoryAnalysis _analysis;
     private StatisticsDetailView _detail;
-    private Control _detailSource;
     private int _loadVersion;
-    private HistoryArea? _pendingArea;
+    private HistoryArea? _area; // The component to detail; null for all of them.
 
     public StatisticsPanel(TelemetryHistoryService history, Func<IComputer> computer)
     {
@@ -57,13 +53,12 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         _history = history;
         _computer = computer;
 
-        _back = PageMetrics.FitButton(new FluentButton { Text = L("Voltar"), Visible = false });
-        _back.Click += (_, _) => GoBack();
-        _title = new Label { AutoSize = false, Height = FluentStyle.DisplayFont.Height, Font = FluentStyle.DisplayFont, AutoEllipsis = true, UseMnemonic = false, Tag = PageMetrics.Fill };
         _period = new PeriodSelector { Dock = DockStyle.Top };
-        _period.RangeChanged += (_, _) => RefreshData();
-        _toolbar = new ToolbarRow { Dock = DockStyle.Top, Height = LogicalToDeviceUnits(44), Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(12)) };
-        _toolbar.Controls.AddRange(new Control[] { _back, _title });
+        _period.RangeChanged += (_, _) =>
+        {
+            if (Visible)
+                RefreshData(); // Otherwise it is read when the page is shown.
+        };
 
         _stateNote = new NoteLabel(string.Empty) { Dock = DockStyle.Top };
         FluentButton enable = PageMetrics.FitButton(new FluentButton { Text = L("Ativar histórico"), Variant = FluentButtonVariant.Accent });
@@ -82,7 +77,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         foreach (HistoryArea area in HistoryAreas.All)
         {
             StatisticsCard card = new(area);
-            card.Click += (_, _) => OpenDetail(area, card);
+            card.Click += (_, _) => DetailRequested?.Invoke(area);
             _grid.Controls.Add(card);
         }
 
@@ -109,19 +104,26 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
         Controls.Add(_host);
         Controls.Add(_period);
-        Controls.Add(_toolbar);
         SetContentVisible(false);
-        ShowTitle();
         ApplyTheme(Theme.Current);
     }
 
-    /// <summary>Shows today, with the detail of <paramref name="area" /> open when one is given (used by the overview).</summary>
-    public void OpenToday(HistoryArea? area)
+    /// <summary>Raised when the card of a component is opened.</summary>
+    public event Action<HistoryArea> DetailRequested;
+
+    /// <summary>Shows every component (null) or the detail of one, for the period already chosen.</summary>
+    public void Open(HistoryArea? area)
     {
         CloseDetail();
-        _pendingArea = area;
-        _period.Choose(HistoryPeriod.Today);
+        _area = area;
+        if (_analysis != null)
+            ShowDetail();
+        else
+            _host.Visible = area == null; // What was on the page before is not shown while the detail is read.
     }
+
+    /// <summary>Chooses the period the overview and the component pages talk about.</summary>
+    public void ChooseToday() => _period.Choose(HistoryPeriod.Today);
 
     /// <summary>Reads the selected period again (page opened, period changed, history switched on).</summary>
     public void RefreshData()
@@ -164,9 +166,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
     public void ApplyTheme(Theme theme)
     {
         BackColor = theme.BackgroundColor;
-        _toolbar.ApplyTheme(theme);
         _period.ApplyTheme(theme);
-        _title.ForeColor = theme.ForegroundColor;
         _host.ApplyTheme(theme);
         _detail?.ApplyTheme(theme);
     }
@@ -211,7 +211,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         ControlRows.Replace(_problems, a.Problems.ConvertAll<Control>(p =>
         {
             ProblemCard card = new(p, true);
-            card.Click += (_, _) => OpenDetail(card.Area, card);
+            card.Click += (_, _) => DetailRequested?.Invoke(card.Area);
             return card;
         }));
         _problems.Visible = _problemsHeader.Visible = a.Problems.Count > 0;
@@ -223,16 +223,7 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         ResumeLayout(true);
         Relayout();
 
-        _detail?.SetAnalysis(a);
-        if (_pendingArea is not { } area)
-            return;
-
-        _pendingArea = null;
-        foreach (Control card in _grid.Controls)
-        {
-            if (((StatisticsCard)card).Area == area)
-                OpenDetail(area, card);
-        }
+        ShowDetail();
     }
 
     private void SetContentVisible(bool visible)
@@ -255,63 +246,42 @@ public sealed class StatisticsPanel : UserControl, IThemedControl
         }
     }
 
-    internal void OpenDetail(HistoryArea area, Control source)
+    private void ShowDetail()
     {
-        if (_analysis == null)
+        if (_area is not { } area)
             return;
 
-        CloseDetail();
-        _detailSource = source;
+        if (_detail != null)
+        {
+            _detail.SetAnalysis(_analysis);
+            return;
+        }
+
         _detail = new StatisticsDetailView(area, _analysis) { Dock = DockStyle.Fill };
         Controls.Add(_detail);
         _detail.BringToFront();
         _host.Visible = false;
-        ShowTitle(HistoryAreas.Title(area));
-        _back.Focus();
     }
 
-    /// <summary>From a day to all the days, and from there to the cards.</summary>
-    private void GoBack()
+    /// <summary>From one day of the detail to all of them; false when no day is open.</summary>
+    public bool CloseDay()
     {
-        if (_detail is { IsDayOpen: true })
-        {
-            _detail.ShowDay(null);
-            return;
-        }
+        if (_detail is not { IsDayOpen: true })
+            return false;
 
-        CloseDetail();
-        if (_detailSource is { IsDisposed: false, CanFocus: true })
-            _detailSource.Focus();
+        _detail.ShowDay(null);
+        return true;
     }
 
     private void CloseDetail()
     {
+        _host.Visible = true;
         if (_detail == null)
             return;
 
         Controls.Remove(_detail);
         _detail.Dispose();
         _detail = null;
-        _host.Visible = true;
-        ShowTitle();
-    }
-
-    private void ShowTitle(string area = null)
-    {
-        _title.Text = area ?? L("Estatísticas");
-        _back.Visible = area != null;
-        _toolbar.PerformLayout();
-    }
-
-    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-    {
-        if (_detail != null && keyData is Keys.Escape or (Keys.Alt | Keys.Left))
-        {
-            GoBack();
-            return true;
-        }
-
-        return base.ProcessCmdKey(ref msg, keyData);
     }
 
     // One click: build the same Markdown as the preview and copy it, with the confirmation on the button itself.

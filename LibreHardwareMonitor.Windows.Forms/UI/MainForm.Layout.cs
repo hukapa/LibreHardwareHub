@@ -10,22 +10,23 @@ using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
-using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 using LibreHardwareMonitor.Windows.Forms.UI.FanControl;
 using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 using LibreHardwareMonitor.Windows.Forms.UI.Overlay;
+using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.UI.Tuning;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI;
 
 /// <summary>
-/// Shell layout: navigation pane, the header of the component pages, the pages themselves and the footer with the version.
+/// Shell layout: navigation pane, the header of the pages, the pages themselves and the footer with the version.
 /// Which page is on screen is decided in MainForm.Navigation.cs.
 /// </summary>
 public sealed partial class MainForm
 {
     private const string SidebarModeSettingKey = "navigation.sidebar";
+    private const string ReadingsSettingKey = "navigation.readingsCollapsed";
     private const int SidebarLogicalWidth = 232;
     private const int SidebarCompactLogicalWidth = 56;
     private const int CompactBreakpointLogical = 860;
@@ -34,20 +35,19 @@ public sealed partial class MainForm
     private AppFooter _footer;
     private Panel _content;
 
-    // Header of the component pages and of the sensor list: what it is, then the search box or the tabs.
+    // Header of the pages: the way back, what the page is and, on the sensor list, the search box.
     private ToolbarRow _header;
+    private FluentButton _back;
     private GroupHeader _headerTitle;
     private SearchBox _search;
-    private SegmentedBar _tabs;
 
-    // Pages. The disk health, statistics and settings ones are built on first use.
+    // Pages. The statistics and settings ones are built on first use.
     private HardwareBentoPanel _hardwareBentoPanel;
     private CardPanel _treeCard;
     private FanControlPanel _fanControlPanel;
     private CpuTuningPanel _cpuTuningPanel;
     private GpuTuningPanel _gpuTuningPanel;
     private OverlayEditorPanel _overlayEditorPanel;
-    private DiskHealthPanel _diskHealthPanel;
 
     private void InitializeShell()
     {
@@ -57,28 +57,30 @@ public sealed partial class MainForm
         _treeCard = new CardPanel { Dock = DockStyle.Fill, Visible = false };
         _treeCard.Controls.Add(splitContainer);
 
-        _hardwareBentoPanel = new HardwareBentoPanel(() => _computer, () => _history);
-        _hardwareBentoPanel.ComponentRequested += kind =>
+        _hardwareBentoPanel = new HardwareBentoPanel(() => _computer, () => _history, AppliedProfile) { ReadingsCollapsed = _settings.GetValue(ReadingsSettingKey, false) };
+        _hardwareBentoPanel.ReadingsCollapsedChanged += delegate { _settings.SetValue(ReadingsSettingKey, _hardwareBentoPanel.ReadingsCollapsed); };
+        _hardwareBentoPanel.ComponentRequested += kind => OpenPage(kind, linked: true);
+        _hardwareBentoPanel.ActionRequested += kind => OpenPage(kind switch
         {
-            OpenPage(kind);
-            _sidebar.Focus();
-        };
-        _hardwareBentoPanel.BackRequested += delegate { OpenPage(null); };
+            ComponentKind.Cpu => CpuTuningPage,
+            ComponentKind.Gpu => GpuTuningPage,
+            _ => FansPage
+        }, linked: true);
         _hardwareBentoPanel.StatisticsRequested += area =>
         {
-            OpenPage(StatisticsPage);
-            _statisticsPanel.OpenToday(area);
+            ((StatisticsPanel)PageControl(StatisticsPage)).ChooseToday();
+            OpenPage((object)area ?? StatisticsPage, linked: true);
         };
         _overlayEditorPanel = new OverlayEditorPanel(_overlayConfig, _overlayTelemetry, () => _computer, ApplyOverlayConfig) { Visible = false };
         _fanControlPanel = new FanControlPanel { Dock = DockStyle.Fill, Visible = false };
         _gpuTuningPanel = new GpuTuningPanel { Dock = DockStyle.Fill, Visible = false };
         _cpuTuningPanel = new CpuTuningPanel { Dock = DockStyle.Fill, Visible = false };
 
-        _headerTitle = new GroupHeader { Tag = PageMetrics.Fill };
+        _back = new FluentButton { Visible = false };
+        _back.Click += delegate { GoBack(); };
+        _headerTitle = new GroupHeader { PageTitle = true, Tag = PageMetrics.Fill };
         _search = new SearchBox { Width = LogicalToDeviceUnits(300), Tag = PageMetrics.AlignRight };
         _search.SearchChanged += Search_SearchChanged;
-        _tabs = new SegmentedBar { Tag = PageMetrics.AlignRight };
-        _tabs.SelectionChanged += (_, _) => ShowPage(_openPage, TabsOf(_openPage)[_tabs.SelectedIndex]);
         _header = new ToolbarRow
         {
             Dock = DockStyle.Top,
@@ -86,7 +88,7 @@ public sealed partial class MainForm
             Height = LogicalToDeviceUnits(48),
             Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(12))
         };
-        _header.Controls.AddRange(new Control[] { _headerTitle, _search, _tabs });
+        _header.Controls.AddRange(new Control[] { _back, _headerTitle, _search });
 
         // Docking runs from the back of the z-order: the header first, then the page. Same gutter on both sides, so the
         // cards never touch the navigation pane.
@@ -116,6 +118,14 @@ public sealed partial class MainForm
         UpdateShellDensity();
         ResumeLayout(true);
     }
+
+    // What the card that opens the tuning of a component says about it; null when the values match no profile.
+    private string AppliedProfile(ComponentKind kind) => kind switch
+    {
+        ComponentKind.Cpu => _cpuTuningPanel.AppliedProfile,
+        ComponentKind.Gpu => _gpuTuningPanel.AppliedProfile,
+        _ => null
+    };
 
     private void UpdateShellDensity()
     {
@@ -154,7 +164,7 @@ public sealed partial class MainForm
         items.Add(new SidebarItem(L("Estatísticas"), FluentIcons.Statistics, StatisticsPage, Footer: true, Shortcut: "Ctrl+7"));
         items.Add(new SidebarItem(L("Definições"), FluentIcons.Settings, SettingsPage, Footer: true, Shortcut: "Ctrl+8"));
 
-        _sidebar.SetItems(items, _openPage);
+        _sidebar.SetItems(items, _open.Entry);
         ShowStartPage(items);
     }
 }

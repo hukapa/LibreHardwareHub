@@ -10,6 +10,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
+using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
+using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
@@ -18,29 +20,19 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 
 /// <summary>
 /// Visual page of the hardware. The overview shows how the day went and one card of fixed size per component; the page of a
-/// component shows the cards of its devices and its day, or a table per kind of sensor for whoever asks for everything.
+/// component reads from top to bottom: its cards and its day, what can be done about it, the health of the drives and, last,
+/// every sensor.
 /// </summary>
 public sealed class HardwareBentoPanel : Panel, IThemedControl
 {
     private const int CardColumnLogical = 340;
-    private const int TableColumnLogical = 440;
-
-    // A device with few sensors gets a single table instead of one per kind of sensor.
-    private const int SingleTableSensors = 10;
     private static readonly TimeSpan TodayInterval = TimeSpan.FromMinutes(5);
-
-    // Order of the tables of a device; anything else goes last.
-    private static readonly SensorType[] GroupOrder =
-    {
-        SensorType.Temperature, SensorType.Load, SensorType.Clock, SensorType.Frequency, SensorType.Power, SensorType.Energy, SensorType.Fan, SensorType.Flow,
-        SensorType.Control, SensorType.Voltage, SensorType.Current, SensorType.Throughput, SensorType.Data, SensorType.Level
-    };
 
     private readonly Func<IComputer> _computer;
     private readonly Func<TelemetryHistoryService> _history;
     private readonly Dictionary<IHardware, BentoCardBase> _cards = new();
-    private readonly List<SensorGroupCard> _groups = new();
-    private readonly List<ISensor> _sensors = new();
+    private readonly Func<ComponentKind, string> _profile;
+    private readonly List<IHardware> _devices = new();
 
     // Devices with a card on the page, in the order they are shown, and the same list being built for the next update.
     private List<IHardware> _shown = new();
@@ -50,17 +42,22 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private readonly StatisticsCard _dayCard;
     private readonly DetailsCard _details;
     private readonly WrapGrid _grid;
+    private readonly ActionCard _action;
+    private readonly SensorTables _readings;
     private readonly StackPanel _page;
     private readonly ScrollHost _host;
 
+    private DiskHealthPanel _disks;
     private ComponentKind? _kind;
-    private bool _tables;
     private HistoryAnalysis _today;
     private DateTime _todayTime;
-    private int _readableSensors;
 
-    public HardwareBentoPanel(Func<IComputer> computer, Func<TelemetryHistoryService> history)
+    /// <param name="computer">Where the devices come from.</param>
+    /// <param name="history">Where the day comes from.</param>
+    /// <param name="profile">Name of the tuning profile a component is using, if any.</param>
+    public HardwareBentoPanel(Func<IComputer> computer, Func<TelemetryHistoryService> history, Func<ComponentKind, string> profile)
     {
+        _profile = profile;
         _computer = computer;
         _history = history;
         DoubleBuffered = true;
@@ -72,12 +69,21 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         _dayCard = new StatisticsCard(HistoryArea.Cpu) { Visible = false };
         _dayCard.Click += (_, _) => StatisticsRequested?.Invoke(_dayCard.Area);
 
-        _grid = new WrapGrid { Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(8)) };
+        _grid = new WrapGrid { MinColumnWidth = CardColumnLogical, BalanceRows = true };
         _grid.Controls.Add(_details);
         _grid.Controls.Add(_dayCard);
 
-        _page = new StackPanel { Dock = DockStyle.Top };
-        _page.Controls.AddRange(new Control[] { _health, _grid });
+        _action = new ActionCard { Visible = false };
+        _action.Click += (_, _) => ActionRequested?.Invoke(_kind.GetValueOrDefault());
+        _readings = new SensorTables { Visible = false };
+        _readings.CollapsedChanged += (_, _) =>
+        {
+            Rebuild();
+            ReadingsCollapsedChanged?.Invoke(this, EventArgs.Empty);
+        };
+
+        _page = new StackPanel { Dock = DockStyle.Top, Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(8)) };
+        _page.Controls.AddRange(new Control[] { _health, _grid, _action, _readings });
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
         Controls.Add(_host);
     }
@@ -85,19 +91,33 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     /// <summary>Raised when a card of the overview is opened.</summary>
     public event Action<ComponentKind> ComponentRequested;
 
-    /// <summary>Raised when the user leaves the page of a component with the keyboard.</summary>
-    public event EventHandler BackRequested;
+    /// <summary>Raised when the user wants to tune the component or, on the motherboard, to control its fans.</summary>
+    public event Action<ComponentKind> ActionRequested;
 
     /// <summary>Raised when the day is opened: the area to detail, or null for all of them.</summary>
     public event Action<HistoryArea?> StatisticsRequested;
 
-    /// <summary>Shows the overview (null) or the page of a component: its cards or, with <paramref name="tables" />, every sensor.</summary>
-    public void Open(ComponentKind? kind, bool tables)
+    /// <summary>Raised when the user folds or unfolds the tables of sensors.</summary>
+    public event EventHandler ReadingsCollapsedChanged;
+
+    public bool ReadingsCollapsed
+    {
+        get => _readings.Collapsed;
+        set => _readings.Collapsed = value;
+    }
+
+    /// <summary>How far down the page is.</summary>
+    public int ScrollPosition
+    {
+        get => _host.Position;
+        set => _host.Position = value;
+    }
+
+    /// <summary>Shows the overview (null) or the page of a component.</summary>
+    public void Open(ComponentKind? kind)
     {
         _kind = kind;
-        _tables = kind is ComponentKind component && (tables || !component.HasCards());
         Rebuild();
-        _host.ScrollIntoView(0, 0);
     }
 
     /// <summary>Called after every sensor update.</summary>
@@ -106,14 +126,14 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         if (!Visible || _computer() == null)
             return;
 
-        if (UpdateCards() || CountReadable() != _readableSensors)
+        if (UpdateCards() || !_readings.RefreshValues(Devices()))
         {
             Rebuild();
             return;
         }
 
-        foreach (SensorGroupCard group in _groups)
-            group.Invalidate();
+        if (_kind == ComponentKind.Storage)
+            _disks.UpdateTelemetry();
 
         if (_kind == ComponentKind.Memory && !_details.IsEmpty)
             ShowModules();
@@ -138,17 +158,6 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         _todayTime = default;
     }
 
-    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-    {
-        if (_kind != null && keyData is Keys.Escape or (Keys.Alt | Keys.Left))
-        {
-            BackRequested?.Invoke(this, EventArgs.Empty);
-            return true;
-        }
-
-        return base.ProcessCmdKey(ref msg, keyData);
-    }
-
     // ---- Content ----
 
     private void Rebuild()
@@ -166,23 +175,29 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
             card.Visible = _shown.Contains(card.Hardware);
         }
 
-        for (int i = 0; i < _shown.Count; i++)
-            _grid.Controls.SetChildIndex(_cards[_shown[i]], i);
-
-        _grid.MinColumnWidth = _tables ? TableColumnLogical : CardColumnLogical;
-        _grid.BalanceRows = !_tables;
-        RebuildGroups();
         ShowDetails();
+        ShowAction();
+        ShowDisks();
+        _readings.SetDevices(Devices(), _kind is { } kind && !kind.HasCards());
         ShowToday();
+        _grid.Visible = _kind?.HasCards() != false;
 
+        SortPage();
         _grid.ResumeLayout(true);
         _page.ResumeLayout(true);
         _host.PerformLayout();
         LoadToday();
     }
 
+    private void SortPage()
+    {
+        _grid.SetOrder([.. _shown.Select(hw => _cards[hw]), _details, _dayCard]);
+        _page.SetOrder(_disks == null ? [_health, _grid, _action, _readings] : [_health, _grid, _action, _disks, _readings]);
+    }
+
     private void Relayout()
     {
+        SortPage();
         _grid.PerformLayout();
         _page.PerformLayout();
     }
@@ -192,33 +207,30 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     {
         IList<IHardware> all = _computer().Hardware;
         _next.Clear();
-        if (!_tables)
+        IHardware memory = SensorLookup.PhysicalMemory(all);
+        IHardware gpu = SensorLookup.PrimaryGpu(all);
+        IHardware network = NetworkBentoCard.MainAdapter(all);
+        foreach (IHardware hw in all)
         {
-            IHardware memory = SensorLookup.PhysicalMemory(all);
-            IHardware gpu = SensorLookup.PrimaryGpu(all);
-            IHardware network = NetworkBentoCard.MainAdapter(all);
-            foreach (IHardware hw in all)
+            ComponentKind kind = ComponentKinds.Of(hw.HardwareType);
+            if (_kind != null && kind != _kind)
+                continue;
+
+            // The overview has one graphics card and one connection; their page has all the ones in use.
+            bool shown = kind switch
             {
-                ComponentKind kind = ComponentKinds.Of(hw.HardwareType);
-                if (_kind != null && kind != _kind)
-                    continue;
-
-                // The overview has one graphics card and one connection; their page has all the ones in use.
-                bool shown = kind switch
-                {
-                    ComponentKind.Memory => hw == memory,
-                    ComponentKind.Gpu => hw == gpu || _kind != null,
-                    ComponentKind.Network => hw == network || (_kind != null && NetworkBentoCard.Traffic(hw) > 0f),
-                    _ => kind.HasCards()
-                };
-                if (shown)
-                    _next.Add(hw);
-            }
-
-            _next.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
-
-            int Rank(IHardware hw) => ((int)ComponentKinds.Of(hw.HardwareType) * 1000) + (hw == gpu || hw == network ? 0 : 1 + all.IndexOf(hw));
+                ComponentKind.Memory => hw == memory,
+                ComponentKind.Gpu => hw == gpu || _kind != null,
+                ComponentKind.Network => hw == network || (_kind != null && NetworkBentoCard.Traffic(hw) > 0f),
+                _ => kind.HasCards()
+            };
+            if (shown)
+                _next.Add(hw);
         }
+
+        _next.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
+
+        int Rank(IHardware hw) => ((int)ComponentKinds.Of(hw.HardwareType) * 1000) + (hw == gpu || hw == network ? 0 : 1 + all.IndexOf(hw));
 
         foreach (IHardware hw in _next)
         {
@@ -258,52 +270,53 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         return card;
     }
 
-    private IEnumerable<IHardware> TableDevices() =>
-        _tables ? _computer().Hardware.Where(hw => ComponentKinds.Of(hw.HardwareType) == _kind) : Enumerable.Empty<IHardware>();
-
-    private int CountReadable() => TableDevices().Sum(hw => ReadableSensors(hw).Count);
-
-    private List<ISensor> ReadableSensors(IHardware device)
+    // The devices with tables on the page: every one of the component, but only the connections in use. None on the overview.
+    private List<IHardware> Devices()
     {
-        _sensors.Clear();
-        SensorLookup.Collect(device, _sensors);
-        _sensors.RemoveAll(static s => !s.Value.HasValue);
-        return _sensors;
+        _devices.Clear();
+        foreach (IHardware hw in _computer().Hardware)
+        {
+            if (ComponentKinds.Of(hw.HardwareType) == _kind && (_kind != ComponentKind.Network || _shown.Contains(hw)))
+                _devices.Add(hw);
+        }
+
+        return _devices;
     }
 
-    // One table per kind of sensor that has a reading. Sensors may show up a few cycles after the device.
-    private void RebuildGroups()
+    // ---- What can be done about the component ----
+
+    private void ShowAction()
     {
-        foreach (SensorGroupCard group in _groups)
-            group.Dispose();
+        _action.Visible = _kind is ComponentKind.Cpu or ComponentKind.Gpu or ComponentKind.Motherboard;
+        if (!_action.Visible)
+            return;
 
-        _groups.Clear();
-        _readableSensors = 0;
-        List<IHardware> devices = TableDevices().ToList();
-        foreach (IHardware device in devices)
+        if (_kind == ComponentKind.Motherboard)
         {
-            List<ISensor> sensors = ReadableSensors(device);
-            _readableSensors += sensors.Count;
-            if (sensors.Count is > 0 and <= SingleTableSensors)
-            {
-                AddGroup(DeviceName(device), string.Empty, sensors.ToList());
-                continue;
-            }
-
-            foreach (IGrouping<string, ISensor> kind in sensors.OrderBy(s => (uint)Array.IndexOf(GroupOrder, s.SensorType)).GroupBy(s => SensorLookup.GroupName(s.SensorType)))
-                AddGroup(kind.Key, devices.Count > 1 ? device.Name : string.Empty, kind.ToList());
+            _action.Set(FluentIcons.ForSensorType(SensorType.Fan), L("Controlar as ventoinhas"), L("Mais silêncio ou mais ar, conforme a temperatura"));
+            return;
         }
 
-        // The two devices Windows keeps for the memory come with English names.
-        static string DeviceName(IHardware device) => device.HardwareType != HardwareType.Memory ? device.Name
-            : SensorLookup.IsVirtualMemory(device) ? L("Memória virtual") : device.Name.StartsWith("Total", StringComparison.Ordinal) ? L("Memória RAM") : device.Name;
+        string profile = _profile(_kind.Value);
+        _action.Set(FluentIcons.ForSensorType(SensorType.Control), _kind == ComponentKind.Cpu ? L("Ajustar o processador") : L("Ajustar a placa gráfica"),
+            L("Mais silencioso ou mais rápido, com um teste antes de ficar") + (profile != null ? L($"  ·  Perfil atual: {profile}") : string.Empty));
+    }
 
-        void AddGroup(string title, string device, List<ISensor> sensors)
+    // Built the first time the page of the drives is opened.
+    private void ShowDisks()
+    {
+        if (_kind == ComponentKind.Storage && _disks == null)
         {
-            SensorGroupCard group = new(title, device, sensors);
-            _groups.Add(group);
-            _grid.Controls.Add(group);
+            _disks = new DiskHealthPanel(() => _computer()?.Hardware);
+            _page.Controls.Add(_disks);
         }
+
+        if (_disks == null)
+            return;
+
+        _disks.Visible = _kind == ComponentKind.Storage;
+        if (_disks.Visible)
+            _disks.UpdateTelemetry(force: true);
     }
 
     // ---- Facts about the component ----
@@ -311,9 +324,6 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private void ShowDetails()
     {
         _details.Visible = false;
-        if (_tables)
-            return;
-
         if (_kind == ComponentKind.Memory)
         {
             ShowModules();
@@ -385,7 +395,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
             };
         }
 
-        HistoryArea? area = _tables ? null : _kind?.Area();
+        HistoryArea? area = _kind?.Area();
         _dayCard.Visible = _today != null && area != null;
         if (_dayCard.Visible)
         {

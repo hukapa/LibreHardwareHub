@@ -15,18 +15,16 @@ using StorageDeviceLhm = LibreHardwareMonitor.Hardware.Storage.StorageDevice;
 namespace LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 
 /// <summary>
-/// "Saúde dos discos" tool page. Read-only: it interprets the S.M.A.R.T. data the background poller already
+/// Health of the drives, on their page. Read-only: it interprets the S.M.A.R.T. data the background poller already
 /// collects, so it costs nothing while hidden and never issues commands to the drives itself.
 /// </summary>
-public sealed class DiskHealthPanel : UserControl, IThemedControl
+public sealed class DiskHealthPanel : StackPanel
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
 
     private readonly Func<IEnumerable<IHardware>> _hardware;
-    private readonly StackPanel _page;
-    private readonly ScrollHost _host;
     private readonly ToolbarRow _toolbar;
-    private readonly Label _summaryLabel;
+    private readonly GroupHeader _header;
     private readonly FluentBadge _overallBadge;
     private readonly StackPanel _cards;
     private readonly FluentSectionCard _emptyCard;
@@ -37,14 +35,12 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
 
     public DiskHealthPanel(Func<IEnumerable<IHardware>> hardware)
     {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
-        Dock = DockStyle.Fill;
         _hardware = hardware;
 
         _toolbar = new ToolbarRow();
-        _summaryLabel = new Label { AutoSize = false, Height = FluentStyle.UiFont.Height + 4, Font = FluentStyle.UiFontSemibold, AutoEllipsis = true, Tag = PageMetrics.Fill, Text = L("A ler os discos…") };
+        _header = new GroupHeader { Tag = PageMetrics.Fill, Text = L("Saúde dos discos") };
         _overallBadge = new FluentBadge { Height = LogicalToDeviceUnits(24), Tag = PageMetrics.AlignRight, Visible = false };
-        _toolbar.Controls.Add(_summaryLabel);
+        _toolbar.Controls.Add(_header);
         _toolbar.Controls.Add(_overallBadge);
 
         _cards = new StackPanel { Dock = DockStyle.Top };
@@ -62,14 +58,7 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
             Text = L("Leitura dos dados SMART que o próprio disco guarda. Não faz testes nem escreve no disco, e não acorda discos em repouso.")
         };
 
-        _page = new StackPanel { Dock = DockStyle.Top };
-        _page.Controls.Add(_toolbar);
-        _page.Controls.Add(_emptyCard);
-        _page.Controls.Add(_cards);
-        _page.Controls.Add(_footnote);
-        _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
-        Controls.Add(_host);
-
+        Controls.AddRange(new Control[] { _toolbar, _emptyCard, _cards, _footnote });
         ApplyTheme(Theme.Current);
     }
 
@@ -137,8 +126,6 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
 
         _cards.ResumeLayout(true);
         ResumeLayout(true);
-        _page.PerformLayout();
-        _host.PerformLayout();
     }
 
     private void UpdateSummary(List<DiskHealthReport> reports)
@@ -146,11 +133,11 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
         bool empty = reports.Count == 0;
         _emptyCard.Visible = empty;
         _cards.Visible = !empty;
-        _overallBadge.Visible = !empty;
 
         if (empty)
         {
-            _summaryLabel.Text = L("Nenhum disco encontrado");
+            _overallBadge.Visible = false;
+            _header.Detail = L("Nenhum disco encontrado");
             _emptyLabel.Text = L("Confirme que a leitura de discos está ativa (Ficheiro > Hardware > Armazenamento) e que a aplicação corre como administrador.");
             return;
         }
@@ -158,26 +145,29 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
         int bad = reports.Count(r => r.Level == DiskHealthLevel.Bad);
         int caution = reports.Count(r => r.Level == DiskHealthLevel.Caution);
         int unknown = reports.Count(r => r.Level == DiskHealthLevel.Unknown);
+
+        // With a single drive the badge of its card already says it, except when there is something to do.
+        _overallBadge.Visible = reports.Count > 1 || bad > 0;
         string count = reports.Count == 1 ? L("1 disco") : L($"{reports.Count} discos");
 
         if (bad > 0)
         {
-            _summaryLabel.Text = L($"{count} · {Plural(bad, L("precisa"), L("precisam"))} de atenção imediata");
+            _header.Detail = L($"{count} · {Plural(bad, L("precisa"), L("precisam"))} de atenção imediata");
             _overallBadge.SetBadge(L("Faça cópia de segurança"), BadgeStyle.Danger);
         }
         else if (caution > 0)
         {
-            _summaryLabel.Text = L($"{count} · {caution} a vigiar");
+            _header.Detail = L($"{count} · {caution} a vigiar");
             _overallBadge.SetBadge(L("A vigiar"), BadgeStyle.Warning);
         }
         else if (unknown == reports.Count)
         {
-            _summaryLabel.Text = L($"{count} · sem dados SMART disponíveis");
+            _header.Detail = L($"{count} · sem dados SMART disponíveis");
             _overallBadge.SetBadge(L("Sem dados"), BadgeStyle.Neutral);
         }
         else
         {
-            _summaryLabel.Text = unknown > 0
+            _header.Detail = unknown > 0
                 ? L($"{count} · os restantes estão em bom estado ({unknown} sem dados SMART)")
                 : L($"{count} · todos em bom estado");
             _overallBadge.SetBadge(L("Tudo bem"), BadgeStyle.Success);
@@ -186,17 +176,12 @@ public sealed class DiskHealthPanel : UserControl, IThemedControl
 
     private static string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
 
-    public void ApplyTheme(Theme theme)
+    public override void ApplyTheme(Theme theme)
     {
-        BackColor = theme.BackgroundColor;
-        ForeColor = theme.ForegroundColor;
-        theme.Apply(_host);
-        _summaryLabel.ForeColor = theme.ForegroundColor;
+        base.ApplyTheme(theme);
         _emptyLabel.ForeColor = theme.MutedForegroundColor;
         _emptyLabel.BackColor = theme.SurfaceColor;
         _footnote.ForeColor = theme.MutedForegroundColor;
         _footnote.BackColor = theme.BackgroundColor;
-        foreach (DiskHealthCard card in _cardsById.Values)
-            card.ApplyTheme(theme);
     }
 }

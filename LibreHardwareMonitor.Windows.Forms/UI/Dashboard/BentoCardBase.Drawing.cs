@@ -20,7 +20,12 @@ public abstract partial class BentoCardBase
     private const int FooterLogical = 40;
     private static readonly string OpenText = L("Ver tudo");
 
-    public int HeightForWidth(int width) => LogicalToDeviceUnits(HeaderLogical + FigureLogical + (MaxRows * RowLogical) + FooterLogical);
+    // On the overview they are all the same; on the page of the component a card is as tall as what it has to tell.
+    public int HeightForWidth(int width) =>
+        LogicalToDeviceUnits(HeaderLogical + FigureLogical + (Clickable ? (MaxRows * RowLogical) + FooterLogical : (RowsUsed * RowLogical) + PadLogical));
+
+    /// <summary>Lines the card fills, counting what <see cref="DrawExtra" /> draws.</summary>
+    protected virtual int RowsUsed => _rows.Count;
 
     /// <summary>Draws in the space left under the lines of detail (nothing by default).</summary>
     protected virtual void DrawExtra(Graphics g, Theme theme, Rectangle area)

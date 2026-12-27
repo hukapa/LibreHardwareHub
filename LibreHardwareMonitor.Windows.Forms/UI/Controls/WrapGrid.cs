@@ -85,18 +85,19 @@ public sealed class WrapGrid : StackPanel
         FitHeight(y + Padding.Bottom, e);
     }
 
-    // Fewest columns that keep the number of rows; the items of a single row share its whole width.
+    // Fewest columns that keep the number of rows; the items of a single row share its whole width, except one alone, which
+    // would be too wide to read.
     private int Balance(int columns)
     {
         int count = 0;
         foreach (Control c in Controls)
         {
-            if (c.Visible || !Visible)
+            if ((c.Visible || !Visible) && c is not IWrapGridItem { FullRow: true })
                 count++;
         }
 
         int rows = (count + columns - 1) / columns;
-        return rows > 0 ? (count + rows - 1) / rows : columns;
+        return rows > 0 ? Math.Max(Math.Min(columns, 2), (count + rows - 1) / rows) : columns;
     }
 
     // Positions the pending row at y, clears it and returns the y after it.

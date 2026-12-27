@@ -115,7 +115,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
                 int pillHeight = LogicalToDeviceUnits(16);
                 RectangleF pill = new(bounds.Left + LogicalToDeviceUnits(1), bounds.Top + ((bounds.Height - pillHeight) / 2f), LogicalToDeviceUnits(3), pillHeight);
                 FluentStyle.FillRounded(g, theme.AccentColor, pill, pill.Width / 2f);
-                if (Focused)
+                if (Focused && ShowFocusCues)
                     FluentStyle.DrawRounded(g, FluentStyle.Blend(theme.SidebarColor, theme.ForegroundColor, 0.35), bounds, radius);
             }
 
