@@ -207,6 +207,7 @@ public sealed class FanControlEngine
         {
             List<IControl> discoveredControls = new();
             List<ISensor> discoveredRpmSensors = new();
+            HashSet<IHardware> present = new();
 
             ISensor previousCpu = _primaryCpuTempSensor;
             ISensor previousGpu = _primaryGpuTempSensor;
@@ -216,6 +217,7 @@ public sealed class FanControlEngine
 
             void Collect(IHardware hardware)
             {
+                present.Add(hardware);
                 foreach (ISensor sensor in hardware.Sensors)
                 {
                     if (sensor.SensorType == SensorType.Control && sensor.Control != null)
@@ -240,6 +242,8 @@ public sealed class FanControlEngine
             // last sensor whose name contained "GPU" win, which on NVIDIA/AMD cards was the Hot Spot.
             _primaryCpuTempSensor = SensorLookup.CpuTemperature(SensorLookup.First(_computer.Hardware, HardwareType.Cpu));
             _primaryGpuTempSensor = SensorLookup.GpuCoreTemperature(SensorLookup.PrimaryGpu(_computer.Hardware));
+
+            modified = RemoveMissingChannels(present);
 
             // A newly found sensor starts "fresh" so it is not reported lost before its first reading.
             long now = Environment.TickCount64;
@@ -269,6 +273,25 @@ public sealed class FanControlEngine
 
         if (modified)
             Raise(ChannelsChanged);
+    }
+
+    /// <summary>
+    /// A device that left, or came back as a new one (after sleep every device does), takes its channels with it: they would
+    /// go on driving a closed device. The settings are kept, so the channel of the new device starts with the same ones.
+    /// </summary>
+    private bool RemoveMissingChannels(HashSet<IHardware> present)
+    {
+        bool IsMissing(IControl control) => control.Sensor?.Hardware is { } hardware && !present.Contains(hardware);
+
+        lock (_lock)
+            _registeredControls.RemoveAll(IsMissing);
+
+        if (!_channels.Any(c => IsMissing(c.Control)))
+            return false;
+
+        SaveSettings();
+        _channels.RemoveAll(c => IsMissing(c.Control));
+        return true;
     }
 
     private static ISensor FindMatchingRpmSensor(IControl control, List<ISensor> rpmSensors)
