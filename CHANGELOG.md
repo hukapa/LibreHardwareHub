@@ -10,10 +10,14 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 - Discos: um cartao por disco, com a letra, a saude, o espaco e a temperatura. Clicar num deles abre a pagina desse disco, com o motivo da avaliacao e todos os valores SMART.
 - Os valores SMART passam a ter nomes simples, em tres grupos (saude, uso e desgaste, outros contadores), com os que precisam de atencao primeiro. Clicar num valor explica o que significa, se o deste disco esta bem e mostra os numeros originais.
 - "Voltar" regressa sempre a pagina de onde se veio, na mesma posicao, e o botao diz qual e ("Voltar a Discos"). Tambem funciona com Esc, Alt+Esquerda e o botao lateral do rato.
+- A barra de menus (Ficheiro, Ver, Opcoes e Ajuda) saiu. O que se le, de quanto em quanto tempo, o registo em CSV e as opcoes dos discos estao nas Definicoes; as opcoes da lista e do grafico estao no botao "Opcoes da lista", em "Todos os sensores". As escolhas ja feitas mantem-se.
+- O resumo no topo da Visao geral avisa quando um disco precisa de atencao e diz porque. Clicar abre a pagina desse disco. Funciona mesmo com o historico desligado.
 
 ### Melhorias e Correcoes
 - Mudar de pagina ja nao fica por vezes parado cerca de um quarto de segundo a espera da leitura dos sensores.
 - Os graus que faltam ate ao limite do processador ("Distance to TjMax") e as tensoes sem limite conhecido deixam de aparecer a amarelo ou vermelho com tudo bem.
+- Nas Definicoes, com a janela pequena, o caminho de uma pasta ja nao tapa o nome da linha.
+- Sairam "Reiniciar leitura", a espessura das linhas do grafico e a divisao proporcional entre a lista e o grafico.
 - O estado de cada disco deixa de aparecer repetido na mesma pagina.
 - Os totais de dados escritos e lidos na tabela SMART apareciam cortados em alguns discos.
 - Um disco que nao da a temperatura ja nao mostra o limite de aviso (por exemplo 70 graus) como se fosse a temperatura atual.

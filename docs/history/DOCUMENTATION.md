@@ -829,3 +829,15 @@
 * **Lista (`DiskSmartCard`):** um cartao desenhado por grupo, sem um controlo por linha. Clique, ou setas e Enter, abre a explicacao por baixo do valor, uma de cada vez. Qualquer valor com aviso passa para o primeiro grupo e para o topo.
 * **Valores (`DiskSmartTable`):** os totais usam os 48 bits; antes so os 32 de baixo, o que cortava os dados escritos de alguns SSD. Horas, dados e vida usam o que a biblioteca ja calculou para a marca. "Copiar valores" mantem a tabela tecnica completa.
 * **Temperatura (`SensorLookup.DriveTemperature`):** nunca usa "Warning Temperature" nem "Critical Temperature", que sao limites. Vale para o cartao e para o historico.
+
+---
+
+## 51. Fase 50: Sem Barra de Menus e Aviso de Discos na Visao Geral
+* **Barra de menus:** saiu por inteiro, com cerca de 90 componentes do `MainForm.Designer.cs`. Cada opcao passou para onde se usa; os nomes das definicoes guardadas sao os mesmos, por isso as escolhas do utilizador mantem-se.
+* **Opcoes de leitura (`MainForm.Options.cs`, `SettingsPanel.Reading.cs`):** intervalo, componentes lidos, leituras SMART, discos em repouso, discos USB e registo em CSV. `UserRadioGroup` guarda agora os textos das escolhas, usados tanto nas Definicoes como nos menus de botao.
+* **Menu de um botao (`OptionsMenu`):** liga itens a `UserOption` e `UserRadioGroup` e fica aberto enquanto se ligam e desligam opcoes. Usado em "Opcoes da lista" (`MainForm.Tree.cs`) e em "Escolher componentes".
+* **Retirado:** "Reiniciar leitura", espessura das linhas (fixa em 2) e divisao proporcional entre lista e grafico. As chaves `plotStroke` e `splitPanelScalingSetting` sao removidas.
+* **Aviso de discos (`HealthHeader.SetToday`, `HardwareBentoPanel.ShowHealth`):** usa o veredicto que os cartoes dos discos ja calculam, sem leituras novas. Um disco em mau estado passa a frente de tudo; um que so precisa de atencao cede a um alerta que esteja a acontecer. Com um disco, o clique abre a pagina dele; com varios, a pagina Discos. O texto so e refeito quando o dia ou o veredicto mudam.
+* **Linha de uma pasta (`SettingRow`, `HistoryActions.FolderRow`):** quando nao ha espaco, o caminho encolhe em vez de tapar o nome.
+* **Medido com administrador (60 trocas de pagina):** mediana de 3 a 13 ms, maximo de 47 ms.
+* **Nao verificado:** varios discos fisicos ao mesmo tempo (testado com discos simulados).
