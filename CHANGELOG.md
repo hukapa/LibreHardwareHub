@@ -7,13 +7,16 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 
 ### Novidades
 - Cada componente tem agora tudo numa so pagina, sem separadores no canto: o resumo em cima, depois o que se pode fazer (ajustar o processador ou a placa grafica, controlar as ventoinhas) e no fim todas as leituras. Quem nao quer ver as leituras fecha-as com um clique e a escolha fica guardada.
-- A saude dos discos aparece logo na pagina Discos.
+- Discos: um cartao por disco, com a letra, a saude, o espaco e a temperatura. Clicar num deles abre a pagina desse disco, com o motivo da avaliacao e todos os valores SMART.
+- Os valores SMART passam a ter nomes simples, em tres grupos (saude, uso e desgaste, outros contadores), com os que precisam de atencao primeiro. Clicar num valor explica o que significa, se o deste disco esta bem e mostra os numeros originais.
 - "Voltar" regressa sempre a pagina de onde se veio, na mesma posicao, e o botao diz qual e ("Voltar a Discos"). Tambem funciona com Esc, Alt+Esquerda e o botao lateral do rato.
 
 ### Melhorias e Correcoes
 - Mudar de pagina ja nao fica por vezes parado cerca de um quarto de segundo a espera da leitura dos sensores.
 - Os graus que faltam ate ao limite do processador ("Distance to TjMax") e as tensoes sem limite conhecido deixam de aparecer a amarelo ou vermelho com tudo bem.
-- Com um so disco, o estado deixa de aparecer repetido.
+- O estado de cada disco deixa de aparecer repetido na mesma pagina.
+- Os totais de dados escritos e lidos na tabela SMART apareciam cortados em alguns discos.
+- Um disco que nao da a temperatura ja nao mostra o limite de aviso (por exemplo 70 graus) como se fosse a temperatura atual.
 
 ## v0.19.0 - 2026-12-26
 

@@ -819,3 +819,13 @@
 * **Cores (`SensorSeverity`):** "Distance to TjMax" e uma margem, por isso so avisa quando e pequena. O limite de 1,42 V aplica-se apenas a tensoes do processador e da memoria.
 * **Medido com administrador (20 aberturas por pagina, ate estar pintada):** antes, 11 a 27 ms em mediana, com 8 paragens de 250 a 307 ms em 160 aberturas; agora, 23 a 33 ms, com maximo de 52 ms em 120 aberturas. A mediana sobe porque cada pagina mostra o que antes estava em dois ou tres separadores.
 * **Recursos:** 360 trocas de pagina sem crescer em objetos GDI nem USER; atualizar a pagina custa menos de 0,02 ms por ciclo.
+
+---
+
+## 50. Fase 49: Uma Pagina por Disco e Valores SMART Explicados
+* **Pagina Discos (`HardwareBentoPanel`, `StorageBentoCard`):** um cartao clicavel por disco, com a letra da unidade no titulo. A seccao de saude saiu da pagina: com varios discos, cada um aparecia duas vezes. Com mais do que um disco, o cartao do dia diz qual e o disco que o historico segue (`SensorLookup.HistoryDrive`) e as leituras juntam-se numa tabela por disco (ate 20 sensores).
+* **Pagina de um disco (`DiskHealthPanel`):** a identidade da pagina e o `Identifier` do disco. Criada na primeira abertura, avaliada no maximo a cada 5 s e so enquanto visivel, sem comandos ao disco. Um disco retirado com a pagina aberta passa a dizer que ja nao esta ligado.
+* **Explicacoes (`DiskSmartGuide`):** o numero de um atributo ATA muda de sentido de marca para marca, por isso o significado e procurado pelo nome que o `DiskInfoToolkit` da ao perfil do disco. Os seis que entram no veredicto (05, 0A, BB, C5, C6, C7) tem sempre o mesmo. Os que o fabricante nao publica dizem isso mesmo, sem inventar.
+* **Lista (`DiskSmartCard`):** um cartao desenhado por grupo, sem um controlo por linha. Clique, ou setas e Enter, abre a explicacao por baixo do valor, uma de cada vez. Qualquer valor com aviso passa para o primeiro grupo e para o topo.
+* **Valores (`DiskSmartTable`):** os totais usam os 48 bits; antes so os 32 de baixo, o que cortava os dados escritos de alguns SSD. Horas, dados e vida usam o que a biblioteca ja calculou para a marca. "Copiar valores" mantem a tabela tecnica completa.
+* **Temperatura (`SensorLookup.DriveTemperature`):** nunca usa "Warning Temperature" nem "Critical Temperature", que sao limites. Vale para o cartao e para o historico.
