@@ -20,6 +20,8 @@ public enum SeverityLevel
 /// </summary>
 public static class SensorSeverity
 {
+    private static readonly string[] LowVoltageNames = { "Core", "CPU", "VID", "DIMM", "DRAM" };
+
     public static SeverityLevel Classify(ISensor sensor)
     {
         if (sensor == null || !sensor.Value.HasValue || float.IsNaN(sensor.Value.Value))
@@ -52,6 +54,10 @@ public static class SensorSeverity
 
     private static SeverityLevel ClassifyTemperature(string name, float temp)
     {
+        // Graus que faltam ate ao limite do processador: quanto mais, melhor.
+        if (name.IndexOf("Distance to TjMax", StringComparison.OrdinalIgnoreCase) >= 0)
+            return temp <= 10f ? SeverityLevel.Hot : temp <= 20f ? SeverityLevel.Warm : SeverityLevel.Normal;
+
         // CPU e GPU operam normalmente sob carga ate 78-82 °C; alerta térmico real apenas > 85 °C / 90 °C.
         // O GPU e verificado primeiro: "GPU Core" tambem contem "Core" e nao pode receber os limites do CPU.
         if (name.IndexOf("GPU", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -118,7 +124,10 @@ public static class SensorSeverity
             return SeverityLevel.Normal;
         }
 
-        // 5. CPU VCore / VID / DRAM (Tensao de nucleos e memoria)
+        // 5. CPU VCore / VID / DRAM (Tensao de nucleos e memoria). As outras (VRef, "Voltage #2") nao tem limite conhecido.
+        if (!Array.Exists(LowVoltageNames, n => name.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0))
+            return SeverityLevel.Normal;
+
         if (v >= 1.50f)
             return SeverityLevel.Hot;
         if (v >= 1.42f)
