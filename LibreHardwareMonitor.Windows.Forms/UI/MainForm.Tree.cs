@@ -5,20 +5,13 @@
 // All Rights Reserved.
 
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Aga.Controls.Tree;
 using Aga.Controls.Tree.NodeControls;
 using LibreHardwareMonitor.Hardware;
-using LibreHardwareMonitor.Hardware.Storage;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
-using LibreHardwareMonitor.Windows.Forms.UI.Themes;
-using LibreHardwareMonitor.Windows.Forms.Utilities;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI;
 
@@ -125,7 +118,7 @@ public sealed partial class MainForm
                         if (item.Checked)
                             _systemTray.Remove(node.Sensor);
                         else
-                            _systemTray.Add(node.Sensor, true);
+                            _systemTray.Add(node.Sensor);
                     };
 
                     treeContextMenu.Items.Add(item);

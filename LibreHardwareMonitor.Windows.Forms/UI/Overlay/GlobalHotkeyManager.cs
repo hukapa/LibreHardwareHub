@@ -18,11 +18,9 @@ public sealed class GlobalHotkeyManager : IDisposable
     public const int HotkeyOverlayToggle = 1001;
     public const int HotkeyClickThroughToggle = 1002;
 
-    private const uint ModNone = 0x0000;
     private const uint ModAlt = 0x0001;
     private const uint ModControl = 0x0002;
     private const uint ModShift = 0x0004;
-    private const uint ModWin = 0x0008;
     private const uint ModNoRepeat = 0x4000;
 
     private readonly IntPtr _windowHandle;

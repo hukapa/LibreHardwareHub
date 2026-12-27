@@ -3,8 +3,6 @@
 // Copyright (C) LibreHardwareMonitor and Contributors.
 // All Rights Reserved.
 
-using LibreHardwareMonitor.Windows.Forms.UI.Controls;
-using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 using LibreHardwareMonitor.Windows.Forms.UI.Updates;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
 

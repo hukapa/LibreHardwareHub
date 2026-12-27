@@ -5,15 +5,8 @@
 // All Rights Reserved.
 
 using System;
-using System.ComponentModel;
-using System.Drawing;
-using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using Aga.Controls.Tree.NodeControls;
-using LibreHardwareMonitor.Hardware;
-using LibreHardwareMonitor.Hardware.Storage;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 

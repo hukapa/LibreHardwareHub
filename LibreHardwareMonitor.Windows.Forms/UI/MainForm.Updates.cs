@@ -4,9 +4,7 @@
 // All Rights Reserved.
 
 using System;
-using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Settings;
-using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.UI.Updates;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI;

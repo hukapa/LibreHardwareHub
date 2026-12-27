@@ -129,14 +129,14 @@ public sealed class HistoryChart : Control, IThemedControl
 
         bool days = _painter.Data.Days != null;
         int x = _painter.AxisWidth;
-        x = LegendItem(g, theme, x, height, theme.AccentColor, days ? 10 : 3, days ? L("Habitual (80 % do tempo)") : L("Média"));
-        x = LegendItem(g, theme, x, height, FluentStyle.Blend(theme.SurfaceColor, theme.AccentColor, days ? 0.45 : 0.3), days ? 3 : 10, days ? L("Até ao máximo do dia") : L("Entre o mínimo e o máximo"));
+        x = LegendItem(g, theme, x, theme.AccentColor, days ? 10 : 3, days ? L("Habitual (80 % do tempo)") : L("Média"));
+        x = LegendItem(g, theme, x, FluentStyle.Blend(theme.SurfaceColor, theme.AccentColor, days ? 0.45 : 0.3), days ? 3 : 10, days ? L("Até ao máximo do dia") : L("Entre o mínimo e o máximo"));
         float limit = _painter.Data.Limit;
         if (limit > _painter.Data.AxisMin && limit < _painter.Data.AxisMax)
-            LegendItem(g, theme, x, height, theme.StateHotColor, 2, L($"Zona de atenção: {ChartData.Format(_painter.Data.Channel, limit)}"));
+            LegendItem(g, theme, x, theme.StateHotColor, 2, L($"Zona de atenção: {ChartData.Format(_painter.Data.Channel, limit)}"));
     }
 
-    private int LegendItem(Graphics g, Theme theme, int x, int height, Color color, int markLogical, string text)
+    private int LegendItem(Graphics g, Theme theme, int x, Color color, int markLogical, string text)
     {
         int mark = LogicalToDeviceUnits(markLogical);
         int width = LogicalToDeviceUnits(12);

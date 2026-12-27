@@ -4,7 +4,6 @@
 // All Rights Reserved.
 
 using System.IO;
-using System.Windows.Forms;
 using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;

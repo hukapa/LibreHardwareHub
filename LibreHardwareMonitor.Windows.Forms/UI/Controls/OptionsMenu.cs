@@ -16,11 +16,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls;
 /// </summary>
 public sealed class OptionsMenu : ContextMenuStrip
 {
-    private readonly Control _button;
-
     public OptionsMenu(Control button)
     {
-        _button = button;
         Renderer = new ThemedToolStripRenderer();
         Font = FluentStyle.UiFont;
         ShowCheckMargin = true;

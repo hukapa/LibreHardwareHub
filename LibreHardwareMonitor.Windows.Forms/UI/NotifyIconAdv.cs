@@ -764,7 +764,6 @@ public class NotifyIconAdv : IDisposable
             }
         }
 
-        private const int WM_NULL = 0x00;
         private const int WM_DESTROY = 0x02;
         private const int WM_CLOSE = 0x10;
         private const int WM_COMMAND = 0x111;

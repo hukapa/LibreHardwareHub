@@ -68,42 +68,6 @@ public sealed class CpuTuningState
         };
     }
 
-    public static CpuTuningState CreateEco(int defaultPl1)
-    {
-        return new CpuTuningState
-        {
-            MaxProcessorStatePercent = 85,
-            TurboBoostMode = 0, // Desativado para silencio e temperaturas frias
-            Pl1Watts = defaultPl1 > 20 ? defaultPl1 - 15 : defaultPl1,
-            Pl2Watts = defaultPl1,
-            ApplyOnStartup = false
-        };
-    }
-
-    public static CpuTuningState CreateBalanced(int defaultPl1, int defaultPl2)
-    {
-        return new CpuTuningState
-        {
-            MaxProcessorStatePercent = 100,
-            TurboBoostMode = 3, // Eficiente
-            Pl1Watts = defaultPl1,
-            Pl2Watts = defaultPl2,
-            ApplyOnStartup = false
-        };
-    }
-
-    public static CpuTuningState CreateMaxPerformance(int defaultPl1, int defaultPl2)
-    {
-        return new CpuTuningState
-        {
-            MaxProcessorStatePercent = 100,
-            TurboBoostMode = 2, // Agressivo
-            Pl1Watts = defaultPl2,
-            Pl2Watts = defaultPl2,
-            ApplyOnStartup = false
-        };
-    }
-
     public bool IsStock(int defaultPl1, int defaultPl2)
     {
         return MaxProcessorStatePercent == 100 &&

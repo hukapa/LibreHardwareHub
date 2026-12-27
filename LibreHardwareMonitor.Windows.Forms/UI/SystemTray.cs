@@ -15,7 +15,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI;
 
 public class SystemTray : IDisposable
 {
-    private IComputer _computer;
     private readonly PersistentSettings _settings;
     private readonly UnitManager _unitManager;
     private readonly List<SensorNotifyIcon> _sensorList = new();
@@ -42,7 +41,6 @@ public class SystemTray : IDisposable
 
     public SystemTray(IComputer computer, PersistentSettings settings, UnitManager unitManager)
     {
-        _computer = computer;
         _settings = settings;
         _unitManager = unitManager;
         computer.HardwareAdded += HardwareAdded;
@@ -139,7 +137,7 @@ public class SystemTray : IDisposable
     private void SensorAdded(ISensor sensor)
     {
         if (_settings.GetValue(new Identifier(sensor.Identifier, "tray").ToString(), false))
-            Add(sensor, false);
+            Add(sensor);
     }
 
     private void SensorRemoved(ISensor sensor)
@@ -170,7 +168,7 @@ public class SystemTray : IDisposable
         return false;
     }
 
-    public void Add(ISensor sensor, bool balloonTip)
+    public void Add(ISensor sensor)
     {
         if (Contains(sensor))
             return;
