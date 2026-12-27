@@ -35,7 +35,7 @@ LibreHardwareMonitor/
 |   |   +-- MainForm.cs                        # Classe parcial: Construtor, ciclo de vida e estado
 |   |   +-- MainForm.Designer.cs               # Controlos graficos gerados pelo designer WinForms
 |   |   +-- MainForm.Layout.cs                 # Classe parcial: barra lateral, cabecalho das paginas, paginas e rodape
-|   |   +-- MainForm.Navigation.cs             # Classe parcial: troca de paginas e separadores, atalhos e pagina inicial
+|   |   +-- MainForm.Navigation.cs             # Classe parcial: troca de paginas, voltar a origem, atalhos e pagina inicial
 |   |   +-- MainForm.Tray.cs                   # Classe parcial: Bandeja do sistema e minimizar ao fechar 'X'
 |   |   +-- MainForm.Plot.cs                   # Classe parcial: Painel de graficos, selecao e sincronizacao
 |   |   +-- MainForm.Tree.cs                   # Classe parcial: Gestao de TreeViewAdv, colunas e contexto
@@ -59,6 +59,7 @@ LibreHardwareMonitor/
 |   |   +-- AboutBox.cs                        # Dialogo "Sobre" com informacoes de versao e creditos
 |   |   +-- ParameterForm.cs                   # Dialogo para ajuste fino de parametros de calibracao
 |   |   +-- Dashboard/                         # Painel de Cartoes Bento Inteligentes (Substituicao de Tabelas Brutas)
+|   |   |   +-- ActionCard.cs                  # Atalho largo para o que se pode fazer com o componente
 |   |   |   +-- BentoCardBase.cs               # Base dos cartoes: dados comuns (dois numeros, linhas de detalhe, estado) e limites
 |   |   |   +-- BentoCardBase.Drawing.cs       # Classe parcial: desenho igual para todos os cartoes
 |   |   |   +-- CpuBentoCard.cs                # Cartao do processador com uma barra por nucleo logico
@@ -69,8 +70,9 @@ LibreHardwareMonitor/
 |   |   |   +-- DetailsCard.cs                 # Lista de factos: modulos de RAM e ligacao em uso
 |   |   |   +-- StorageBentoCard.cs            # Cartao de Armazenamento com saude SMART, espaco e taxa de leitura/escrita
 |   |   |   +-- SystemBentoCard.cs             # Cartao da motherboard: temperatura e ventoinhas
-|   |   |   +-- HardwareBentoPanel.cs          # Visao geral, resumo de um componente e as suas tabelas de sensores
-|   |   |   \-- SensorGroupCard.cs            # Tabela de sensores do mesmo tipo: atual, minimo e maximo
+|   |   |   +-- HardwareBentoPanel.cs          # Visao geral e pagina inteira de cada componente
+|   |   |   +-- SensorGroupCard.cs             # Tabela de sensores do mesmo tipo: atual, minimo e maximo
+|   |   |   \-- SensorTables.cs                # Seccao "Todas as leituras", que se pode fechar
 |   |   +-- Overlay/                           # In-Game Overlay (HUD) e Keybind Global
 |   |   |   +-- GlobalHotkeyManager.cs         # Gestor nativo de atalhos globais via user32.dll RegisterHotKey (Zero Input Lag)
 |   |   |   +-- OverlayConfig.cs               # Opcoes do HUD e persistencia (a ordem da lista de leituras e a ordem de exibicao)
@@ -246,7 +248,7 @@ LibreHardwareMonitor/
 | `Program.cs` | Ponto de entrada, verificacao de integridade de ficheiros, CLI (--exit/--elevate), mutex unico e crash handler. | <= 250 lin | `System.Windows.Forms`, `MainForm`, `FanControlEngine` |
 | `UI/MainForm.cs` | Orquestracao principal do formulario, ciclo de vida, construtor, polling adaptativo e despacho de atualizacoes. | <= 800 lin | `Computer`, `PersistentSettings`, `FanControlEngine` |
 | `UI/MainForm.Layout.cs` | Disposicao da janela: barra lateral, cabecalho das paginas de componente, paginas e rodape. | <= 250 lin | `SidebarPanel`, `AppFooter`, `HardwareBentoPanel` |
-| `UI/MainForm.Navigation.cs` | Unico caminho para mudar de pagina (`OpenPage`), separadores, atalhos, pagina inicial e pesquisa da lista de sensores. | <= 400 lin | `ComponentKind`, `SegmentedBar` |
+| `UI/MainForm.Navigation.cs` | Unico caminho para mudar de pagina (`OpenPage`) e para voltar (`GoBack`), atalhos, pagina inicial e pesquisa da lista de sensores. | <= 400 lin | `ComponentKind`, `HistoryArea` |
 | `UI/MainForm.Overlay.cs` | Cria a janela do HUD e os atalhos globais, aplica e persiste a configuracao e atualiza HUD e pre-visualizacao apos cada ciclo de sensores. | <= 150 lin | `OverlayForm`, `OverlayTelemetry`, `GlobalHotkeyManager` |
 | `UI/SensorLookup.cs` | Escolha do hardware principal (GPU dedicada, memoria fisica), pesquisa de sensores por palavras-chave e formatacao por tipo de sensor. | <= 250 lin | `IHardware`, `ISensor` |
 | `UI/Overlay/OverlayTelemetry.cs` | Resolve e guarda em cache os sensores de cada leitura (reavaliados a cada 10 ciclos) e devolve se algum texto mudou. | <= 300 lin | `SensorLookup`, `OverlayConfig` |

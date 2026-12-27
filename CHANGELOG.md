@@ -3,6 +3,18 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.20.0 - 2026-12-27
+
+### Novidades
+- Cada componente tem agora tudo numa so pagina, sem separadores no canto: o resumo em cima, depois o que se pode fazer (ajustar o processador ou a placa grafica, controlar as ventoinhas) e no fim todas as leituras. Quem nao quer ver as leituras fecha-as com um clique e a escolha fica guardada.
+- A saude dos discos aparece logo na pagina Discos.
+- "Voltar" regressa sempre a pagina de onde se veio, na mesma posicao, e o botao diz qual e ("Voltar a Discos"). Tambem funciona com Esc, Alt+Esquerda e o botao lateral do rato.
+
+### Melhorias e Correcoes
+- Mudar de pagina ja nao fica por vezes parado cerca de um quarto de segundo a espera da leitura dos sensores.
+- Os graus que faltam ate ao limite do processador ("Distance to TjMax") e as tensoes sem limite conhecido deixam de aparecer a amarelo ou vermelho com tudo bem.
+- Com um so disco, o estado deixa de aparecer repetido.
+
 ## v0.19.0 - 2026-12-26
 
 ### Novidades

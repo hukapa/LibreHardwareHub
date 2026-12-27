@@ -806,3 +806,16 @@
 * **Rodape (`AppFooter`):** versao e Novidades (com o ponto de notas por ver); o titulo da janela e so o nome.
 * **Definicoes:** `navigation.page` guarda a ultima pagina. `ui.view_mode`, `navigation.scope` e `navigation.collapsed` sao removidas; quem usava a tabela completa comeca em "Todos os sensores".
 * **Medido (sem administrador, clique ate a pagina pintada):** GPU 60-112 ms para 14-19 ms; outros componentes 17-65 ms para 10-29 ms; Overlay na primeira vez 361 ms para 84-107 ms; Definicoes 223 ms para 39-44 ms. 300 trocas de pagina sem crescer em objetos GDI nem USER.
+
+---
+
+## 49. Fase 48: Paginas Inteiras e Voltar a Origem
+* **Paginas sem separadores (`HardwareBentoPanel`):** a pagina de um componente mostra, por ordem, os cartoes e o dia, um atalho (`ActionCard`), a saude dos discos (so em Discos) e todas as leituras (`SensorTables`). `DiskHealthPanel` passou de pagina a seccao, criada na primeira vez que se abre Discos.
+* **Todas as leituras (`SensorTables`):** com a seccao fechada as tabelas nao sao criadas. A escolha vale para todos os componentes e fica em `navigation.readingsCollapsed`.
+* **Identidade de uma pagina (`MainForm.Navigation.cs`):** um so objeto: null, `ComponentKind`, `HistoryArea` (detalhe do historico) ou texto. `PageTab` saiu. O ajuste e o detalhe do historico deixam marcada na barra lateral a entrada de onde se veio.
+* **Voltar (`Place`, `GoBack`):** cada mudanca guarda a pagina, a posicao e o foco, ate 30. O botao, Esc, Alt+Esquerda e o botao lateral do rato (`WM_APPCOMMAND`) usam o mesmo caminho. Esc so conta quando o controlo com o foco nao o usa (uma lista aberta fecha-se primeiro) e quando o botao esta visivel. No detalhe de um dia, o primeiro "Voltar" regressa ao periodo inteiro.
+* **Ordem na pagina (`StackPanel.SetOrder`):** o Windows poe no fim uma janela quando a cria, ou seja, quando e mostrada pela primeira vez, e o WinForms segue-o. A ordem e reposta sempre que a pagina e montada.
+* **Espera pelos sensores (`Computer.Hardware`):** a lista de hardware pedia o mesmo bloqueio que `Traverse` mantem durante a leitura inteira, e a janela parava ate ela acabar. Passa a ler uma copia da lista de grupos, trocada so quando um grupo entra ou sai.
+* **Cores (`SensorSeverity`):** "Distance to TjMax" e uma margem, por isso so avisa quando e pequena. O limite de 1,42 V aplica-se apenas a tensoes do processador e da memoria.
+* **Medido com administrador (20 aberturas por pagina, ate estar pintada):** antes, 11 a 27 ms em mediana, com 8 paragens de 250 a 307 ms em 160 aberturas; agora, 23 a 33 ms, com maximo de 52 ms em 120 aberturas. A mediana sobe porque cada pagina mostra o que antes estava em dois ou tres separadores.
+* **Recursos:** 360 trocas de pagina sem crescer em objetos GDI nem USER; atualizar a pagina custa menos de 0,02 ms por ciclo.
