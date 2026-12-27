@@ -121,24 +121,9 @@ public sealed class TelemetrySampler
         _gpuClock = SensorLookup.GpuCoreClock(gpu);
         _vramUsed = SensorLookup.Find(gpu, SensorType.Data, "Memory Used");
 
-        // The first drive that reports its activity (the system drive is normally the first one detected).
-        _diskTemp = _diskActivity = null;
-        if (hardware != null)
-        {
-            foreach (IHardware hw in hardware)
-            {
-                if (hw.HardwareType != HardwareType.Storage)
-                    continue;
-
-                ISensor activity = SensorLookup.Find(hw, SensorType.Load, "Total Activity");
-                if (activity == null)
-                    continue;
-
-                _diskActivity = activity;
-                _diskTemp = SensorLookup.FindOrFirst(hw, SensorType.Temperature);
-                break;
-            }
-        }
+        IHardware drive = SensorLookup.HistoryDrive(hardware);
+        _diskActivity = SensorLookup.Find(drive, SensorType.Load, "Total Activity");
+        _diskTemp = SensorLookup.DriveTemperature(drive);
 
         // Board and cooler fans only: GPU fans stop by design at idle, which is not a failure.
         _fans.Clear();

@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using LibreHardwareMonitor.Hardware;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI;
@@ -148,6 +149,14 @@ public static class SensorLookup
 
     /// <summary>GPU core load, not the load of a secondary engine (memory controller, video, bus, copy).</summary>
     public static ISensor GpuCoreLoad(IHardware gpu) => FindPreferred(gpu, SensorType.Load, GpuLoadKeywords, GpuLoadExcluded);
+
+    /// <summary>The drive the history follows: the first that reports its activity (normally the one of the system).</summary>
+    public static IHardware HistoryDrive(IEnumerable<IHardware> hardware) =>
+        hardware?.FirstOrDefault(h => h.HardwareType == HardwareType.Storage && Find(h, SensorType.Load, "Total Activity") != null);
+
+    /// <summary>What a drive measures now; null when it only gives its limits ("Warning Temperature", "Critical Temperature").</summary>
+    public static ISensor DriveTemperature(IHardware drive) =>
+        drive?.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.StartsWith("Temperature", StringComparison.Ordinal));
 
     /// <summary>GPU core clock, not the memory or shader clock.</summary>
     public static ISensor GpuCoreClock(IHardware gpu) => FindPreferred(gpu, SensorType.Clock, GpuClockKeywords, GpuClockExcluded);
