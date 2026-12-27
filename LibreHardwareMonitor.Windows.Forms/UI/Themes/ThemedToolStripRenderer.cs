@@ -29,8 +29,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
                 FluentStyle.ApplyWindowChrome(dropDown.Handle, Theme.Current.SurfaceStrokeColor);
         }
 
-        private static bool IsTopLevel(ToolStrip toolStrip) => toolStrip is not ToolStripDropDown;
-
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
         {
             Rectangle bounds = new(Point.Empty, e.Item.Size);
@@ -100,9 +98,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
 
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
         {
-            if (IsTopLevel(e.ToolStrip))
-                return;
-
             // Windows 11 draws the rounded DWM border itself; older systems get a flat hairline.
             if (FluentStyle.IsWindows11())
                 return;
@@ -114,9 +109,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
 
         protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
         {
-            Color color = IsTopLevel(e.ToolStrip) ? Theme.Current.BackgroundColor : Theme.Current.MenuBackgroundColor;
             Rectangle bounds = new(Point.Empty, e.ToolStrip.Size);
-            using Brush brush = new SolidBrush(color);
+            using Brush brush = new SolidBrush(Theme.Current.MenuBackgroundColor);
             e.Graphics.FillRectangle(brush, bounds);
         }
 
@@ -128,27 +122,20 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
 
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
-            ToolStrip owner = e.ToolStrip;
-            Color background = owner != null && IsTopLevel(owner) ? Theme.Current.BackgroundColor : Theme.Current.MenuBackgroundColor;
             Rectangle bounds = new(Point.Empty, e.Item.Size);
-            using (Brush brush = new SolidBrush(background))
+            using (Brush brush = new SolidBrush(Theme.Current.MenuBackgroundColor))
                 e.Graphics.FillRectangle(brush, bounds);
 
-            bool highlighted = e.Item.Selected || (e.Item is ToolStripMenuItem menuItem && menuItem.DropDown.Visible && IsTopLevel(owner));
-            if (!highlighted || !e.Item.Enabled)
+            if (!e.Item.Selected || !e.Item.Enabled)
                 return;
 
-            bool topLevel = owner != null && IsTopLevel(owner);
             float scale = e.Graphics.DpiX / 96f;
-            float inset = (topLevel ? 1f : 4f) * scale;
+            float inset = 4f * scale;
             RectangleF highlight = new(inset, 1f * scale, bounds.Width - (inset * 2), bounds.Height - (2f * scale));
-            Color fill = topLevel
-                ? FluentStyle.Blend(Theme.Current.BackgroundColor, Theme.Current.ForegroundColor, Theme.Current.IsDark ? 0.09 : 0.06)
-                : Theme.Current.MenuSelectedBackgroundColor;
 
             SmoothingMode previous = e.Graphics.SmoothingMode;
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            FluentStyle.FillRounded(e.Graphics, fill, highlight, 4f * scale);
+            FluentStyle.FillRounded(e.Graphics, Theme.Current.MenuSelectedBackgroundColor, highlight, 4f * scale);
             e.Graphics.SmoothingMode = previous;
         }
     }

@@ -23,6 +23,10 @@ namespace LibreHardwareMonitor.Windows.Forms.UI;
 
 public sealed partial class MainForm
 {
+    private static readonly int[] GraphSeconds = { 30, 60, 120, 300, 600, 1800, 3600, 7200, 21600, 43200, 86400 };
+
+    private UserRadioGroup _graphPeriod;
+
     private void InitializeSplitter()
     {
         splitContainer.SplitterDistance = _settings.GetValue("splitContainer.SplitterDistance", 400);
@@ -41,9 +45,10 @@ public sealed partial class MainForm
             Height = _settings.GetValue("plotForm.Height", 400)
         };
 
-        _showPlot = new UserOption("plotMenuItem", false, plotMenuItem, _settings);
-        _plotLocation = new UserRadioGroup("plotLocation", 0, new[] { plotWindowMenuItem, plotBottomMenuItem, plotRightMenuItem }, _settings);
-        _splitPanelScalingSetting = new UserRadioGroup("splitPanelScalingSetting", 0, new[] { splitPanelPercentageScalingMenuItem, splitPanelFixedPlotScalingMenuItem, splitPanelFixedSensorScalingMenuItem }, _settings);
+        _showPlot = new UserOption("plotMenuItem", false, null, _settings);
+        _plotLocation = new UserRadioGroup("plotLocation", 0, new[] { L("Janela própria"), L("Em baixo"), L("À direita") }, _settings);
+        _graphPeriod = new UserRadioGroup("sensorValuesTimeWindow", 10, Array.ConvertAll(GraphSeconds, Duration), _settings);
+        _graphPeriod.Changed += delegate { SyncSensorHistoryTracking(); };
 
         _showPlot.Changed += delegate
         {
@@ -64,16 +69,6 @@ public sealed partial class MainForm
 
             SyncSensorHistoryTracking();
             treeView.Invalidate();
-        };
-
-        _strokeThickness = new UserRadioGroup("plotStroke", 1, new[] { strokeThickness1ptMenuItem, strokeThickness2ptMenuItem, strokeThickness3ptMenuItem, strokeThickness4ptMenuItem }, _settings);
-
-        _strokeThickness.Changed += (sender, e) =>
-        {
-            _plotStrokeThickness = (_strokeThickness.Value >= 0 && _strokeThickness.Value <= 3)
-                                                   ? _strokeThickness.Value + 1
-                                                   : 4;
-            _plotPanel.UpdateStrokeThickness(_plotStrokeThickness);
         };
 
         _plotLocation.Changed += delegate
@@ -100,22 +95,6 @@ public sealed partial class MainForm
                     splitContainer.Orientation = Orientation.Vertical;
                     splitContainer.Panel2.Controls.Add(_plotPanel);
                     splitContainer.Panel2Collapsed = !_showPlot.Value;
-                    break;
-            }
-        };
-
-        _splitPanelScalingSetting.Changed += delegate
-        {
-            switch (_splitPanelScalingSetting.Value)
-            {
-                case 0:
-                    splitContainer.FixedPanel = FixedPanel.None;
-                    break;
-                case 1:
-                    splitContainer.FixedPanel = FixedPanel.Panel2;
-                    break;
-                case 2:
-                    splitContainer.FixedPanel = FixedPanel.Panel1;
                     break;
             }
         };
@@ -171,7 +150,6 @@ public sealed partial class MainForm
 
         Theme.Current.Apply(_plotForm);
     }
-
 
     private void PlotSelectionChanged(object sender, EventArgs e)
     {
@@ -235,17 +213,10 @@ public sealed partial class MainForm
         }
 
         _sensorPlotColors = colors;
-        _plotPanel.SetSensors(selected, colors, _plotStrokeThickness);
+        _plotPanel.SetSensors(selected, colors);
     }
 
-
-    private void resetPlotMenuItem_Click(object sender, EventArgs e)
-    {
-        _computer.Accept(new SensorVisitor(delegate (ISensor sensorClick)
-        {
-            sensorClick.ClearValues();
-        }));
-    }
+    private void ClearGraph() => _computer.Accept(new SensorVisitor(sensor => sensor.ClearValues()));
 
     private void MainForm_MoveOrResize(object sender, EventArgs e)
     {
@@ -256,22 +227,5 @@ public sealed partial class MainForm
             _settings.SetValue("mainForm.Width", Bounds.Width);
             _settings.SetValue("mainForm.Height", Bounds.Height);
         }
-    }
-
-
-    private void perSessionFileRotationMenuItem_Click(object sender, EventArgs e)
-    {
-        dailyFileRotationMenuItem.Checked = false;
-        perSessionFileRotationMenuItem.Checked = true;
-        _logger.FileRotationMethod = LoggerFileRotation.PerSession;
-        _settings.SetValue("logger.fileRotation", (int)LoggerFileRotation.PerSession);
-    }
-
-    private void dailyFileRotationMenuItem_Click(object sender, EventArgs e)
-    {
-        dailyFileRotationMenuItem.Checked = true;
-        perSessionFileRotationMenuItem.Checked = false;
-        _logger.FileRotationMethod = LoggerFileRotation.Daily;
-        _settings.SetValue("logger.fileRotation", (int)LoggerFileRotation.Daily);
     }
 }

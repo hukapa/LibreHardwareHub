@@ -32,26 +32,9 @@ public sealed partial class MainForm : Form
     private readonly UserOption _autoStart;
     private readonly Computer _computer;
     private readonly Logger _logger;
-    private readonly UserRadioGroup _loggingInterval;
-    private readonly UserRadioGroup _smartUpdateCycle;
-    private readonly UserRadioGroup _updateInterval;
-    private readonly UserOption _logSensors;
-    private readonly UserOption _excludeUsbDevices;
-    private readonly UserOption _forceDriveWakeup;
     private readonly UserOption _minimizeOnClose;
     private readonly PlotPanel _plotPanel;
-    private readonly UserOption _readBatterySensors;
-    private readonly UserOption _readCpuSensors;
-    private readonly UserOption _readFanControllersSensors;
-    private readonly UserOption _readGpuSensors;
-    private readonly UserOption _readPowerMonitorSensors;
-    private readonly UserOption _readHddSensors;
-    private readonly UserOption _readMainboardSensors;
-    private readonly UserOption _readNicSensors;
-    private readonly UserOption _readPsuSensors;
-    private readonly UserOption _readRamSensors;
     private readonly Node _root;
-    private readonly UserRadioGroup _sensorValuesTimeWindow;
     private readonly PersistentSettings _settings;
     private readonly StartupManager _startupManager = new();
     private readonly SystemTray _systemTray;
@@ -65,12 +48,9 @@ public sealed partial class MainForm : Form
     private int _delayCount;
     private Form _plotForm;
     private UserRadioGroup _plotLocation;
-    private UserRadioGroup _splitPanelScalingSetting;
     private bool _selectionDragging;
     private IDictionary<ISensor, Color> _sensorPlotColors = new Dictionary<ISensor, Color>();
     private UserOption _showPlot;
-    private UserRadioGroup _strokeThickness;
-    private double _plotStrokeThickness = 2;
 
     private static readonly string[] SavedColumns = { "Sensor", "Value", "Min", "Max" };
 
@@ -91,7 +71,6 @@ public sealed partial class MainForm : Form
         // after each draw call
         BufferedGraphicsManager.Current.MaximumBuffer = Screen.PrimaryScreen.Bounds.Size;
 
-        // set the DockStyle here, to avoid conflicts with the MainMenu
         splitContainer.Dock = DockStyle.Fill;
         InitializeShell();
         InitializeTitleBar();
@@ -100,8 +79,6 @@ public sealed partial class MainForm : Form
 
         Font = FluentStyle.UiFont;
         treeView.Font = FluentStyle.UiFont;
-        mainMenu.Font = FluentStyle.UiFont;
-        mainMenu.Padding = new Padding(LogicalToDeviceUnits(4), LogicalToDeviceUnits(3), 0, LogicalToDeviceUnits(3));
 
         // Set the bounds immediately, so that our child components can be
         // properly placed.
@@ -186,10 +163,6 @@ public sealed partial class MainForm : Form
         nodeTextBoxText.ToolTipProvider = tooltipProvider;
         nodeTextBoxValue.ToolTipProvider = tooltipProvider;
         _logger = new Logger(_computer);
-        var saved = _settings.GetValue("logger.fileRotation", 0); // 0 = PerSession, 1 = Daily.
-        _logger.FileRotationMethod = (LoggerFileRotation)Math.Max(0, Math.Min(saved, 1));
-        perSessionFileRotationMenuItem.Checked = _logger.FileRotationMethod == LoggerFileRotation.PerSession;
-        dailyFileRotationMenuItem.Checked = _logger.FileRotationMethod == LoggerFileRotation.Daily;
 
         if (PawnIo.PawnIo.IsInstalled)
         {
@@ -322,18 +295,6 @@ public sealed partial class MainForm : Form
         backgroundUpdater.RunWorkerCompleted += BackgroundUpdater_RunWorkerCompleted;
         timer.Enabled = true;
 
-        UserOption showHiddenSensors = new("hiddenMenuItem", false, hiddenMenuItem, _settings);
-        showHiddenSensors.Changed += delegate { treeModel.ForceVisible = showHiddenSensors.Value; };
-
-        UserOption showValue = new("valueMenuItem", true, valueMenuItem, _settings);
-        showValue.Changed += delegate { treeView.Columns[1].IsVisible = showValue.Value; };
-
-        UserOption showMin = new("minMenuItem", false, minMenuItem, _settings);
-        showMin.Changed += delegate { treeView.Columns[2].IsVisible = showMin.Value; };
-
-        UserOption showMax = new("maxMenuItem", true, maxMenuItem, _settings);
-        showMax.Changed += delegate { treeView.Columns[3].IsVisible = showMax.Value; };
-
         _startMinimized = new UserOption("startMinMenuItem", false, null, _settings);
         _minimizeOnClose = new UserOption("minCloseMenuItem", true, null, _settings);
         _systemTray.IsMainIconEnabled = true;
@@ -356,188 +317,11 @@ public sealed partial class MainForm : Form
             }
         };
 
-        _readMainboardSensors = new UserOption("mainboardMenuItem", true, mainboardMenuItem, _settings);
-        _readMainboardSensors.Changed += delegate { _computer.IsMotherboardEnabled = _readMainboardSensors.Value; };
-
-        _readCpuSensors = new UserOption("cpuMenuItem", true, cpuMenuItem, _settings);
-        _readCpuSensors.Changed += delegate { _computer.IsCpuEnabled = _readCpuSensors.Value; };
-
-        _readRamSensors = new UserOption("ramMenuItem", true, ramMenuItem, _settings);
-        _readRamSensors.Changed += delegate { _computer.IsMemoryEnabled = _readRamSensors.Value; };
-
-        _readGpuSensors = new UserOption("gpuMenuItem", true, gpuMenuItem, _settings);
-        _readGpuSensors.Changed += delegate { _computer.IsGpuEnabled = _readGpuSensors.Value; };
-
-        _readPowerMonitorSensors = new UserOption("powerMonitorMenuItem", true, powerMonitorMenuItem, _settings);
-        _readPowerMonitorSensors.Changed += delegate { _computer.IsPowerMonitorEnabled = _readPowerMonitorSensors.Value; };
-
-        _readFanControllersSensors = new UserOption("fanControllerMenuItem", true, fanControllerMenuItem, _settings);
-        _readFanControllersSensors.Changed += delegate { _computer.IsControllerEnabled = _readFanControllersSensors.Value; };
-
-        _excludeUsbDevices = new UserOption("excludeUsbDevicesItem", false, excludeUsbDevicesItem, _settings);
-        _excludeUsbDevices.Changed += delegate { StorageDevice.ExcludeUsbDevices = _excludeUsbDevices.Value; };
-
-        _readHddSensors = new UserOption("hddMenuItem", true, hddMenuItem, _settings);
-        _readHddSensors.Changed += delegate { _computer.IsStorageEnabled = _readHddSensors.Value; };
-
-        _readNicSensors = new UserOption("nicMenuItem", true, nicMenuItem, _settings);
-        _readNicSensors.Changed += delegate { _computer.IsNetworkEnabled = _readNicSensors.Value; };
-
-        _readPsuSensors = new UserOption("psuMenuItem", true, psuMenuItem, _settings);
-        _readPsuSensors.Changed += delegate { _computer.IsPsuEnabled = _readPsuSensors.Value; };
-
-        _readBatterySensors = new UserOption("batteryMenuItem", true, batteryMenuItem, _settings);
-        _readBatterySensors.Changed += delegate { _computer.IsBatteryEnabled = _readBatterySensors.Value; };
-
-        _forceDriveWakeup = new UserOption("forceDriveWakeupItem", false, forceDriveWakeupItem, _settings);
-        _forceDriveWakeup.Changed += delegate
-        {
-            _computer.Hardware
-                .OfType<StorageDevice>()
-                .ToList()
-                .ForEach(sd =>
-            {
-                sd.ForceWakeup = _forceDriveWakeup.Value;
-            });
-        };
-
-        // Prevent Menu From Closing When UnClicking Hardware Items
-        menuItemFileHardware.DropDown.Closing += StopFileHardwareMenuFromClosing;
-
-
-        _logSensors = new UserOption("logSensorsMenuItem", false, logSensorsMenuItem, _settings);
-
-        _loggingInterval = new UserRadioGroup("loggingInterval",
-                                              0,
-                                              new[]
-                                              {
-                                                  log1sMenuItem,
-                                                  log2sMenuItem,
-                                                  log5sMenuItem,
-                                                  log10sMenuItem,
-                                                  log30sMenuItem,
-                                                  log1minMenuItem,
-                                                  log2minMenuItem,
-                                                  log5minMenuItem,
-                                                  log10minMenuItem,
-                                                  log30minMenuItem,
-                                                  log1hMenuItem,
-                                                  log2hMenuItem,
-                                                  log6hMenuItem
-                                              },
-                                              _settings);
-
-        _loggingInterval.Changed += (sender, e) =>
-        {
-            switch (_loggingInterval.Value)
-            {
-                case 0:
-                    _logger.LoggingInterval = new TimeSpan(0, 0, 1);
-                    break;
-                case 1:
-                    _logger.LoggingInterval = new TimeSpan(0, 0, 2);
-                    break;
-                case 2:
-                    _logger.LoggingInterval = new TimeSpan(0, 0, 5);
-                    break;
-                case 3:
-                    _logger.LoggingInterval = new TimeSpan(0, 0, 10);
-                    break;
-                case 4:
-                    _logger.LoggingInterval = new TimeSpan(0, 0, 30);
-                    break;
-                case 5:
-                    _logger.LoggingInterval = new TimeSpan(0, 1, 0);
-                    break;
-                case 6:
-                    _logger.LoggingInterval = new TimeSpan(0, 2, 0);
-                    break;
-                case 7:
-                    _logger.LoggingInterval = new TimeSpan(0, 5, 0);
-                    break;
-                case 8:
-                    _logger.LoggingInterval = new TimeSpan(0, 10, 0);
-                    break;
-                case 9:
-                    _logger.LoggingInterval = new TimeSpan(0, 30, 0);
-                    break;
-                case 10:
-                    _logger.LoggingInterval = new TimeSpan(1, 0, 0);
-                    break;
-                case 11:
-                    _logger.LoggingInterval = new TimeSpan(2, 0, 0);
-                    break;
-                case 12:
-                    _logger.LoggingInterval = new TimeSpan(6, 0, 0);
-                    break;
-            }
-        };
-
-        _updateInterval = new UserRadioGroup("updateIntervalMenuItem",
-                                             2,
-                                             new[]
-                                             {
-                                                 updateInterval250msMenuItem,
-                                                 updateInterval500msMenuItem,
-                                                 updateInterval1sMenuItem,
-                                                 updateInterval2sMenuItem,
-                                                 updateInterval5sMenuItem,
-                                                 updateInterval10sMenuItem
-                                             },
-                                             _settings);
-
-        _updateInterval.Changed += (sender, e) => { ApplyAdaptivePolling(); };
-
-        _smartUpdateCycle = new UserRadioGroup("smartUpdateCycle",
-                                               0,
-                                               new[]
-                                               {
-                                                   smartUpdateFollowUpdateIntervalMenuItem,
-                                                   smartUpdate10CyclesMenuItem,
-                                                   smartUpdate25CyclesMenuItem,
-                                                   smartUpdate50CyclesMenuItem,
-                                                   smartUpdate100CyclesMenuItem
-                                               },
-                                               _settings);
-
-        _smartUpdateCycle.Changed += (sender, e) =>
-        {
-            StorageDevice.SmartUpdateCycleCount = _smartUpdateCycle.Value switch
-            {
-                1 => 10,
-                2 => 25,
-                3 => 50,
-                4 => 100,
-                _ => 1
-            };
-        };
-
-        _sensorValuesTimeWindow = new UserRadioGroup("sensorValuesTimeWindow",
-                                                     10,
-                                                     new[]
-                                                     {
-                                                         timeWindow30sMenuItem,
-                                                         timeWindow1minMenuItem,
-                                                         timeWindow2minMenuItem,
-                                                         timeWindow5minMenuItem,
-                                                         timeWindow10minMenuItem,
-                                                         timeWindow30minMenuItem,
-                                                         timeWindow1hMenuItem,
-                                                         timeWindow2hMenuItem,
-                                                         timeWindow6hMenuItem,
-                                                         timeWindow12hMenuItem,
-                                                         timeWindow24hMenuItem
-                                                     },
-                                                     _settings);
-
-        perSessionFileRotationMenuItem.Checked = _logger.FileRotationMethod == LoggerFileRotation.PerSession;
-        dailyFileRotationMenuItem.Checked = _logger.FileRotationMethod == LoggerFileRotation.Daily;
-
-        _sensorValuesTimeWindow.Changed += (sender, e) => { SyncSensorHistoryTracking(); };
-
+        InitializeReadingOptions();
         InitializeTheme();
         InitializeTreeStyle();
         InitializePlotForm();
+        InitializeListOptions(treeModel);
         SyncSensorHistoryTracking();
         InitializeSplitter();
 
@@ -569,7 +353,6 @@ public sealed partial class MainForm : Form
 
         InitializeUpdates();
     }
-
 
     private void BackgroundUpdater_DoWork(object sender, DoWorkEventArgs e)
     {
@@ -630,7 +413,6 @@ public sealed partial class MainForm : Form
 
     private void InitializeTheme()
     {
-        mainMenu.Renderer = new ThemedToolStripRenderer();
         treeContextMenu.Renderer = new ThemedToolStripRenderer();
         ThemedVScrollIndicator.AddToControl(treeView);
         ThemedHScrollIndicator.AddToControl(treeView);
@@ -653,7 +435,6 @@ public sealed partial class MainForm : Form
         _settings.SetValue("theme", theme != null ? choice : AutoTheme);
         PlotSelectionChanged(this, EventArgs.Empty);
     }
-
 
     private void InsertSorted(IList<Node> nodes, HardwareNode node)
     {
@@ -707,20 +488,6 @@ public sealed partial class MainForm : Form
             backgroundUpdater.RunWorkerAsync();
     }
 
-    public int GetConfiguredInterval()
-    {
-        return _updateInterval.Value switch
-        {
-            0 => 250,
-            1 => 500,
-            2 => 1000,
-            3 => 2000,
-            4 => 5000,
-            5 => 10000,
-            _ => 1000
-        };
-    }
-
     public void ApplyAdaptivePolling()
     {
         bool isFormVisible = Visible && WindowState != FormWindowState.Minimized;
@@ -731,7 +498,7 @@ public sealed partial class MainForm : Form
         if (isFormVisible)
         {
             _updateVisitor.LowPowerMode = false;
-            timer.Interval = GetConfiguredInterval();
+            timer.Interval = UpdateMilliseconds[_updateInterval.Value];
         }
         else
         {
@@ -748,27 +515,8 @@ public sealed partial class MainForm : Form
         }
     }
 
-    public TimeSpan GetSelectedValuesTimeWindow()
-    {
-        return _sensorValuesTimeWindow.Value switch
-        {
-            0 => new TimeSpan(0, 0, 30),
-            1 => new TimeSpan(0, 1, 0),
-            2 => new TimeSpan(0, 2, 0),
-            3 => new TimeSpan(0, 5, 0),
-            4 => new TimeSpan(0, 10, 0),
-            5 => new TimeSpan(0, 30, 0),
-            6 => new TimeSpan(1, 0, 0),
-            7 => new TimeSpan(2, 0, 0),
-            8 => new TimeSpan(6, 0, 0),
-            9 => new TimeSpan(12, 0, 0),
-            10 => new TimeSpan(24, 0, 0),
-            _ => new TimeSpan(24, 0, 0)
-        };
-    }
-
     // The library keeps 24 hours of values per sensor unless told otherwise; only the plot needs them.
-    private TimeSpan SensorHistoryWindow => _showPlot != null && _showPlot.Value ? GetSelectedValuesTimeWindow() : TimeSpan.Zero;
+    private TimeSpan SensorHistoryWindow => _showPlot != null && _showPlot.Value ? TimeSpan.FromSeconds(GraphSeconds[_graphPeriod.Value]) : TimeSpan.Zero;
 
     // Sensors that show up after the start (memory modules, GPU hot spot).
     private void TrackNewSensor(ISensor sensor) => sensor.ValuesTimeWindow = SensorHistoryWindow;
@@ -883,22 +631,4 @@ public sealed partial class MainForm : Form
             node.IsExpanded = false;
         }
     }
-
-
-    private void AboutMenuItem_Click(object sender, EventArgs e)
-    {
-        _ = new AboutBox().ShowDialog();
-    }
-
-
-    private void ResetMinMaxMenuItem_Click(object sender, EventArgs e)
-    {
-        _computer.Accept(new SensorVisitor(delegate(ISensor sensorClick)
-        {
-            sensorClick.ResetMin();
-            sensorClick.ResetMax();
-        }));
-    }
-
-
 }

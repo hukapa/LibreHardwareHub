@@ -41,7 +41,7 @@ public sealed partial class MainForm
         _titleBar = new FluentTitleBar(this);
         Controls.Add(_titleBar);
 
-        // Docked first, so it spans the whole width above the menu, the sidebar and the content.
+        // Docked first, so it spans the whole width above the sidebar and the content.
         _titleBar.SendToBack();
         HandleCreated += (_, _) => RefreshFrame();
         if (IsHandleCreated)

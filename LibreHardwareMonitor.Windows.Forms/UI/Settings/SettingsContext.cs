@@ -4,6 +4,7 @@
 // All Rights Reserved.
 
 using System;
+using System.Collections.Generic;
 using LibreHardwareMonitor.Windows.Forms.UI.Updates;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
@@ -21,6 +22,23 @@ public sealed class SettingsContext
     public UserOption StartMinimized { get; init; }
 
     public UserOption MinimizeOnClose { get; init; }
+
+    /// <summary>The kinds of component that can be read or left out.</summary>
+    public IReadOnlyList<(string Text, UserOption Option)> Components { get; init; }
+
+    public UserRadioGroup UpdateInterval { get; init; }
+
+    public UserRadioGroup SmartCycle { get; init; }
+
+    public UserOption WakeDrives { get; init; }
+
+    public UserOption IgnoreUsbDrives { get; init; }
+
+    public UserOption LogSensors { get; init; }
+
+    public UserRadioGroup LogInterval { get; init; }
+
+    public UserRadioGroup LogRotation { get; init; }
 
     /// <summary>The saved theme choice: "auto" or a theme id.</summary>
     public Func<string> GetTheme { get; init; }

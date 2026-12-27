@@ -16,6 +16,7 @@ using Aga.Controls.Tree;
 using Aga.Controls.Tree.NodeControls;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Hardware.Storage;
+using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
 
@@ -23,15 +24,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI;
 
 public sealed partial class MainForm
 {
-    private void StopFileHardwareMenuFromClosing(object sender, ToolStripDropDownClosingEventArgs e)
-    {
-        if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
-        {
-            e.Cancel = true;
-        }
-    }
-
-
     private void NodeTextBoxText_DrawText(object sender, DrawEventArgs e)
     {
         ApplyTreeTextStyle(sender, e);
@@ -40,14 +32,13 @@ public sealed partial class MainForm
         {
             if (node.IsVisible)
             {
-                if (plotMenuItem.Checked && node is SensorNode sensorNode && _sensorPlotColors.TryGetValue(sensorNode.Sensor, out Color color))
+                if (_showPlot is { Value: true } && node is SensorNode sensorNode && _sensorPlotColors.TryGetValue(sensorNode.Sensor, out Color color))
                     e.TextColor = color;
             }
             else
                 e.TextColor = Color.DarkGray;
         }
     }
-
 
     private void NodeTextBoxText_EditorShowing(object sender, CancelEventArgs e)
     {
@@ -56,9 +47,8 @@ public sealed partial class MainForm
 
     private void NodeCheckBox_IsVisibleValueNeeded(object sender, NodeControlValueEventArgs e)
     {
-        e.Value = e.Node.Tag is SensorNode && plotMenuItem.Checked;
+        e.Value = e.Node.Tag is SensorNode && _showPlot is { Value: true };
     }
-
 
     private void TreeView_Click(object sender, EventArgs e)
     {
@@ -149,7 +139,6 @@ public sealed partial class MainForm
                     treeContextMenu.Items.Add(overlayItem);
                 }
 
-
                 if (node.Sensor.Control != null)
                 {
                     treeContextMenu.Items.Add(new ToolStripSeparator());
@@ -205,7 +194,6 @@ public sealed partial class MainForm
         }
     }
 
-
     private void ShowParameterForm(ISensor sensorForm)
     {
         ParameterForm form = new() { Parameters = sensorForm.Parameters, captionLabel = { Text = sensorForm.Name } };
@@ -218,33 +206,55 @@ public sealed partial class MainForm
             ShowParameterForm(node.Sensor);
     }
 
-
-    private void ExpandAllNodes_Click(object sender, EventArgs e)
+    // What the "Opções da lista" button of the page offers.
+    private void InitializeListOptions(TreeModel model)
     {
-        treeView.ExpandAll();
+        UserOption hidden = new("hiddenMenuItem", false, null, _settings);
+        hidden.Changed += delegate { model.ForceVisible = hidden.Value; };
 
-        foreach (var node in treeView.AllNodes)
+        OptionsMenu menu = new(_listOptions);
+        menu.AddAction(L("Repor mínimos e máximos"), ResetMinMax);
+        menu.AddAction(L("Expandir tudo"), () => ExpandAll(true));
+        menu.AddAction(L("Recolher tudo"), () => ExpandAll(false));
+        menu.AddLine();
+        menu.AddSwitch(L("Mostrar sensores ocultos"), hidden);
+        ToolStripMenuItem columns = menu.AddSubmenu(L("Colunas"));
+        AddColumn(L("Valor"), "valueMenuItem", 1, true);
+        AddColumn(L("Mínimo"), "minMenuItem", 2, false);
+        AddColumn(L("Máximo"), "maxMenuItem", 3, true);
+        menu.AddLine();
+        menu.AddSwitch(L("Mostrar gráfico"), _showPlot);
+        menu.AddChoices(L("Posição do gráfico"), _plotLocation);
+        menu.AddChoices(L("Período guardado no gráfico"), _graphPeriod);
+        menu.AddAction(L("Repor gráfico"), ClearGraph);
+
+        void AddColumn(string text, string setting, int index, bool shown)
         {
-            if (node.Tag is IExpandPersistNode expandPersistNode)
-            {
-                expandPersistNode.Expanded = true;
-            }
+            UserOption option = new(setting, shown, null, _settings);
+            option.Changed += delegate { treeView.Columns[index].IsVisible = option.Value; };
+            menu.AddSwitch(text, option, columns);
         }
     }
 
-    private void CollapseAllNodes_Click(object sender, EventArgs e)
+    private void ResetMinMax() => _computer.Accept(new SensorVisitor(sensor =>
     {
-        treeView.CollapseAll();
+        sensor.ResetMin();
+        sensor.ResetMax();
+    }));
 
-        foreach (var node in treeView.AllNodes)
+    private void ExpandAll(bool expanded)
+    {
+        if (expanded)
+            treeView.ExpandAll();
+        else
+            treeView.CollapseAll();
+
+        foreach (TreeNodeAdv node in treeView.AllNodes)
         {
-            if (node.Tag is IExpandPersistNode expandPersistNode)
-            {
-                expandPersistNode.Expanded = false;
-            }
+            if (node.Tag is IExpandPersistNode persist)
+                persist.Expanded = expanded;
         }
     }
-
 
     private void TreeView_MouseMove(object sender, MouseEventArgs e)
     {

@@ -315,7 +315,7 @@ public class PlotPanel : UserControl
             _dpiYScale = _dpiY / defaultDpi;
     }
 
-    public void SetSensors(List<ISensor> sensors, IDictionary<ISensor, Color> colors, double strokeThickness)
+    public void SetSensors(List<ISensor> sensors, IDictionary<ISensor, Color> colors)
     {
         _model.Series.Clear();
         var types = new HashSet<SensorType>();
@@ -348,7 +348,7 @@ public class PlotPanel : UserControl
             {
                 ItemsSource = sensor.Values.Select(value => CreateDataPoint(sensor.SensorType, value)),
                 Color = colors[sensor].ToOxyColor(),
-                StrokeThickness = strokeThickness,
+                StrokeThickness = 2,
                 YAxisKey = _axes[sensor.SensorType].Key,
                 Title = sensor.Hardware.Name + " " + sensor.Name
             };
@@ -366,15 +366,6 @@ public class PlotPanel : UserControl
         }
 
         UpdateAxesPosition();
-        InvalidatePlot();
-    }
-
-    public void UpdateStrokeThickness(double strokeThickness)
-    {
-        foreach (LineSeries series in _model.Series)
-        {
-            series.StrokeThickness = strokeThickness;
-        }
         InvalidatePlot();
     }
 

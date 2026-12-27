@@ -185,7 +185,7 @@ public sealed partial class MainForm
 
         _headerTitle.Icon = page is HistoryArea area ? AreaSummary.IconOf(area) : _sidebar.SelectedItem?.Image;
         _headerTitle.Text = TitleOf(page);
-        _search.Visible = page is SensorsPage;
+        _search.Visible = _listOptions.Visible = page is SensorsPage;
         _header.ResumeLayout(true);
     }
 
@@ -289,7 +289,7 @@ public sealed partial class MainForm
     private void ReadStartPage()
     {
         _startPage = _settings.GetValue(StartPageSettingKey, _settings.GetValue("ui.view_mode", string.Empty) == "table" ? SensorsPage : string.Empty);
-        foreach (string old in new[] { "ui.view_mode", "navigation.scope", "navigation.collapsed" })
+        foreach (string old in new[] { "ui.view_mode", "navigation.scope", "navigation.collapsed", "plotStroke", "splitPanelScalingSetting" })
             _settings.Remove(old);
     }
 

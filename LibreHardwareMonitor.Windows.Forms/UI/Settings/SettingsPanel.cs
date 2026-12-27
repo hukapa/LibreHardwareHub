@@ -14,8 +14,8 @@ using LibreHardwareMonitor.Windows.Forms.Utilities;
 namespace LibreHardwareMonitor.Windows.Forms.UI.Settings;
 
 /// <summary>
-/// "Definicoes" tool page: system and startup options, automatic updates and the history. Built on first use
-/// (nothing is allocated until the page is opened) and bound to the same options the menu uses.
+/// "Definicoes" tool page: system and startup options, what is read, automatic updates, the history and the CSV log.
+/// Built on first use (nothing is allocated until the page is opened).
 /// </summary>
 public sealed partial class SettingsPanel : UserControl, IThemedControl
 {
@@ -29,7 +29,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
 
     private readonly SettingsContext _context;
 
-    // Re-reads every control from the options (page shown again, option changed from the menu).
+    // Re-reads every control from the options (page shown again).
     private readonly List<Action> _sync = new();
     private readonly StackPanel _page;
     private readonly ScrollHost _host;
@@ -50,8 +50,10 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
 
         _page = new StackPanel { Dock = DockStyle.Top, Gap = PageMetrics.Gap };
         _page.Controls.Add(BuildSystemCard());
+        _page.Controls.Add(BuildReadingCard());
         _page.Controls.Add(BuildUpdatesCard());
         _page.Controls.Add(BuildHistoryCard());
+        _page.Controls.Add(BuildLogCard());
 
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
         Controls.Add(_host);
@@ -161,8 +163,8 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
 
         return Stack(card,
             startup,
-            new SettingRow(L("Iniciar minimizado na bandeja"), L("A janela não abre ao arrancar"), Toggle(() => _context.StartMinimized.Value, v => _context.StartMinimized.Value = v), false),
-            new SettingRow(L("Fechar para a bandeja"), L("O botão X esconde a janela em vez de terminar"), Toggle(() => _context.MinimizeOnClose.Value, v => _context.MinimizeOnClose.Value = v), false),
+            new SettingRow(L("Iniciar minimizado na bandeja"), L("A janela não abre ao arrancar"), Toggle(_context.StartMinimized), false),
+            new SettingRow(L("Fechar para a bandeja"), L("Para sair: botão direito no ícone da bandeja"), Toggle(_context.MinimizeOnClose), false),
             new SettingRow(L("Idioma"), L("A aplicação reinicia para mudar de idioma"), language, false),
             new SettingRow(L("Tema da interface"), L("Aplica-se de imediato"), theme, false),
             new SettingRow(L("Unidade de temperatura"), L("Janela, bandeja e gráficos"), unit, false));
@@ -183,9 +185,12 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         _checkButton.Click += OnCheckNow;
         _viewButton.Click += (_, _) => _context.Updates.ShowDialog(FindForm());
         _viewButton.Visible = false;
-        ToolbarRow buttons = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
-        buttons.Controls.Add(_checkButton);
-        buttons.Controls.Add(_viewButton);
+        FluentButton about = PageMetrics.FitButton(new FluentButton { Text = L("Sobre") });
+        about.Click += (_, _) =>
+        {
+            using AboutBox box = new();
+            box.ShowDialog(FindForm());
+        };
 
         return Stack(card,
             installed,
@@ -193,7 +198,8 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
                 Toggle(() => _context.Updates.CheckOnStartup, v => _context.Updates.CheckOnStartup = v), false),
             new SettingRow(L("Descarregar atualizações automaticamente"), L("Descarrega em segundo plano e pergunta se quer reiniciar"),
                 Toggle(() => _context.Updates.AutoDownload, v => _context.Updates.AutoDownload = v), false),
-            new SettingRow(L("Procurar agora"), L("Consulta o GitHub imediatamente"), buttons, false),
+            new SettingRow(L("Procurar agora"), L("Consulta o GitHub imediatamente"), Row(_checkButton, _viewButton), false),
+            new SettingRow(L("Projeto e licença"), L("Página do projeto e licença de código aberto"), Row(about), false),
             _statusNote);
     }
 
@@ -228,9 +234,7 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         };
         _sync.Add(Refresh);
 
-        ToolbarRow row = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
-        row.Controls.Add(button);
-        return row;
+        return Row(button);
     }
 
     private static Control Stack(FluentSectionCard card, params Control[] rows)

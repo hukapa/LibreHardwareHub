@@ -198,15 +198,4 @@ public sealed partial class MainForm
     {
         SysTrayHideShow();
     }
-
-
-    private void ResetClick(object sender, EventArgs e)
-    {
-        // disable the fallback MainIcon during reset, otherwise icon visibility
-        // might be lost
-        _systemTray.IsMainIconEnabled = false;
-        _computer.Reset();
-        _systemTray.IsMainIconEnabled = true;
-    }
-
 }

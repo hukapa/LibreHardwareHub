@@ -35,11 +35,12 @@ public sealed partial class MainForm
     private AppFooter _footer;
     private Panel _content;
 
-    // Header of the pages: the way back, what the page is and, on the sensor list, the search box.
+    // Header of the pages: the way back, what the page is and, on the sensor list, its options and the search box.
     private ToolbarRow _header;
     private FluentButton _back;
     private GroupHeader _headerTitle;
     private SearchBox _search;
+    private FluentButton _listOptions;
 
     // Pages. The statistics and settings ones are built on first use.
     private HardwareBentoPanel _hardwareBentoPanel;
@@ -82,6 +83,7 @@ public sealed partial class MainForm
         _headerTitle = new GroupHeader { PageTitle = true, Tag = PageMetrics.Fill };
         _search = new SearchBox { Width = LogicalToDeviceUnits(300), Tag = PageMetrics.AlignRight };
         _search.SearchChanged += Search_SearchChanged;
+        _listOptions = PageMetrics.FitButton(new FluentButton { Text = L("Opções da lista"), Tag = PageMetrics.AlignRight });
         _header = new ToolbarRow
         {
             Dock = DockStyle.Top,
@@ -89,7 +91,7 @@ public sealed partial class MainForm
             Height = LogicalToDeviceUnits(48),
             Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(12))
         };
-        _header.Controls.AddRange(new Control[] { _back, _headerTitle, _search });
+        _header.Controls.AddRange(new Control[] { _back, _headerTitle, _listOptions, _search });
 
         // Docking runs from the back of the z-order: the header first, then the page. Same gutter on both sides, so the
         // cards never touch the navigation pane.
@@ -108,11 +110,10 @@ public sealed partial class MainForm
             UpdateShellDensity();
         };
 
-        // Docking runs from the back of the z-order: menu first, then sidebar, footer and content.
+        // Docking runs from the back of the z-order: sidebar first, then the footer and the content.
         Controls.Add(_content);
         Controls.Add(_footer);
         Controls.Add(_sidebar);
-        mainMenu.SendToBack();
 
         ReadStartPage();
         Resize += delegate { UpdateShellDensity(); };

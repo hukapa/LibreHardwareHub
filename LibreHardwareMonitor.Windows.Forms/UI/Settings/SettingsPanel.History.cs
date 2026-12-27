@@ -85,8 +85,6 @@ public sealed partial class SettingsPanel
             history.DeleteAll();
             UpdateHistorySize();
         };
-        ToolbarRow clearRow = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
-        clearRow.Controls.Add(clear);
 
         FeedbackButton copy = PageMetrics.FitButton(new FeedbackButton { Text = L("Copiar resumo") });
         copy.Click += async (_, _) =>
@@ -104,9 +102,6 @@ public sealed partial class SettingsPanel
         };
         FluentButton export = PageMetrics.FitButton(new FluentButton { Text = L("Pré-visualizar...") });
         export.Click += (_, _) => AiExportPreviewDialog.ShowFor(export, history, _context.Computer, HistoryPeriod.Days7);
-        ToolbarRow exportRow = new() { OnSurface = true, Height = LogicalToDeviceUnits(32) };
-        exportRow.Controls.Add(copy);
-        exportRow.Controls.Add(export);
 
         return Stack(card,
             enabled,
@@ -114,8 +109,8 @@ public sealed partial class SettingsPanel
             names,
             folder,
             _historySizeRow,
-            new SettingRow(L("Diagnóstico para IA"), L("Últimos 7 dias em Markdown, para colar numa IA"), exportRow, false),
-            new SettingRow(L("Limpar"), L("Apaga todos os dias guardados; pede confirmação"), clearRow, false),
+            new SettingRow(L("Diagnóstico para IA"), L("Últimos 7 dias em Markdown, para colar numa IA"), Row(copy, export), false),
+            new SettingRow(L("Limpar"), L("Apaga todos os dias guardados; pede confirmação"), Row(clear), false),
             new NoteLabel(HistoryExplanation));
     }
 
@@ -149,6 +144,6 @@ public sealed partial class SettingsPanel
 
         TelemetryHistoryService history = _context.History;
         _historySizeRow.Description = HistoryStorageText.Limit(history.RetentionMonths);
-        _historySizeRow.SetValue(HistoryStorageText.Size(history.SizeOnDisk()), history.Enabled ? "a registar" : "desligado");
+        _historySizeRow.SetValue(HistoryStorageText.Size(history.SizeOnDisk()), history.Enabled ? L("a registar") : L("desligado"));
     }
 }
