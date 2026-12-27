@@ -21,6 +21,7 @@ public sealed partial class MainForm
     private OverlayForm _overlayForm;
     private GlobalHotkeyManager _hotkeyManager;
     private FpsMonitorService _fpsMonitor;
+    private bool _needsFps;
 
     protected override void OnHandleCreated(EventArgs e)
     {
@@ -86,13 +87,17 @@ public sealed partial class MainForm
     }
 
     /// <summary>
-    /// The ETW session behind the FPS readings exists only while the HUD is visible and at least one frame-rate reading is
-    /// enabled; in every other case it is stopped on the spot (no session, no thread, no CPU). The service itself is
-    /// only created the first time it is needed.
+    /// The ETW session behind the FPS readings exists only while the HUD shows one of them or the history found a game to
+    /// measure; in every other case it is stopped on the spot (no session, no thread, no CPU). The service itself is only
+    /// created the first time it is needed. Called after every update, so it only acts when the answer changes.
     /// </summary>
     private void UpdateFpsMonitor()
     {
-        bool needsFps = _overlayForm is { Visible: true } && _overlayConfig.HasAnyEnabledFpsMetric();
+        bool needsFps = (_overlayForm is { Visible: true } && _overlayConfig.HasAnyEnabledFpsMetric()) || _history is { GameInFront: true };
+        if (needsFps == _needsFps)
+            return;
+
+        _needsFps = needsFps;
         if (needsFps && _fpsMonitor == null)
         {
             _fpsMonitor = new FpsMonitorService();

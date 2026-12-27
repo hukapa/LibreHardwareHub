@@ -23,12 +23,13 @@ public sealed partial class MainForm
     }
 
     /// <summary>
-    /// Called on the update thread right after the sensors were read. The frame rate is the one the HUD already measured
-    /// (no second reading of the frame-rate monitor); it is only there while a game is measured.
+    /// Called on the update thread right after the sensors were read. The frame rate is only there while a game is measured:
+    /// see <see cref="UpdateFpsMonitor" />.
     /// </summary>
     private void RecordHistory()
     {
-        _history?.Record(_computer, _overlayTelemetry.LastFps);
+        if (_history is { Enabled: true })
+            _history.Record(_computer, _fpsMonitor?.GetSnapshot() ?? default);
     }
 
     private void OnHistorySuspend() => _history?.OnSuspend();

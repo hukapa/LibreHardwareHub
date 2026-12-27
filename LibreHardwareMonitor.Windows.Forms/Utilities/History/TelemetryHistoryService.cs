@@ -24,6 +24,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
     public const string EnabledKey = "history.enabled";
     public const string RetentionKey = "history.retentionMonths";
     public const string ProcessNamesKey = "history.includeProcessNames";
+    public const string MeasureGamesKey = "history.measureGames";
     // 0 keeps everything: old data is only deleted when the user chooses a limit.
     public const int KeepForever = 0;
     public const int FlushMinutes = 5;
@@ -40,10 +41,13 @@ public sealed partial class TelemetryHistoryService : IDisposable
     private volatile bool _enabled;
     private int _retentionMonths;
     private bool _includeProcessNames;
+    private volatile bool _measureGames;
+    private volatile bool _gameInFront;
     private bool _disposed;
 
     // Allocated on the first sample while enabled; released when the history is turned off.
     private TelemetrySampler _sampler;
+    private GameDetector _games;
     private HistoryBucketBuilder _builder;
     private SampleRing _ring;
     private float[] _sample;
@@ -65,6 +69,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
         _enabled = settings.GetValue(EnabledKey, true);
         _retentionMonths = NormalizeRetention(settings.GetValue(RetentionKey, KeepForever));
         _includeProcessNames = settings.GetValue(ProcessNamesKey, true);
+        _measureGames = settings.GetValue(MeasureGamesKey, true);
     }
 
     public string Directory => _store.Directory;
@@ -125,6 +130,20 @@ public sealed partial class TelemetryHistoryService : IDisposable
         }
     }
 
+    /// <summary>When false the frame rate is only recorded while the HUD measures it.</summary>
+    public bool MeasureGames
+    {
+        get => _measureGames;
+        set
+        {
+            _measureGames = value;
+            _settings.SetValue(MeasureGamesKey, value);
+        }
+    }
+
+    /// <summary>A full-screen game is being played and its frame rate is wanted; as of the last <see cref="Record" />.</summary>
+    public bool GameInFront => _gameInFront && _measureGames;
+
     /// <summary>Bytes recorded for one day of history running <paramref name="hoursPerDay" /> hours.</summary>
     public static long EstimateBytesPerDay(int hoursPerDay) => (long)HistoryFormat.RecordSize * 60 * hoursPerDay;
 
@@ -174,6 +193,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
             _builder.Add(_sample, seconds, context);
             _ring.Add(utc, _sample);
             OnSample(utc, seconds, context);
+            _gameInFront = _measureGames && _games.Update(context.ForegroundPid, context.Fullscreen, _sample[(int)HistoryChannel.GpuLoad], seconds);
 
             if (_pendingCount >= FlushMinutes)
                 WritePending();
@@ -303,6 +323,7 @@ public sealed partial class TelemetryHistoryService : IDisposable
             return;
 
         _sampler = new TelemetrySampler();
+        _games = new GameDetector(ResolveProcessName);
         _builder = new HistoryBucketBuilder();
         _ring = new SampleRing();
         _sample = new float[HistoryChannels.Count];
@@ -315,6 +336,8 @@ public sealed partial class TelemetryHistoryService : IDisposable
     private void Release()
     {
         _sampler = null;
+        _games = null;
+        _gameInFront = false;
         _builder = null;
         _ring = null;
         _sample = null;

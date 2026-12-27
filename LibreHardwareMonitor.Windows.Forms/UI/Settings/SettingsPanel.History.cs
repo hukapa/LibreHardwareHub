@@ -57,10 +57,13 @@ public sealed partial class SettingsPanel
 
         ToolbarRow namesToggle = Toggle(() => history.IncludeProcessNames, v => history.IncludeProcessNames = v);
         SettingRow names = new(L("Incluir nomes de processos em picos"), L("Só o nome do executável; desligado, nenhum nome é guardado"), namesToggle, false);
+        ToolbarRow gamesToggle = Toggle(() => history.MeasureGames, v => history.MeasureGames = v);
+        SettingRow games = new(L("Medir FPS nos jogos"), L("Em ecrã inteiro, mesmo sem o HUD"), gamesToggle, false);
         _sync.Add(() =>
         {
-            namesToggle.Enabled = history.Enabled;
+            namesToggle.Enabled = gamesToggle.Enabled = history.Enabled;
             names.Invalidate();
+            games.Invalidate();
         });
 
         SettingRow folder = new(L("Pasta dos dados"), AppInfo.IsPortable ? L("Junto da aplicação (modo portátil)") : L("Uma subpasta por mês, dias anteriores comprimidos"),
@@ -106,6 +109,7 @@ public sealed partial class SettingsPanel
         return Stack(card,
             enabled,
             new SettingRow(L("Apagar dados antigos"), L("Por omissão o histórico é guardado para sempre"), retention, false),
+            games,
             names,
             folder,
             _historySizeRow,

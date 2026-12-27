@@ -5,7 +5,6 @@
 
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
@@ -16,7 +15,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Overlay.Fps;
 /// Measures the frame rate of the game in the foreground from the "present" events Windows itself publishes through
 /// ETW (DXGI and the DirectX kernel): no DLL is injected and no DirectX/OpenGL/Vulkan call is hooked, so it is invisible
 /// to anti-cheats. The ETW session and its reader thread exist only between <see cref="Start" /> and <see cref="Stop" />:
-/// the overlay starts it while the HUD is visible and a frame-rate reading is enabled, and stops it right after.
+/// the window starts it while the HUD shows a frame-rate reading or a game is recorded in the history, and stops it right after.
 /// </summary>
 public sealed class FpsMonitorService : IDisposable
 {
@@ -35,11 +34,6 @@ public sealed class FpsMonitorService : IDisposable
     private const long ForegroundCheckMs = 250;
     private const int StopJoinMs = 2000;
 
-    private static readonly string[] IgnoredProcesses =
-    {
-        "dwm", "explorer", "LibreHardwareHub", "ShellExperienceHost", "SearchHost", "StartMenuExperienceHost", "LockApp", "TextInputHost"
-    };
-
     private readonly object _lifecycle = new();
     private readonly ProcessSnapshot _processes = new();
     private readonly object _data = new();
@@ -53,7 +47,7 @@ public sealed class FpsMonitorService : IDisposable
     private IntPtr _properties;
     private IntPtr _logFile;
     private IntPtr _logFileName;
-    private bool _running;
+    private volatile bool _running;
     private bool _disposed;
 
     private int _foregroundPid;
@@ -69,14 +63,7 @@ public sealed class FpsMonitorService : IDisposable
     }
 
     /// <summary>True while the ETW session is running.</summary>
-    public bool IsRunning
-    {
-        get
-        {
-            lock (_lifecycle)
-                return _running;
-        }
-    }
+    public bool IsRunning => _running;
 
     /// <summary>Win32 error of the last failed <see cref="Start" /> (5 = access denied, 1450 = no resources); 0 when it worked.</summary>
     public uint LastError { get; private set; }
@@ -254,6 +241,9 @@ public sealed class FpsMonitorService : IDisposable
     /// <summary>The current reading for the game in front; <see cref="FpsSnapshot.HasData" /> is false when there is none.</summary>
     public FpsSnapshot GetSnapshot()
     {
+        if (!_running)
+            return default;
+
         RefreshForeground();
         lock (_data)
             return _foregroundIgnored ? default : _buffer.ComputeSnapshot(Stopwatch.GetTimestamp());
@@ -341,17 +331,7 @@ public sealed class FpsMonitorService : IDisposable
         lock (_processes)
             image = _processes.Query() ? _processes.FindName(pid) : null;
 
-        if (image == null)
-            return true;
-
-        string name = Path.GetFileNameWithoutExtension(image);
-        foreach (string ignored in IgnoredProcesses)
-        {
-            if (string.Equals(name, ignored, StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
-
-        return false;
+        return image == null || GameDetector.IsShell(image);
     }
 
     public void Dispose()

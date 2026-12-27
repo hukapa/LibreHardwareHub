@@ -80,7 +80,7 @@ public static class HistoryAreas
         HistoryChannel.DiskActivity => L("Tempo em que o disco esteve ocupado. Picos curtos são normais."),
         HistoryChannel.FanMinRpm => L("Rotação da ventoinha mais lenta entre as ligadas à motherboard."),
         HistoryChannel.FanAvgRpm => L("Rotação média das ventoinhas ligadas à motherboard."),
-        HistoryChannel.Fps => L("Imagens por segundo, registadas só enquanto o Overlay HUD mede um jogo."),
+        HistoryChannel.Fps => L("Imagens por segundo. Medidas sozinhas nos jogos em ecrã inteiro; nos jogos em janela, só com o Overlay HUD ligado."),
         _ => L("FPS nos piores momentos. Quanto mais perto dos FPS médios, mais fluido é o jogo.")
     };
 }

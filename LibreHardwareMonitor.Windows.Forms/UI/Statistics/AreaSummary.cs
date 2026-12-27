@@ -98,7 +98,7 @@ public sealed class AreaSummary
 
     private static string EmptyMessage(HistoryArea area) => area switch
     {
-        HistoryArea.Games => L("Ligue o Overlay HUD num jogo para medir FPS"),
+        HistoryArea.Games => L("Nenhum jogo em ecrã inteiro medido no período"),
         HistoryArea.Fans => L("Nenhuma ventoinha legível na motherboard"),
         _ => L("Este sensor não deu leituras no período")
     };

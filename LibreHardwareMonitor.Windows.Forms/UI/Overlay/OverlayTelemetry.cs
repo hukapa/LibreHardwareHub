@@ -65,9 +65,6 @@ public sealed class OverlayTelemetry
     /// <summary>The frame-rate monitor behind the FPS readings; null until the HUD first needs it.</summary>
     public FpsMonitorService Fps { get; set; }
 
-    /// <summary>Frame rate read by the last update; empty while no game is measured.</summary>
-    public FpsSnapshot LastFps => _fps;
-
     /// <summary>
     /// Hardware or metric list changed: the sensors are resolved again on the next update. Until then none is kept, or hardware
     /// that was removed would stay in memory for as long as the HUD is hidden.

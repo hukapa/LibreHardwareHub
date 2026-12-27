@@ -393,6 +393,7 @@ public sealed partial class MainForm : Form
             WarmUpNextPage();
         }
 
+        UpdateFpsMonitor();
         UpdateOverlay(isFormVisible);
 
         _systemTray?.Redraw();
