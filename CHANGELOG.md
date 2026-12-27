@@ -3,6 +3,18 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.21.0 - 2026-12-27
+
+### Novidades
+- Os FPS dos jogos em ecra inteiro passam a ficar registados nas Estatisticas sozinhos, mesmo sem o Overlay HUD ligado (Alt + R). A medicao comeca quando o jogo comeca e para quando ele acaba. Desliga-se em Definicoes, "Medir FPS nos jogos". Nos jogos em janela continua a ser preciso o Overlay HUD.
+
+### Melhorias e Correcoes
+- Depois de o PC acordar da suspensao, as curvas das ventoinhas voltam a ser aplicadas. Antes ficavam presas ao componente de antes de adormecer.
+- A aplicacao gasta menos (medido num Intel Core i5): cerca de um terco a menos de processador e metade da memoria movimentada por segundo, com a janela aberta. Com processadores Intel, ler todos os sensores passou de cerca de 250 para menos de 25 milissegundos.
+- Um componente retirado ou desligado (um disco USB, uma ligacao VPN) ja nao fica na memoria ate fechar a aplicacao.
+- Os valores SMART dos discos sao lidos a cada 10 leituras, e nao em todas, a menos que se escolha outra coisa nas Definicoes. Mudam muito devagar.
+- O icone da bandeja so e redesenhado quando o valor muda, e mostra bem os valores de energia, ruido, condutividade e humidade.
+
 ## v0.20.0 - 2026-12-27
 
 ### Novidades

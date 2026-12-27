@@ -80,8 +80,9 @@ LibreHardwareMonitor/
 |   |   |   +-- OverlayTelemetry.cs            # Leituras do HUD com sensores em cache; indica se algum texto mudou
 |   |   |   +-- OverlayRenderer.cs             # Medicao, disposicao e pintura do HUD (usado pela janela e pela pre-visualizacao)
 |   |   |   +-- OverlayForm.cs                 # Janela HUD em camadas sobre DIB persistente, click-through e arrasto
-|   |   |   +-- Fps/                           # Medicao de FPS, 1% Low e frametime por ETW (sem injecao, so com o HUD visivel)
+|   |   |   +-- Fps/                           # Medicao de FPS, 1% Low e frametime por ETW (sem injecao, so com leituras no HUD ou um jogo a registar)
 |   |   |   |   +-- EtwNative.cs               # P/Invoke de advapi32/user32 e estruturas x64 escritas em offsets documentados
+|   |   |   |   +-- GameDetector.cs            # Decide se ha um jogo em ecra inteiro para medir sem o HUD
 |   |   |   |   +-- FrameTimeBuffer.cs         # Buffer circular sem alocacoes, FpsSnapshot e calculo do 1% Low
 |   |   |   |   \-- FpsMonitorService.cs       # Sessao ETW "LibreHardwareHub_FPS_ETW", thread de leitura e filtro do jogo em primeiro plano
 |   |   |   +-- OverlayPreviewCanvas.cs        # Pre-visualizacao ao vivo com arrasto, encaixe e teclas (disposicao livre)
@@ -172,6 +173,7 @@ LibreHardwareMonitor/
 |       +-- PersistentSettings.cs              # Leitura e escrita de definicoes em ficheiro XML/config
 |       +-- Localization/                      # Loc (idioma, cultura e L("...")) e LocText (textos com valores)
 |       +-- ScreenshotKeyForwarder.cs          # Repete o Print Screen para as ferramentas de captura com a app em primeiro plano
+|       +-- PawnIoInstaller.cs                # Pergunta e instala ou atualiza o driver PawnIO (copia junto do executavel ou embutida, verificada)
 |       +-- ProcessSnapshot.cs                 # Lista de processos por NtQuerySystemInformation, sem abrir handles (CPU, memoria privada, I/O)
 |       +-- History/                           # Historico de telemetria (caixa negra), regras, incidentes e export para IA
 |       |   +-- TelemetryHistoryService.cs     # Gravador passivo: baldes de 1 minuto, lotes de 5 min, suspensao, retencao
@@ -256,6 +258,7 @@ LibreHardwareMonitor/
 | `UI/Overlay/OverlayForm.cs` | Janela em camadas: pinta diretamente numa seccao DIB selecionada num DC de memoria e chama `UpdateLayeredWindow`. | <= 350 lin | `OverlayRenderer`, `user32.dll`, `gdi32.dll` |
 | `UI/Overlay/OverlayEditorPanel.cs` | Pagina do estudio; cada controlo e criado por um helper que o liga a um valor da configuracao. | <= 450 lin | `OverlayPreviewCanvas`, `FluentColorButton` |
 | `UI/Overlay/Fps/EtwNative.cs` | Chamadas Win32 de ETW (`StartTraceW`, `EnableTraceEx2` com filtro por id de evento, `OpenTraceW`, `ProcessTrace`, `CloseTrace`) e leitura de `EVENT_RECORD` sem alocar. Tudo x64. | <= 250 lin | `advapi32.dll`, `user32.dll` |
+| `UI/Overlay/Fps/GameDetector.cs` | Jogo = ecra inteiro, GPU a 20 % ou mais em duas leituras e um programa que nao seja do Windows, browser ou leitor de video. Usa so o que o historico ja recolheu. | <= 150 lin | `TelemetryHistoryService` |
 | `UI/Overlay/Fps/FrameTimeBuffer.cs` | Buffer circular de 4096 frames e array de ordenacao reutilizavel; FPS e frametime (1 s) e 1% Low (5 s, media dos `ceil(n/100)` frames mais lentos). Sem alocacoes. | <= 200 lin | `Stopwatch` |
 | `UI/Overlay/Fps/FpsMonitorService.cs` | Ciclo de vida da sessao ETW (Start/Stop idempotentes, sessao orfa, `ProcessExit`), DXGI e DxgKrnl sem dupla contagem e processo em primeiro plano. | <= 350 lin | `EtwNative`, `FrameTimeBuffer` |
 | `UI/Overlay/OverlayMetricRow.cs` | Uma leitura ativa numa linha de 36 px: so mostra as pills que se aplicam, esbate a cor do valor com "Cor auto" e inicia o arrasto pela pega ou por espaco livre (limiar de 4 px, captura de rato nativa). | <= 300 lin | `OverlayMetricItem`, `FluentTextBox`, `FluentColorButton` |
@@ -269,6 +272,7 @@ LibreHardwareMonitor/
 | `UI/Statistics/StatisticsPanel.cs` | Pagina Estatisticas (Ctrl+7): periodo, veredicto, seis cartoes, problemas e programas; leitura no thread pool. | <= 400 lin | `HistoryAnalysis`, `StatisticsCard`, `StatisticsDetailView` |
 | `UI/Statistics/StatisticsDetailView.cs` | Detalhe de uma area ou de um so dia. | <= 300 lin | `HistoryStatistics`, `HistoryChart` |
 | `UI/Statistics/StatisticsCard.cs` | Cartao clicavel `IWrapGridItem` de uma area; desenho pelo `ChartPainter`, sem fontes nem bitmaps criados no `OnPaint`. | <= 250 lin | `AreaSummary`, `ChartPainter` |
+| `Utilities/PawnIoInstaller.cs` | Oferece a instalacao do PawnIO quando falta ou e anterior a 2.0; a copia extraida e conferida por SHA-256 e apagada no fim. | <= 150 lin | `VerifiedFile`, `AppInfo` |
 | `Utilities/ProcessSnapshot.cs` | `NtQuerySystemInformation(SystemProcessInformation)` com buffer nativo reutilizado; exclui PID 0, PID 4 e Memory Compression; nunca abre processos. | <= 250 lin | `ntdll.dll` |
 | `Utilities/History/TelemetryHistoryService*.cs` | Gravador passivo e incidentes ao vivo; desligado nao aloca, nao escreve e nao consulta processos. | <= 400 lin | `TelemetrySampler`, `HistoryStore`, `RuleEvaluator` |
 | `Utilities/History/HistoryStore*.cs` | Dias em UTC numa pasta por mes, dias anteriores em zip, recuperacao de cauda truncada, retencao de 7/14/30 dias. | <= 300 lin | `HistoryFormat` |

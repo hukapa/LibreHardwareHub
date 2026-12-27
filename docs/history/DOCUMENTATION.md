@@ -841,3 +841,17 @@
 * **Linha de uma pasta (`SettingRow`, `HistoryActions.FolderRow`):** quando nao ha espaco, o caminho encolhe em vez de tapar o nome.
 * **Medido com administrador (60 trocas de pagina):** mediana de 3 a 13 ms, maximo de 47 ms.
 * **Nao verificado:** varios discos fisicos ao mesmo tempo (testado com discos simulados).
+
+---
+
+## 52. Fase 51: FPS Automatico, Fugas de Memoria e Menos Consumo
+* **FPS sem o HUD (`GameDetector`, `UpdateFpsMonitor`):** no fim de cada leitura o historico ja sabe que programa esta a frente, se ocupa o ecra inteiro e a carga da placa grafica. Com 20 % ou mais em duas leituras seguidas, e fora da lista de programas do Windows, browsers e leitores de video, e um jogo e a sessao ETW comeca; para ao sair do ecra inteiro, ao mudar de programa ou apos 30 s sem carga. Sem temporizadores novos e sem abrir processos. Com o historico ou `history.measureGames` desligados, nada disto corre.
+* **Fugas (medidas a desligar e ligar cada componente):** todos os componentes retirados ficavam em memoria. Quem os prendia: `UpdateVisitor` (hora da ultima leitura), `OverlayTelemetry` (sensores em cache), `SensorTables` (lista de trabalho) e `FanControlEngine` (canais). Agora nenhum fica. 360 trocas de pagina sem crescer em memoria, objetos GDI nem USER.
+* **Ventoinhas depois da suspensao (`FanControlEngine.RemoveMissingChannels`):** ao acordar, `Computer.Reset` cria todos os componentes de novo e os canais continuavam ligados aos antigos, ja fechados. Os canais de um componente que saiu sao retirados e os do novo comecam com as mesmas definicoes. Ao fechar um componente, a biblioteca devolve as ventoinhas a BIOS.
+* **PawnIO (`PawnIo.ExecuteSingle`, `ExecuteVoid`):** portas e MSR sao lidos centenas de vezes por ciclo; o pedido passa a ser montado na pilha, sem alocar.
+* **Relogios Intel (`IntelCpu`):** saiu a pausa de 1 ms por nucleo, que valia mais de 200 ms por leitura. A diferenca entre leituras com e sem pausa e menor do que a variacao natural.
+* **SMART:** de origem, a cada 10 leituras. Na bandeja, onde os discos so sao lidos uma vez por minuto, o numero de leituras e convertido para o mesmo tempo.
+* **Organizacao:** `PawnIoInstaller` saiu do construtor de `MainForm` (652 para 532 linhas); retirados `using`, constantes, perfis de CPU e parametros sem uso, indicados pelos analisadores do .NET.
+* **Medido com administrador (v0.20.0 e esta alternadas, 12 s cada, duas vezes):** processador 32,5 e 33,8 ms/s para 19,5 e 22,1 ms/s; alocacoes 171 KB/s para 82 KB/s. Leitura completa 257 ms para 22 ms. O que sobra vem sobretudo do pacote que le os discos (38 KB por leitura).
+* **FPS verificado:** programa de teste DirectX 11 em ecra inteiro a 144 FPS, detetado e registado sem o HUD, tambem com a janela na bandeja.
+* **Nao verificado:** um jogo real, jogos OpenGL ou Vulkan, ligar e desligar o HUD a meio de um jogo e uma suspensao real do PC (simulada com `Computer.Reset`).
