@@ -718,7 +718,18 @@ public sealed class SettingRow : Panel, IThemedControl
         int available = Width - TextColumnWidth - gap - valueColumn;
         int column = Math.Max(LogicalToDeviceUnits(80), Math.Min(LogicalToDeviceUnits(EditorMaxLogicalWidth), available));
         if (_editor is ToolbarRow)
-            column = Math.Max(column, _editor.GetPreferredSize(Size.Empty).Width);
+        {
+            // A row of buttons is never cut; one with a part that stretches gives way to the text of the row.
+            int wanted = _editor.GetPreferredSize(Size.Empty).Width;
+            foreach (Control c in _editor.Controls)
+            {
+                if (ReferenceEquals(c.Tag, PageMetrics.Fill))
+                    wanted = Math.Min(wanted, available);
+            }
+
+            column = Math.Max(column, wanted);
+        }
+
         int x = Width - valueColumn - column;
 
         int width = _editor is ComboBox ? Math.Min(column, LogicalToDeviceUnits(260)) : column;

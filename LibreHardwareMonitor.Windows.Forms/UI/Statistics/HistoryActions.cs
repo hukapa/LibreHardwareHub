@@ -95,11 +95,17 @@ internal static class HistoryActions
         if (caption != null)
             row.Controls.Add(new MutedLabel { Text = caption, AutoSize = true, Font = FluentStyle.UiFontSmall });
 
-        // As wide as the path itself (capped), with the button right after it.
-        int width = TextRenderer.MeasureText(directory, FluentStyle.UiFontSmall).Width + row.LogicalToDeviceUnits(6);
-        row.Controls.Add(new PathBox { Text = directory, Width = Math.Min(width, row.LogicalToDeviceUnits(420)) });
+        // As wide as the path itself, with the button right after it; on a row of the settings it shrinks when there is no room.
+        PathBox path = new() { Text = directory };
+        row.Controls.Add(path);
         FluentButton open = PageMetrics.FitButton(new FluentButton { Text = L("Abrir pasta") }, 28);
         open.Click += (_, _) => OpenFolder(directory);
+        if (caption == null)
+        {
+            path.Tag = PageMetrics.Fill;
+            open.Tag = PageMetrics.AlignRight;
+        }
+
         row.Controls.Add(open);
         return row;
     }
