@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
@@ -34,6 +35,9 @@ public sealed class HealthHeader : Control, IThemedControl
         ApplyTheme(Theme.Current);
     }
 
+    /// <summary>True when the sentence is about a drive, not about the day.</summary>
+    public bool ShowsDrive { get; private set; }
+
     public void SetData(HistoryAnalysis a)
     {
         HashSet<DateTime> days = new();
@@ -54,15 +58,29 @@ public sealed class HealthHeader : Control, IThemedControl
     /// The day so far, for the overview. A problem that is already over is told as such, in the past: next to cards that show
     /// everything normal, a red "there is a problem" would be a contradiction.
     /// </summary>
-    public void SetToday(HistoryAnalysis a)
+    /// <param name="a">The history of the day; null when there is none.</param>
+    /// <param name="drive">The drive in the worst condition; null when all of them are well.</param>
+    /// <param name="drives">How many drives need attention.</param>
+    public void SetToday(HistoryAnalysis a, DiskHealthReport drive, int drives)
     {
         _figureCount = 0;
-        if (a.Apps.Count > 0)
+        if (a?.Apps.Count > 0)
             _figures[_figureCount++] = (a.Apps[0].Name, L("mais usado hoje"));
-        _figures[_figureCount++] = (ChartData.FormatMinutes(a.RecordedMinutes), L("registadas hoje"));
+        if (a != null)
+            _figures[_figureCount++] = (ChartData.FormatMinutes(a.RecordedMinutes), L("registadas hoje"));
 
-        List<HistoryProblem> alerts = a.Problems.FindAll(p => p.Rule.Severity == RuleSeverity.Alert);
-        if (alerts.Count == 0 || alerts.Exists(p => !p.IsOver))
+        List<HistoryProblem> alerts = a?.Problems.FindAll(p => p.Rule.Severity == RuleSeverity.Alert);
+        bool alertNow = alerts?.Exists(p => !p.IsOver) == true;
+
+        // Losing data is worse than anything the day can bring; a drive that is only worth watching waits for its turn.
+        ShowsDrive = drive != null && (drive.Level == DiskHealthLevel.Bad || !alertNow);
+        if (ShowsDrive)
+        {
+            SetDrive(drive, drives);
+            return;
+        }
+
+        if (alerts.Count == 0 || alertNow)
         {
             SetVerdict(a, L("Clique para ver o que fazer."));
             return;
@@ -74,6 +92,16 @@ public sealed class HealthHeader : Control, IThemedControl
         _title = L("Agora está tudo bem");
         _subtitle = (alerts.Count == 1 ? L($"Hoje houve um problema, que já passou: {what}.") : L($"Hoje houve {alerts.Count} problemas, que já passaram. O principal: {what}."))
                     + " " + (main.DescribeCulprit() ?? L("Clique para ver o que fazer."));
+        ShowVerdict();
+    }
+
+    private void SetDrive(DiskHealthReport drive, int drives)
+    {
+        bool bad = drive.Level == DiskHealthLevel.Bad;
+        _severity = bad ? RuleSeverity.Alert : RuleSeverity.Attention;
+        _title = drives > 1 ? L($"Há {drives} discos a precisar de atenção") : bad ? L("Há um disco em mau estado") : L("Há um disco a precisar de atenção");
+        string name = drive.Volumes.Length > 0 ? $"{drive.Name} ({drive.Volumes})" : drive.Name;
+        _subtitle = $"{name}: {drive.MainFinding?.Text} " + (bad ? L("Faça já uma cópia dos seus dados.") : L("Clique para ver o que fazer."));
         ShowVerdict();
     }
 

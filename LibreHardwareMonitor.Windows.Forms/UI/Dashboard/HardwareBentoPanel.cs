@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
+using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
@@ -38,6 +39,10 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private List<IHardware> _next = new();
 
     private readonly HealthHeader _health;
+    private StorageBentoCard _worstDrive;
+    private int _worstDrives;
+    private bool _healthShown;
+    private (HistoryAnalysis, DiskHealthReport, int) _sentence;
     private readonly StatisticsCard _dayCard;
     private readonly DetailsCard _details;
     private readonly WrapGrid _grid;
@@ -62,7 +67,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         Dock = DockStyle.Fill;
 
         _health = new HealthHeader { Visible = false, Cursor = Cursors.Hand };
-        _health.Click += (_, _) => StatisticsRequested?.Invoke(null);
+        _health.Click += (_, _) => OpenHealth();
         _details = new DetailsCard { Visible = false };
         _dayCard = new StatisticsCard(HistoryArea.Cpu) { Visible = false };
         _dayCard.Click += (_, _) => StatisticsRequested?.Invoke(_dayCard.Area);
@@ -89,7 +94,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     /// <summary>Raised when a card of the overview is opened.</summary>
     public event Action<ComponentKind> ComponentRequested;
 
-    /// <summary>Raised when the card of a drive is opened on the page of the drives.</summary>
+    /// <summary>Raised when a drive is opened, from its card on the page of the drives or from the sentence of the overview.</summary>
     public event Action<Identifier> DriveRequested;
 
     /// <summary>Raised when the user wants to tune the component or, on the motherboard, to control its fans.</summary>
@@ -136,6 +141,9 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         if (_kind == ComponentKind.Memory && !_details.IsEmpty)
             ShowModules();
 
+        if (_kind == null && ShowHealth())
+            Relayout();
+
         LoadToday();
     }
 
@@ -153,6 +161,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     public void ReleaseData()
     {
         _today = null;
+        _sentence = default;
         _todayTime = default;
     }
 
@@ -366,11 +375,48 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         Relayout();
     }
 
+    // The sentence at the top of the overview: the day so far, or the drive in the worst condition. True when it comes or goes.
+    private bool ShowHealth()
+    {
+        _worstDrive = null;
+        _worstDrives = 0;
+        foreach (IHardware hw in _shown)
+        {
+            if (_kind != null || _cards[hw] is not StorageBentoCard { Health.Level: >= DiskHealthLevel.Caution } card)
+                continue;
+
+            _worstDrives++;
+            if (_worstDrive == null || card.Health.Level > _worstDrive.Health.Level)
+                _worstDrive = card;
+        }
+
+        bool shown = _kind == null && (_today != null || _worstDrive != null);
+        (HistoryAnalysis, DiskHealthReport, int) sentence = (_today, _worstDrive?.Health, _worstDrives);
+        if (shown && sentence != _sentence)
+        {
+            _sentence = sentence;
+            _health.SetToday(_today, _worstDrive?.Health, _worstDrives);
+        }
+
+        bool changed = shown != _healthShown;
+        _health.Visible = _healthShown = shown;
+        return changed;
+    }
+
+    // To what the sentence is about: one drive, all of them or the day.
+    private void OpenHealth()
+    {
+        if (!_health.ShowsDrive)
+            StatisticsRequested?.Invoke(null);
+        else if (_worstDrives > 1)
+            ComponentRequested?.Invoke(ComponentKind.Storage);
+        else
+            DriveRequested?.Invoke(_worstDrive.Hardware.Identifier);
+    }
+
     private void ShowToday()
     {
-        _health.Visible = _today != null && _kind == null;
-        if (_health.Visible)
-            _health.SetToday(_today);
+        ShowHealth();
 
         foreach (BentoCardBase card in _cards.Values)
         {

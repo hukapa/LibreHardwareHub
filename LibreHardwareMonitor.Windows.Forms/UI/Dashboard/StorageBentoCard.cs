@@ -23,6 +23,9 @@ public sealed class StorageBentoCard : BentoCardBase
     {
     }
 
+    /// <summary>The verdict on the drive; null until it is first read.</summary>
+    public DiskHealthReport Health => _health;
+
     public override void UpdateSensors(IHardware storage, IList<IHardware> all)
     {
         BeginUpdate(storage);
@@ -82,14 +85,7 @@ public sealed class StorageBentoCard : BentoCardBase
                 return;
         }
 
-        DiskFinding? top = null;
-        foreach (DiskFinding f in _health.Findings)
-        {
-            if (f.Severity != DiskFindingSeverity.Info && (top == null || f.Severity > top.Value.Severity))
-                top = f;
-        }
-
-        if (top is DiskFinding finding)
+        if (_health.MainFinding is DiskFinding finding)
             AddRow(L("A rever"), finding.Text, finding.Severity == DiskFindingSeverity.Bad ? theme.StateHotColor : theme.StateWarmColor);
         else
             AddRow(L("Estado"), L("sem problemas detetados"));

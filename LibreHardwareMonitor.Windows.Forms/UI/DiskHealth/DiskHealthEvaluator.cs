@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DiskInfoToolkit.Devices;
 using DiskInfoToolkit.Smart;
 using StorageDeviceDIT = DiskInfoToolkit.Devices.StorageDevice;
@@ -41,6 +42,10 @@ public sealed class DiskHealthReport
     public string Volumes { get; init; } = string.Empty;
     public DiskHealthLevel Level { get; init; }
     public IReadOnlyList<DiskFinding> Findings { get; init; } = Array.Empty<DiskFinding>();
+
+    /// <summary>The most serious reason behind the verdict; null when nothing is wrong.</summary>
+    public DiskFinding? MainFinding => Findings.Where(f => f.Severity != DiskFindingSeverity.Info).OrderByDescending(f => f.Severity).Cast<DiskFinding?>().FirstOrDefault();
+
     public int? LifePercent { get; init; }
     public ulong? PowerOnHours { get; init; }
     public ulong? PowerOnCount { get; init; }
