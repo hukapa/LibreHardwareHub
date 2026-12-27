@@ -686,6 +686,7 @@
   "Parou de rodar · verifique já a ligação": "Stopped spinning · check the connection now",
   "Parte das escritas previstas pelo fabricante que já foi gasta. Pode passar dos 100 % e o disco continuar a funcionar, mas a partir de 90 % planeie a substituição.": "Share of the writes planned by the manufacturer that is already used. It can go past 100% with the drive still working, but from 90% on, plan a replacement.",
   "Parâmetros": "Parameters",
+  "Parâmetros...": "Parameters...",
   "Pasta dos dados": "Data folder",
   "Pasta dos ficheiros": "Folder of the files",
   "Pedidos que o disco não conseguiu terminar a tempo. Costuma ser falta de energia ou um cabo mal ligado.": "Requests the drive could not finish in time. It is usually a lack of power or a loose cable.",

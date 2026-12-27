@@ -12,8 +12,12 @@ namespace LibreHardwareMonitor.Windows.Forms.UI;
 
 public class UpdateVisitor : IVisitor
 {
+    /// <summary>How often the drives are read in the low power mode.</summary>
+    public const int LowPowerDriveMilliseconds = 60000;
+
     private readonly Dictionary<IHardware, long> _lastUpdateTicks = new();
     private long _currentTickMs;
+    private volatile bool _reset;
 
     public bool LowPowerMode { get; set; }
 
@@ -21,6 +25,12 @@ public class UpdateVisitor : IVisitor
 
     public void VisitComputer(IComputer computer)
     {
+        if (_reset)
+        {
+            _reset = false;
+            _lastUpdateTicks.Clear();
+        }
+
         _currentTickMs = Environment.TickCount64;
         computer.Traverse(this);
     }
@@ -54,16 +64,17 @@ public class UpdateVisitor : IVisitor
         long elapsedMs = now - lastUpdate;
         return hardware.HardwareType switch
         {
-            HardwareType.Storage or HardwareType.Battery => elapsedMs >= 60000,
+            HardwareType.Storage or HardwareType.Battery => elapsedMs >= LowPowerDriveMilliseconds,
             HardwareType.Memory or HardwareType.Network or HardwareType.Psu => elapsedMs >= 5000,
             _ => elapsedMs >= 2500
         };
     }
 
-    public void Reset()
-    {
-        _lastUpdateTicks.Clear();
-    }
+    /// <summary>
+    /// Forgets when each device was read, or the ones that were removed (a USB drive, a VPN adapter) would never leave the
+    /// memory. Done at the start of the next update, which runs on another thread.
+    /// </summary>
+    public void Reset() => _reset = true;
 
     public void VisitSensor(ISensor sensor) { }
 

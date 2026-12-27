@@ -73,7 +73,7 @@ public sealed partial class MainForm
                 treeContextMenu.Items.Clear();
                 if (node.Sensor.Parameters.Count > 0)
                 {
-                    ToolStripItem item = new ToolStripMenuItem("Parameters...");
+                    ToolStripItem item = new ToolStripMenuItem(L("Parâmetros..."));
                     item.Click += delegate { ShowParameterForm(node.Sensor); };
                     treeContextMenu.Items.Add(item);
                 }
@@ -103,7 +103,7 @@ public sealed partial class MainForm
                     ToolStripItem item = new ToolStripMenuItem(L("Cor da linha..."));
                     item.Click += delegate
                     {
-                        ColorDialog dialog = new() { Color = node.PenColor.GetValueOrDefault() };
+                        using ColorDialog dialog = new() { Color = node.PenColor.GetValueOrDefault() };
                         if (dialog.ShowDialog() == DialogResult.OK)
                             node.PenColor = dialog.Color;
                     };
@@ -196,7 +196,7 @@ public sealed partial class MainForm
 
     private void ShowParameterForm(ISensor sensorForm)
     {
-        ParameterForm form = new() { Parameters = sensorForm.Parameters, captionLabel = { Text = sensorForm.Name } };
+        using ParameterForm form = new() { Parameters = sensorForm.Parameters, captionLabel = { Text = sensorForm.Name } };
         form.ShowDialog();
     }
 

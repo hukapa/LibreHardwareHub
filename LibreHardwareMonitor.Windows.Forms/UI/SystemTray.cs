@@ -153,6 +153,7 @@ public class SystemTray : IDisposable
         foreach (SensorNotifyIcon icon in _sensorList)
             icon.Dispose();
         _mainIcon.Dispose();
+        _contextMenuStrip.Dispose();
     }
 
     public void Redraw()

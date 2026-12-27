@@ -38,7 +38,7 @@ public sealed partial class AboutBox : Form
     {
         try
         {
-            Process.Start(new ProcessStartInfo(e.Link.LinkData.ToString())
+            using Process _ = Process.Start(new ProcessStartInfo(e.Link.LinkData.ToString())
             {
                 UseShellExecute = true
             });

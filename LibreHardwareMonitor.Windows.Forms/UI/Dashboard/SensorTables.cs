@@ -98,6 +98,8 @@ public sealed class SensorTables : StackPanel
         foreach (IHardware device in devices)
             count += ReadableSensors(device).Count;
 
+        // Only a scratch list: left filled, it would keep the last device alive after it is removed.
+        _sensors.Clear();
         return count;
     }
 
@@ -115,11 +117,14 @@ public sealed class SensorTables : StackPanel
         if (sensors.Count > 0 && sensors.Count <= (several ? SingleTableSensorsOfMany : SingleTableSensors))
         {
             Add(NameOf(device), string.Empty, sensors.ToList());
+            _sensors.Clear();
             return;
         }
 
         foreach (IGrouping<string, ISensor> kind in sensors.OrderBy(s => (uint)Array.IndexOf(GroupOrder, s.SensorType)).GroupBy(s => SensorLookup.GroupName(s.SensorType)))
             Add(kind.Key, several ? device.Name : string.Empty, kind.ToList());
+
+        _sensors.Clear();
 
         void Add(string title, string owner, List<ISensor> rows)
         {

@@ -68,8 +68,15 @@ public sealed class OverlayTelemetry
     /// <summary>Frame rate read by the last update; empty while no game is measured.</summary>
     public FpsSnapshot LastFps => _fps;
 
-    /// <summary>Forces the sensors to be resolved again on the next update (hardware or metric list changed).</summary>
-    public void Invalidate() => _age = RebindTicks;
+    /// <summary>
+    /// Hardware or metric list changed: the sensors are resolved again on the next update. Until then none is kept, or hardware
+    /// that was removed would stay in memory for as long as the HUD is hidden.
+    /// </summary>
+    public void Invalidate()
+    {
+        Bind(null);
+        _age = RebindTicks;
+    }
 
     public bool TryGet(string id, out OverlayReading reading) => _readings.TryGetValue(id, out reading);
 
@@ -125,7 +132,7 @@ public sealed class OverlayTelemetry
 
     private void Bind(IComputer computer)
     {
-        IList<IHardware> hardware = computer.Hardware;
+        IList<IHardware> hardware = computer?.Hardware ?? Array.Empty<IHardware>();
 
         IHardware cpu = SensorLookup.First(hardware, HardwareType.Cpu);
         _cpuTemp = SensorLookup.CpuTemperature(cpu);

@@ -479,6 +479,7 @@ public sealed partial class MainForm : Form
         }
 
         PlotSelectionChanged(this, null);
+        _updateVisitor.Reset();
         RefreshShell();
     }
 
