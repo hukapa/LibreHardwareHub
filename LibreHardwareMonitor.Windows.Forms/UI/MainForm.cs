@@ -515,6 +515,22 @@ public sealed partial class MainForm : Form
                 timer.Interval = hasTraySensors ? 3000 : 5000;
             }
         }
+
+        ApplySmartCycle();
+    }
+
+    // The choice counts readings with the window open. In the tray the drives are already read only once a minute, so the
+    // same choice takes fewer of them to wait about the same time.
+    private void ApplySmartCycle()
+    {
+        if (_smartUpdateCycle == null)
+            return;
+
+        long cycles = SmartCycles[_smartUpdateCycle.Value];
+        if (_updateVisitor.LowPowerMode)
+            cycles = Math.Max(1, cycles * UpdateMilliseconds[_updateInterval.Value] / UpdateVisitor.LowPowerDriveMilliseconds);
+
+        StorageDevice.SmartUpdateCycleCount = (uint)cycles;
     }
 
     // The library keeps 24 hours of values per sensor unless told otherwise; only the plot needs them.

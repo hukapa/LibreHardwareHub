@@ -55,8 +55,8 @@ public sealed partial class MainForm
         _updateInterval = new UserRadioGroup("updateIntervalMenuItem", 2, Array.ConvertAll(UpdateMilliseconds, ms => ms < 1000 ? $"{ms} ms" : Duration(ms / 1000)), _settings);
         _updateInterval.Changed += delegate { ApplyAdaptivePolling(); };
 
-        _smartUpdateCycle = new UserRadioGroup("smartUpdateCycle", 0, Array.ConvertAll(SmartCycles, n => n == 1 ? L("A cada leitura") : L($"A cada {n} leituras")), _settings);
-        _smartUpdateCycle.Changed += delegate { StorageDevice.SmartUpdateCycleCount = SmartCycles[_smartUpdateCycle.Value]; };
+        _smartUpdateCycle = new UserRadioGroup("smartUpdateCycle", 1, Array.ConvertAll(SmartCycles, n => n == 1 ? L("A cada leitura") : L($"A cada {n} leituras")), _settings);
+        _smartUpdateCycle.Changed += delegate { ApplyAdaptivePolling(); };
 
         _logSensors = new UserOption("logSensorsMenuItem", false, null, _settings);
         _logInterval = new UserRadioGroup("loggingInterval", 0, Array.ConvertAll(LogSeconds, Duration), _settings);

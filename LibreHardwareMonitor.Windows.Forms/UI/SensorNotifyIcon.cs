@@ -29,6 +29,7 @@ public class SensorNotifyIcon : IDisposable
     private readonly Pen _pen;
     private readonly Font _font;
     private readonly Font _smallFont;
+    private string _drawn;
 
     public SensorNotifyIcon(SystemTray sensorSystemTray, ISensor sensor, PersistentSettings settings, UnitManager unitManager)
     {
@@ -60,7 +61,7 @@ public class SensorNotifyIcon : IDisposable
         ToolStripItem colorItem = new ToolStripMenuItem(L("Mudar a cor..."));
         colorItem.Click += delegate
         {
-            ColorDialog dialog = new ColorDialog { Color = Color };
+            using ColorDialog dialog = new ColorDialog { Color = Color };
             if (dialog.ShowDialog() == DialogResult.OK)
             {
                 Color = dialog.Color;
@@ -128,6 +129,7 @@ public class SensorNotifyIcon : IDisposable
         set
         {
             _color = value;
+            _drawn = null;
             _darkColor = Color.FromArgb(255, _color.R / 3, _color.G / 3, _color.B / 3);
             Brush brush = _brush;
             _brush = new SolidBrush(_color);
@@ -193,9 +195,8 @@ public class SensorNotifyIcon : IDisposable
         }
     }
 
-    private Icon CreateTransparentIcon()
+    private Icon CreateTransparentIcon(string text)
     {
-        string text = GetString();
         int count = 0;
         for (int i = 0; i < text.Length; i++)
             if ((text[i] >= '0' && text[i] <= '9') || text[i] == '-')
@@ -256,21 +257,15 @@ public class SensorNotifyIcon : IDisposable
 
     public void Update()
     {
-        Icon icon = _notifyIcon.Icon;
-
-        switch (Sensor.SensorType)
+        // A new icon goes through Windows Explorer: only when what it shows is different.
+        string text = GetString();
+        if (text != _drawn)
         {
-            case SensorType.Load:
-            case SensorType.Control:
-            case SensorType.Level:
-                _notifyIcon.Icon = CreatePercentageIcon();
-                break;
-            default:
-                _notifyIcon.Icon = CreateTransparentIcon();
-                break;
+            _drawn = text;
+            Icon icon = _notifyIcon.Icon;
+            _notifyIcon.Icon = Sensor.SensorType is SensorType.Load or SensorType.Control or SensorType.Level ? CreatePercentageIcon() : CreateTransparentIcon(text);
+            icon?.Destroy();
         }
-
-        icon?.Destroy();
 
         string format = "";
         switch (Sensor.SensorType)
@@ -287,11 +282,11 @@ public class SensorNotifyIcon : IDisposable
             case SensorType.Power: format = "\n{0}: {1:F0} W"; break;
             case SensorType.Data: format = "\n{0}: {1:F0} GB"; break;
             case SensorType.Factor: format = "\n{0}: {1:F3} GB"; break;
-            case SensorType.Energy: format = "\n{0}: {0:F0} mWh"; break;
-            case SensorType.Noise: format = "\n{0}: {0:F0} dBA"; break;
-            case SensorType.Conductivity: format = "\n{0}: {0:F1} µS/cm"; break;
-            case SensorType.Humidity: format = "\n{0}: {0:F0} %"; break;
-            case SensorType.Timing: format = "\n{0}: {0:F3} ns"; break;
+            case SensorType.Energy: format = "\n{0}: {1:F0} mWh"; break;
+            case SensorType.Noise: format = "\n{0}: {1:F0} dBA"; break;
+            case SensorType.Conductivity: format = "\n{0}: {1:F1} µS/cm"; break;
+            case SensorType.Humidity: format = "\n{0}: {1:F0} %"; break;
+            case SensorType.Timing: format = "\n{0}: {1:F3} ns"; break;
         }
 
         string formattedValue = string.Format(format, Sensor.Name, Sensor.Value);
@@ -308,11 +303,11 @@ public class SensorNotifyIcon : IDisposable
 
         string hardwareName = Sensor.Hardware.Name;
         hardwareName = hardwareName.Substring(0, Math.Min(63 - formattedValue.Length, hardwareName.Length));
-        string text = hardwareName + formattedValue;
-        if (text.Length > 63)
-            text = null;
+        string tip = hardwareName + formattedValue;
+        if (tip.Length > 63)
+            tip = null;
 
-        _notifyIcon.Text = text;
+        _notifyIcon.Text = tip;
         _notifyIcon.Visible = true;
     }
 }
