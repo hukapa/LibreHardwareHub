@@ -9,8 +9,10 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Aga.Controls.Tree;
+using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
+using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
@@ -18,7 +20,7 @@ namespace LibreHardwareMonitor.Windows.Forms.UI;
 
 /// <summary>
 /// Navigation. A page is named by an object: null is the overview, a <see cref="ComponentKind" /> the page of a component,
-/// a <see cref="HistoryArea" /> how its day or week went and a string one of the tools. The first ones and the tools have an
+/// a <see cref="HistoryArea" /> how its day or week went, an <see cref="Identifier" /> a drive and a string one of the tools. The first ones and the tools have an
 /// entry in the navigation pane; the others are opened from a page and go back to it.
 /// </summary>
 public sealed partial class MainForm
@@ -49,6 +51,7 @@ public sealed partial class MainForm
     private bool _shellReady;
     private string _startPage;
     private int _warmUp = -3;
+    private DiskHealthPanel _diskHealthPanel;
 
     /// <summary>
     /// Goes to a page and remembers the one left behind. <paramref name="linked" /> is for what is opened from inside a page:
@@ -65,6 +68,7 @@ public sealed partial class MainForm
         {
             CpuTuningPage => ComponentKind.Cpu,
             GpuTuningPage => ComponentKind.Gpu,
+            Identifier => ComponentKind.Storage,
             HistoryArea => _open.Entry,
             _ => page
         };
@@ -133,6 +137,8 @@ public sealed partial class MainForm
                 _hardwareBentoPanel.Open(place.Page as ComponentKind?);
             else if (target == _statisticsPanel)
                 _statisticsPanel.Open(place.Page as HistoryArea?);
+            else if (place.Page is Identifier drive)
+                _diskHealthPanel.Open(drive);
 
             foreach (Control c in _content.Controls)
             {
@@ -187,6 +193,7 @@ public sealed partial class MainForm
     {
         CpuTuningPage => L("Ajustar o processador"),
         GpuTuningPage => L("Ajustar a placa gráfica"),
+        Identifier => L("Saúde do disco"),
         HistoryArea area => L($"Histórico: {HistoryAreas.Title(area).ToLowerFirst()}"),
         _ => _sidebar.Find(page)?.Text ?? string.Empty
     };
@@ -199,6 +206,7 @@ public sealed partial class MainForm
         OverlayPage => _overlayEditorPanel,
         SensorsPage => _treeCard,
         StatisticsPage or HistoryArea => Built(ref _statisticsPanel, CreateStatisticsPanel),
+        Identifier => Built(ref _diskHealthPanel, () => new DiskHealthPanel(() => _computer.Hardware)),
         SettingsPage => Built(ref _settingsPanel, CreateSettingsPanel),
         _ => _hardwareBentoPanel
     };

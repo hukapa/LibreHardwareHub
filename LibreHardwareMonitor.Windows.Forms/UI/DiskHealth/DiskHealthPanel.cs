@@ -15,173 +15,125 @@ using StorageDeviceLhm = LibreHardwareMonitor.Hardware.Storage.StorageDevice;
 namespace LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 
 /// <summary>
-/// Health of the drives, on their page. Read-only: it interprets the S.M.A.R.T. data the background poller already
-/// collects, so it costs nothing while hidden and never issues commands to the drives itself.
+/// Page of one drive: its key figures, the reasons behind the verdict and every S.M.A.R.T. value, explained. Read-only: it
+/// interprets the data the background poller already collects, so it costs nothing while hidden and never issues commands to
+/// the drive itself. Built on first use.
 /// </summary>
-public sealed class DiskHealthPanel : StackPanel
+public sealed class DiskHealthPanel : Panel, IThemedControl
 {
+    private const int ColumnLogical = 400;
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
 
     private readonly Func<IEnumerable<IHardware>> _hardware;
-    private readonly ToolbarRow _toolbar;
-    private readonly GroupHeader _header;
-    private readonly FluentBadge _overallBadge;
-    private readonly StackPanel _cards;
-    private readonly FluentSectionCard _emptyCard;
-    private readonly Label _emptyLabel;
-    private readonly Label _footnote;
-    private readonly Dictionary<string, DiskHealthCard> _cardsById = new();
-    private DateTime _lastRefresh = DateTime.MinValue;
+    private readonly DiskHealthCard _summary = new();
+    private readonly ToolbarRow _toolbar = new();
+    private readonly FluentButton _copy;
+    private readonly DiskSmartCard[] _groups;
+    private readonly WrapGrid _grid;
+    private readonly GroupHeader _footnote;
+    private readonly StackPanel _page;
+    private readonly ScrollHost _host;
+    private Identifier _drive;
+    private DiskHealthReport _report;
+    private DateTime _lastRefresh;
 
     public DiskHealthPanel(Func<IEnumerable<IHardware>> hardware)
     {
         _hardware = hardware;
+        DoubleBuffered = true;
 
-        _toolbar = new ToolbarRow();
-        _header = new GroupHeader { Tag = PageMetrics.Fill, Text = L("Saúde dos discos") };
-        _overallBadge = new FluentBadge { Height = LogicalToDeviceUnits(24), Tag = PageMetrics.AlignRight, Visible = false };
-        _toolbar.Controls.Add(_header);
-        _toolbar.Controls.Add(_overallBadge);
+        _copy = PageMetrics.FitButton(new FluentButton { Text = L("Copiar valores"), Tag = PageMetrics.AlignRight });
+        _copy.Click += (_, _) => Copy();
+        _toolbar.Controls.Add(new GroupHeader { Text = L("Valores SMART"), Detail = L("clique num valor para saber o que significa"), Tag = PageMetrics.Fill });
+        _toolbar.Controls.Add(_copy);
 
-        _cards = new StackPanel { Dock = DockStyle.Top };
+        // In the order of SmartGroup.
+        _groups = new[] { new DiskSmartCard(L("Saúde"), judged: true), new DiskSmartCard(L("Uso e desgaste"), judged: false), new DiskSmartCard(L("Outros contadores"), judged: false) };
+        _grid = new WrapGrid { MinColumnWidth = ColumnLogical, BalanceRows = true };
+        _grid.Controls.AddRange(_groups);
+        _footnote = new GroupHeader();
 
-        _emptyCard = new FluentSectionCard { Title = L("Sem discos para mostrar"), AutoHeight = true, Visible = false };
-        _emptyLabel = new Label { Dock = DockStyle.Top, AutoSize = false, Height = (FluentStyle.UiFont.Height * 2) + 8, Font = FluentStyle.UiFont };
-        _emptyCard.Controls.Add(_emptyLabel);
-
-        _footnote = new Label
-        {
-            AutoSize = false,
-            Height = FluentStyle.UiFontSmall.Height + 4,
-            Font = FluentStyle.UiFontSmall,
-            AutoEllipsis = true,
-            Text = L("Leitura dos dados SMART que o próprio disco guarda. Não faz testes nem escreve no disco, e não acorda discos em repouso.")
-        };
-
-        Controls.AddRange(new Control[] { _toolbar, _emptyCard, _cards, _footnote });
+        _page = new StackPanel { Dock = DockStyle.Top, Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(8)) };
+        _page.Controls.AddRange(new Control[] { _summary, _toolbar, _grid, _footnote });
+        _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
+        Controls.Add(_host);
         ApplyTheme(Theme.Current);
     }
 
-    /// <summary>Re-evaluates the drives; throttled unless <paramref name="force" /> is set (page just opened).</summary>
-    public void UpdateTelemetry(bool force = false)
+    /// <summary>Shows a drive from the top of the page.</summary>
+    public void Open(Identifier drive)
     {
-        if (!Visible && !force)
-            return;
+        _drive = drive;
+        _host.Position = 0;
+        foreach (DiskSmartCard group in _groups)
+            group.CloseDetail();
 
-        DateTime now = DateTime.UtcNow;
-        if (!force && now - _lastRefresh < RefreshInterval)
-            return;
-
-        _lastRefresh = now;
-
-        List<(string Id, DiskHealthReport Report)> reports = new();
-        TimeSpan uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
-        foreach (StorageDeviceLhm device in (_hardware?.Invoke() ?? Enumerable.Empty<IHardware>()).OfType<StorageDeviceLhm>())
-        {
-            try
-            {
-                reports.Add((device.Identifier.ToString(), DiskHealthEvaluator.Evaluate(device.Storage, device.BytesWrittenSinceBoot, uptime)));
-            }
-            catch (Exception)
-            {
-                // A drive that disappears or changes mid-read is simply shown again on the next refresh.
-            }
-        }
-
-        // Same order as Disk Management: Disco 0, 1, 2…
-        reports.Sort((a, b) => (a.Report.DiskNumber ?? uint.MaxValue).CompareTo(b.Report.DiskNumber ?? uint.MaxValue));
-        ApplyReports(reports);
+        Evaluate();
     }
 
-    private void ApplyReports(List<(string Id, DiskHealthReport Report)> reports)
+    /// <summary>Called after every sensor update.</summary>
+    public void UpdateTelemetry()
     {
-        SuspendLayout();
-        _cards.SuspendLayout();
-
-        HashSet<string> seen = new();
-        for (int i = 0; i < reports.Count; i++)
-        {
-            (string id, DiskHealthReport report) = reports[i];
-            seen.Add(id);
-            if (!_cardsById.TryGetValue(id, out DiskHealthCard card))
-            {
-                card = new DiskHealthCard();
-                card.ApplyTheme(Theme.Current);
-                _cardsById[id] = card;
-                _cards.Controls.Add(card);
-            }
-
-            _cards.Controls.SetChildIndex(card, i);
-            card.SetReport(report);
-        }
-
-        foreach (string stale in _cardsById.Keys.Where(k => !seen.Contains(k)).ToList())
-        {
-            _cards.Controls.Remove(_cardsById[stale]);
-            _cardsById[stale].Dispose();
-            _cardsById.Remove(stale);
-        }
-
-        UpdateSummary(reports.Select(r => r.Report).ToList());
-
-        _cards.ResumeLayout(true);
-        ResumeLayout(true);
+        if (Visible && DateTime.UtcNow - _lastRefresh >= RefreshInterval)
+            Evaluate();
     }
 
-    private void UpdateSummary(List<DiskHealthReport> reports)
+    private void Evaluate()
     {
-        bool empty = reports.Count == 0;
-        _emptyCard.Visible = empty;
-        _cards.Visible = !empty;
+        _lastRefresh = DateTime.UtcNow;
+        StorageDeviceLhm device = _hardware().OfType<StorageDeviceLhm>().FirstOrDefault(d => d.Identifier == _drive);
+        if (device != null && DiskHealthEvaluator.TryEvaluate(device, out DiskHealthReport report))
+            Show(report);
+        else if (device == null)
+            Show(DiskHealthReport.Disconnected(_report));
+    }
 
-        if (empty)
-        {
-            _overallBadge.Visible = false;
-            _header.Detail = L("Nenhum disco encontrado");
-            _emptyLabel.Text = L("Confirme que a leitura de discos está ativa (Ficheiro > Hardware > Armazenamento) e que a aplicação corre como administrador.");
+    private void Show(DiskHealthReport report)
+    {
+        _report = report;
+        _summary.SetReport(report);
+
+        bool known = report.Smart != null;
+        _toolbar.Visible = _grid.Visible = _footnote.Visible = known;
+        if (!known)
             return;
+
+        _copy.Text = L("Copiar valores");
+        _footnote.Detail = report.Smart.Note;
+        for (int i = 0; i < _groups.Length; i++)
+        {
+            // Whatever is wrong is listed first and with the health, wherever it would normally be.
+            List<DiskSmartRow> rows = report.Smart.Rows
+                .Where(r => (int)(r.Flag != null ? SmartGroup.Health : r.Topic.Group) == i)
+                .OrderBy(r => r.Flag switch { DiskFindingSeverity.Bad => 0, DiskFindingSeverity.Caution => 1, _ => 2 })
+                .ToList();
+            _groups[i].SetRows(rows);
+            _groups[i].Visible = rows.Count > 0;
         }
 
-        int bad = reports.Count(r => r.Level == DiskHealthLevel.Bad);
-        int caution = reports.Count(r => r.Level == DiskHealthLevel.Caution);
-        int unknown = reports.Count(r => r.Level == DiskHealthLevel.Unknown);
+        // Windows moves a control to the end when it first becomes visible.
+        _page.SetOrder(_summary, _toolbar, _grid, _footnote);
+        _grid.SetOrder(_groups);
+        PageMetrics.RelayoutPage(_grid);
+    }
 
-        // With a single drive the badge of its card already says it, except when there is something to do.
-        _overallBadge.Visible = reports.Count > 1 || bad > 0;
-        string count = reports.Count == 1 ? L("1 disco") : L($"{reports.Count} discos");
-
-        if (bad > 0)
+    // The whole technical table, for a forum or for the support of the brand.
+    private void Copy()
+    {
+        try
         {
-            _header.Detail = L($"{count} · {Plural(bad, L("precisa"), L("precisam"))} de atenção imediata");
-            _overallBadge.SetBadge(L("Faça cópia de segurança"), BadgeStyle.Danger);
+            Clipboard.SetText(_report.Smart.ToText(_report));
+            _copy.Text = L("Copiado");
         }
-        else if (caution > 0)
+        catch (System.Runtime.InteropServices.ExternalException)
         {
-            _header.Detail = L($"{count} · {caution} a vigiar");
-            _overallBadge.SetBadge(L("A vigiar"), BadgeStyle.Warning);
-        }
-        else if (unknown == reports.Count)
-        {
-            _header.Detail = L($"{count} · sem dados SMART disponíveis");
-            _overallBadge.SetBadge(L("Sem dados"), BadgeStyle.Neutral);
-        }
-        else
-        {
-            _header.Detail = unknown > 0
-                ? L($"{count} · os restantes estão em bom estado ({unknown} sem dados SMART)")
-                : L($"{count} · todos em bom estado");
-            _overallBadge.SetBadge(L("Tudo bem"), BadgeStyle.Success);
+            // Clipboard held by another application; the user can try again.
         }
     }
 
-    private static string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
-
-    public override void ApplyTheme(Theme theme)
+    public void ApplyTheme(Theme theme)
     {
-        base.ApplyTheme(theme);
-        _emptyLabel.ForeColor = theme.MutedForegroundColor;
-        _emptyLabel.BackColor = theme.SurfaceColor;
-        _footnote.ForeColor = theme.MutedForegroundColor;
-        _footnote.BackColor = theme.BackgroundColor;
+        BackColor = theme.BackgroundColor;
+        _host.ApplyTheme(theme);
     }
 }

@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using DiskInfoToolkit.Devices;
 using DiskInfoToolkit.Smart;
 using StorageDeviceDIT = DiskInfoToolkit.Devices.StorageDevice;
+using StorageDeviceLhm = LibreHardwareMonitor.Hardware.Storage.StorageDevice;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 
@@ -35,6 +36,9 @@ public sealed class DiskHealthReport
 {
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
+
+    /// <summary>What Windows calls it, for example "C:" or "D: Jogos"; empty without a letter.</summary>
+    public string Volumes { get; init; } = string.Empty;
     public DiskHealthLevel Level { get; init; }
     public IReadOnlyList<DiskFinding> Findings { get; init; } = Array.Empty<DiskFinding>();
     public int? LifePercent { get; init; }
@@ -56,6 +60,14 @@ public sealed class DiskHealthReport
 
     /// <summary>The raw S.M.A.R.T. values behind the verdict; null when the drive exposes none.</summary>
     public DiskSmartTable Smart { get; init; }
+
+    /// <summary>For a drive unplugged while its page is open.</summary>
+    public static DiskHealthReport Disconnected(DiskHealthReport last) => new()
+    {
+        Name = last?.Name ?? L("Disco"),
+        Description = last?.Description ?? string.Empty,
+        Findings = new[] { new DiskFinding(DiskFindingSeverity.Info, L("Este disco já não está ligado ao PC.")) }
+    };
 }
 
 /// <summary>
@@ -84,6 +96,21 @@ public static class DiskHealthEvaluator
     private const int NvmePercentageUsed = 5;
     private const int NvmeMediaErrors = 160;
     private const int NvmeLogMinLength = 176;
+
+    /// <summary>The report of a drive; false when it changes or goes away while it is read, and the next refresh gets it.</summary>
+    public static bool TryEvaluate(StorageDeviceLhm device, out DiskHealthReport report)
+    {
+        try
+        {
+            report = Evaluate(device.Storage, device.BytesWrittenSinceBoot, TimeSpan.FromMilliseconds(Environment.TickCount64));
+            return true;
+        }
+        catch (Exception)
+        {
+            report = null;
+            return false;
+        }
+    }
 
     /// <param name="disk">Drive data read by the background poller.</param>
     /// <param name="bytesWrittenSinceBoot">Windows' write total for this disk since boot, used to estimate lifetime writes when the drive keeps none.</param>
@@ -156,10 +183,13 @@ public static class DiskHealthEvaluator
         if (asleep)
             findings.Add(new DiskFinding(DiskFindingSeverity.Info, L("Disco em repouso: valores da última leitura (não é acordado para ler o SMART).")));
 
+        ulong? read = disk.HostReads ?? (isHdd ? LbaCounterBytes(attributes, AtaTotalLbasRead) : null);
+        string volumes = string.Join(" · ", Volumes(disk));
         return new DiskHealthReport
         {
             Name = string.IsNullOrWhiteSpace(disk.ProductName) ? L("Disco") : disk.ProductName.Trim(),
-            Description = Describe(disk, isHdd),
+            Description = Describe(disk, isHdd, volumes),
+            Volumes = volumes,
             Level = level,
             Findings = findings,
             LifePercent = lifePercent,
@@ -169,10 +199,10 @@ public static class DiskHealthEvaluator
             PowerOnCount = disk.PowerOnCount,
             HostWritesBytes = written,
             WritesEstimated = writesEstimated,
-            HostReadsBytes = disk.HostReads ?? (isHdd ? LbaCounterBytes(attributes, AtaTotalLbasRead) : null),
+            HostReadsBytes = read,
             TemperatureC = disk.Temperature is > 0 ? disk.Temperature : null,
             IsAsleep = asleep,
-            Smart = (isNvme ? DiskSmartTableBuilder.FromNvme(nvmeLog) : null) ?? DiskSmartTableBuilder.FromAta(attributes, AttributeName)
+            Smart = (isNvme ? DiskSmartTableBuilder.FromNvme(nvmeLog) : null) ?? DiskSmartTableBuilder.FromAta(attributes, AttributeName, new DiskTotals(disk.PowerOnHours, writesEstimated ? null : written, read, lifePercent))
         };
     }
 
@@ -205,22 +235,22 @@ public static class DiskHealthEvaluator
             switch (a.ID)
             {
                 case AtaReallocatedSectors when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} setores realocados (zonas danificadas já substituídas).")));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"Setores realocados: {raw} (zonas danificadas já substituídas).")));
                     break;
                 case AtaPendingSectors when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} setores pendentes (ilegíveis, à espera de realocação).")));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"Setores pendentes: {raw} (ilegíveis, à espera de realocação).")));
                     break;
                 case AtaOfflineUncorrectable when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} setores incorrigíveis.")));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"Setores incorrigíveis: {raw}.")));
                     break;
                 case AtaReportedUncorrectable when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} erros de leitura incorrigíveis reportados.")));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"Erros de leitura incorrigíveis: {raw}.")));
                     break;
                 case AtaSpinRetry when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{raw} tentativas repetidas de arranque do motor.")));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"Arranques do motor repetidos: {raw}.")));
                     break;
                 case AtaUdmaCrcErrors when raw > 0:
-                    findings.Add(new DiskFinding(DiskFindingSeverity.Info, L($"{raw} erros de transferência (CRC). Normalmente é o cabo SATA ou a ligação, não o disco.")));
+                    findings.Add(new DiskFinding(DiskFindingSeverity.Info, L($"Erros de transferência (CRC): {raw}. Normalmente é o cabo SATA ou a ligação, não o disco.")));
                     break;
             }
 
@@ -254,7 +284,7 @@ public static class DiskHealthEvaluator
 
         ulong mediaErrors = BitConverter.ToUInt64(log, NvmeMediaErrors);
         if (mediaErrors > 0)
-            findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"{mediaErrors} erros de integridade de dados registados.")));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Caution, L($"Erros de integridade de dados: {mediaErrors}.")));
     }
 
     /// <summary>
@@ -369,7 +399,7 @@ public static class DiskHealthEvaluator
         _ => level
     };
 
-    private static string Describe(StorageDeviceDIT disk, bool isHdd)
+    private static string Describe(StorageDeviceDIT disk, bool isHdd, string volumes)
     {
         List<string> parts = new();
         if (disk.StorageDeviceNumber is uint number)
@@ -377,7 +407,8 @@ public static class DiskHealthEvaluator
         parts.Add(TransportName(disk, isHdd));
         if (disk.DiskSizeBytes is ulong size && size > 0)
             parts.Add(DiskHealthFormat.Capacity(size));
-        parts.AddRange(Volumes(disk));
+        if (volumes.Length > 0)
+            parts.Add(volumes);
         return string.Join(" · ", parts);
     }
 

@@ -596,6 +596,7 @@ public sealed partial class MainForm : Form
                 treeView.Invalidate();
 
             _hardwareBentoPanel.UpdateTelemetry();
+            _diskHealthPanel?.UpdateTelemetry();
             if (_fanControlPanel != null && _fanControlPanel.Visible)
                 _fanControlPanel.UpdateTelemetry();
             if (_cpuTuningPanel != null && _cpuTuningPanel.Visible)

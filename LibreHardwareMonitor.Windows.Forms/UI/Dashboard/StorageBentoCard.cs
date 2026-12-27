@@ -28,7 +28,8 @@ public sealed class StorageBentoCard : BentoCardBase
         BeginUpdate(storage);
 
         UpdateHealth(storage);
-        float? temperature = SensorLookup.FindOrFirst(storage, SensorType.Temperature)?.Value;
+        Title = _health is { Volumes.Length: > 0 } ? L($"Disco {_health.Volumes}") : L("Disco");
+        float? temperature = SensorLookup.DriveTemperature(storage)?.Value;
         SetFigures(Percent(L("Espaço ocupado"), SensorLookup.Find(storage, SensorType.Load, "Used Space")?.Value, 85f, 95f), Temperature(temperature, 55f, 70f));
 
         float? freeGb = UnitManager.BytesToGigaBytes(SensorLookup.Find(storage, SensorType.Data, "Free")?.Value);
@@ -50,25 +51,18 @@ public sealed class StorageBentoCard : BentoCardBase
             ? $"{SensorLookup.FormatThroughput(read)}  ·  {SensorLookup.FormatThroughput(write)}"
             : null;
 
-    // Same verdict as the "Saúde dos discos" page; evaluated again at most every few seconds.
+    // Same verdict as the page of the drive; evaluated again at most every few seconds.
     private void UpdateHealth(IHardware storage)
     {
         DateTime now = DateTime.UtcNow;
-        if (storage is not StorageDeviceLhm device || (_health != null && now - _healthTime < HealthInterval))
+        if (storage is not StorageDeviceLhm device || (_health != null && now - _healthTime < HealthInterval) || !DiskHealthEvaluator.TryEvaluate(device, out DiskHealthReport report))
             return;
 
-        try
-        {
-            _health = DiskHealthEvaluator.Evaluate(device.Storage, device.BytesWrittenSinceBoot, TimeSpan.FromMilliseconds(Environment.TickCount64));
-            _healthTime = now;
-        }
-        catch (Exception)
-        {
-            // Keep the previous verdict if the drive changes mid-read.
-        }
+        _health = report;
+        _healthTime = now;
     }
 
-    // The badge and, on the last line, the most serious reason behind it (the full list is on the "Saúde dos discos" page).
+    // The badge and, on the last line, the most serious reason behind it (the full list is on the page of the drive).
     private void ShowVerdict()
     {
         Theme theme = Theme.Current;

@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
-using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 using LibreHardwareMonitor.Windows.Forms.UI.Statistics;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
@@ -20,8 +19,8 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 
 /// <summary>
 /// Visual page of the hardware. The overview shows how the day went and one card of fixed size per component; the page of a
-/// component reads from top to bottom: its cards and its day, what can be done about it, the health of the drives and, last,
-/// every sensor.
+/// component reads from top to bottom: its cards and its day, what can be done about it and, last, every
+/// sensor.
 /// </summary>
 public sealed class HardwareBentoPanel : Panel, IThemedControl
 {
@@ -47,7 +46,6 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private readonly StackPanel _page;
     private readonly ScrollHost _host;
 
-    private DiskHealthPanel _disks;
     private ComponentKind? _kind;
     private HistoryAnalysis _today;
     private DateTime _todayTime;
@@ -91,6 +89,9 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     /// <summary>Raised when a card of the overview is opened.</summary>
     public event Action<ComponentKind> ComponentRequested;
 
+    /// <summary>Raised when the card of a drive is opened on the page of the drives.</summary>
+    public event Action<Identifier> DriveRequested;
+
     /// <summary>Raised when the user wants to tune the component or, on the motherboard, to control its fans.</summary>
     public event Action<ComponentKind> ActionRequested;
 
@@ -132,9 +133,6 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
             return;
         }
 
-        if (_kind == ComponentKind.Storage)
-            _disks.UpdateTelemetry();
-
         if (_kind == ComponentKind.Memory && !_details.IsEmpty)
             ShowModules();
 
@@ -171,13 +169,14 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
 
         foreach (BentoCardBase card in _cards.Values)
         {
-            card.Clickable = _kind == null;
+            // Every drive has a page of its own.
+            card.Clickable = _kind is null or ComponentKind.Storage;
+            card.LinkText = _kind == null ? L("Ver tudo") : L("Ver saúde e valores SMART");
             card.Visible = _shown.Contains(card.Hardware);
         }
 
         ShowDetails();
         ShowAction();
-        ShowDisks();
         _readings.SetDevices(Devices(), _kind is { } kind && !kind.HasCards());
         ShowToday();
         _grid.Visible = _kind?.HasCards() != false;
@@ -192,7 +191,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private void SortPage()
     {
         _grid.SetOrder([.. _shown.Select(hw => _cards[hw]), _details, _dayCard]);
-        _page.SetOrder(_disks == null ? [_health, _grid, _action, _readings] : [_health, _grid, _action, _disks, _readings]);
+        _page.SetOrder(_health, _grid, _action, _readings);
     }
 
     private void Relayout()
@@ -265,7 +264,13 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
             _ => new NetworkBentoCard()
         };
         card.ApplyTheme(Theme.Current);
-        card.Click += (_, _) => ComponentRequested?.Invoke(kind);
+        card.Click += (_, _) =>
+        {
+            if (_kind == null)
+                ComponentRequested?.Invoke(kind);
+            else
+                DriveRequested?.Invoke(card.Hardware.Identifier);
+        };
         _grid.Controls.Add(card);
         return card;
     }
@@ -300,23 +305,6 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         string profile = _profile(_kind.Value);
         _action.Set(FluentIcons.ForSensorType(SensorType.Control), _kind == ComponentKind.Cpu ? L("Ajustar o processador") : L("Ajustar a placa gráfica"),
             L("Mais silencioso ou mais rápido, com um teste antes de ficar") + (profile != null ? L($"  ·  Perfil atual: {profile}") : string.Empty));
-    }
-
-    // Built the first time the page of the drives is opened.
-    private void ShowDisks()
-    {
-        if (_kind == ComponentKind.Storage && _disks == null)
-        {
-            _disks = new DiskHealthPanel(() => _computer()?.Hardware);
-            _page.Controls.Add(_disks);
-        }
-
-        if (_disks == null)
-            return;
-
-        _disks.Visible = _kind == ComponentKind.Storage;
-        if (_disks.Visible)
-            _disks.UpdateTelemetry(force: true);
     }
 
     // ---- Facts about the component ----
@@ -400,7 +388,12 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         if (_dayCard.Visible)
         {
             _dayCard.Area = area.Value;
-            _dayCard.Text = L($"Hoje: {HistoryAreas.Title(area.Value).ToLowerFirst()}");
+            string name = HistoryAreas.Title(area.Value).ToLowerFirst();
+
+            // The history follows a single drive, so with more than one it says which.
+            if (_kind == ComponentKind.Storage && _shown.Count > 1 && SensorLookup.HistoryDrive(_shown) is { } drive)
+                name = drive.Name;
+            _dayCard.Text = L($"Hoje: {name}");
             _dayCard.SetData(_today);
         }
     }

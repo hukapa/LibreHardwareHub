@@ -40,7 +40,7 @@ public abstract partial class BentoCardBase : ClickableCard, IWrapGridItem
     protected readonly record struct Figure(string Label, string Value, string Unit = null, float? Ratio = null, Color? Color = null);
 
     /// <summary>What the component is, in plain words ("Processador").</summary>
-    public string Title { get; }
+    public string Title { get; protected set; }
 
     /// <summary>The model, as the hardware reports it.</summary>
     public string Model { get; protected set; } = string.Empty;
@@ -60,6 +60,9 @@ public abstract partial class BentoCardBase : ClickableCard, IWrapGridItem
             Invalidate();
         }
     }
+
+    /// <summary>Where a click leads.</summary>
+    public string LinkText { get; set; } = L("Ver tudo");
 
     public bool FullRow => false;
 

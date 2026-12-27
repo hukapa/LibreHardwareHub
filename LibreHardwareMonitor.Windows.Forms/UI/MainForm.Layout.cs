@@ -60,6 +60,7 @@ public sealed partial class MainForm
         _hardwareBentoPanel = new HardwareBentoPanel(() => _computer, () => _history, AppliedProfile) { ReadingsCollapsed = _settings.GetValue(ReadingsSettingKey, false) };
         _hardwareBentoPanel.ReadingsCollapsedChanged += delegate { _settings.SetValue(ReadingsSettingKey, _hardwareBentoPanel.ReadingsCollapsed); };
         _hardwareBentoPanel.ComponentRequested += kind => OpenPage(kind, linked: true);
+        _hardwareBentoPanel.DriveRequested += drive => OpenPage(drive, linked: true);
         _hardwareBentoPanel.ActionRequested += kind => OpenPage(kind switch
         {
             ComponentKind.Cpu => CpuTuningPage,

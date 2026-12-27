@@ -18,7 +18,6 @@ public abstract partial class BentoCardBase
     private const int FigureLogical = 72;
     private const int RowLogical = 25;
     private const int FooterLogical = 40;
-    private static readonly string OpenText = L("Ver tudo");
 
     // On the overview they are all the same; on the page of the component a card is as tall as what it has to tell.
     public int HeightForWidth(int width) =>
@@ -123,8 +122,8 @@ public abstract partial class BentoCardBase
         if (Clickable)
         {
             Color color = Hovered ? theme.AccentColor : theme.MutedForegroundColor;
-            int link = TextWidth(OpenText, FluentStyle.UiFontSmall) + LogicalToDeviceUnits(12);
-            TextRenderer.DrawText(g, OpenText, FluentStyle.UiFontSmall, new Rectangle(bounds.Right - link, bounds.Y, link, bounds.Height), color, TextLeft);
+            int link = TextWidth(LinkText, FluentStyle.UiFontSmall) + LogicalToDeviceUnits(12);
+            TextRenderer.DrawText(g, LinkText, FluentStyle.UiFontSmall, new Rectangle(bounds.Right - link, bounds.Y, link, bounds.Height), color, TextLeft);
             using Pen chevron = new(color, 1.25f);
             DrawChevron(g, chevron, bounds.Right - LogicalToDeviceUnits(3), bounds.Y + (bounds.Height / 2f));
             bounds.Width -= link + LogicalToDeviceUnits(PadLogical);

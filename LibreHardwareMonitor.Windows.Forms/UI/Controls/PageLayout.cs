@@ -44,6 +44,17 @@ public static class PageMetrics
         return button;
     }
 
+    /// <summary>After a control changed its height: lays out the page from it up to the scrolling viewport.</summary>
+    public static void RelayoutPage(Control control)
+    {
+        for (Control c = control.Parent; c != null; c = c.Parent)
+        {
+            c.PerformLayout();
+            if (c is ScrollHost)
+                break;
+        }
+    }
+
     /// <summary>
     /// Lays out the children of <paramref name="container" /> on a single row, vertically centered:
     /// left-aligned controls in order, <see cref="AlignRight" /> controls from the right edge, and at most

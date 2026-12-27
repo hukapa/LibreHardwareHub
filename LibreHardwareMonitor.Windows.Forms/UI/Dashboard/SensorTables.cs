@@ -24,6 +24,9 @@ public sealed class SensorTables : StackPanel
     // A device with few sensors gets a single table instead of one per kind of sensor.
     private const int SingleTableSensors = 10;
 
+    // With several devices (drives, memory modules) that limit is higher, or the page would be a pile of tiny tables.
+    private const int SingleTableSensorsOfMany = 20;
+
     // Order of the tables of a device; anything else goes last.
     private static readonly SensorType[] GroupOrder =
     {
@@ -109,7 +112,7 @@ public sealed class SensorTables : StackPanel
     private void AddTables(IHardware device, bool several)
     {
         List<ISensor> sensors = ReadableSensors(device);
-        if (sensors.Count is > 0 and <= SingleTableSensors)
+        if (sensors.Count > 0 && sensors.Count <= (several ? SingleTableSensorsOfMany : SingleTableSensors))
         {
             Add(NameOf(device), string.Empty, sensors.ToList());
             return;
