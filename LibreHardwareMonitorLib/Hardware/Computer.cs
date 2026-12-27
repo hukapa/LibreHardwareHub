@@ -36,6 +36,7 @@ namespace LibreHardwareMonitor.Hardware;
 public class Computer : IComputer
 {
     private readonly List<IGroup> _groups = new();
+    private volatile IGroup[] _groupsSnapshot = [];
     private readonly object _lock = new();
     private readonly ISettings _settings;
 
@@ -80,15 +81,14 @@ public class Computer : IComputer
     {
         get
         {
-            lock (_lock)
-            {
-                List<IHardware> list = new();
+            // Without the lock: Traverse holds it while every sensor is read, and whoever asks for the list (the user
+            // interface) must not wait for that.
+            List<IHardware> list = new();
 
-                foreach (IGroup group in _groups)
-                    list.AddRange(group.Hardware);
+            foreach (IGroup group in _groupsSnapshot)
+                list.AddRange(group.Hardware);
 
-                return list;
-            }
+            return list;
         }
     }
 
@@ -443,6 +443,7 @@ public class Computer : IComputer
                 return;
 
             _groups.Add(group);
+            _groupsSnapshot = _groups.ToArray();
 
             if (group is IHardwareChanged hardwareChanged)
             {
@@ -466,6 +467,7 @@ public class Computer : IComputer
                 return;
 
             _groups.Remove(group);
+            _groupsSnapshot = _groups.ToArray();
 
             if (group is IHardwareChanged hardwareChanged)
             {
