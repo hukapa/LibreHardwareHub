@@ -866,3 +866,14 @@
 * **Linha de definicao (`SettingRow`):** saiu de `PageLayout.cs` para o seu ficheiro. Nas Definicoes os controlos ficam alinhados a direita (`EditorAtEnd`); nas paginas de ajuste tudo fica como estava.
 * **Nova opcao:** basta criar a `SettingRow` no cartao certo, com `Keywords`; a pesquisa encontra-a sozinha.
 * **Medido (40 aberturas, antes e depois):** mediana de 3,6 ms para 3,0 ms; primeira abertura 141 ms para 120 ms. 80 pesquisas com troca de separador sem crescer em objetos GDI.
+
+---
+
+## 54. Fase 53: Discos sem Dados SMART
+* **Problema:** num PC com varios discos, um deles aparecia sem dados SMART ate se reiniciar a aplicacao.
+* **Causa:** a biblioteca (`DiskInfoToolkit`) guarda, na primeira leitura, os comandos a que o disco respondeu e depois so repete esses. Um disco que demore mais de 3 s a responder (parado, a arrancar ou ocupado) fica 5 minutos sem ser tocado e sem nenhum comando guardado, logo nunca mais era lido. Um disco ja lido tambem perdia os valores ao fim de 3 leituras falhadas.
+* **Nova leitura completa (`StorageDevice.WithoutProbePlan`):** sem dados, o disco volta a ser lido de raiz na 1.a, 2.a, 4.a, 8.a... leitura SMART, ate a 64.a (7 tentativas), e de novo quando acorda. Um disco que nunca responde deixa de ser incomodado. Os sensores de saude e temperatura sao criados quando os dados chegam. Sem temporizadores: usa o ciclo de leitura que ja existe.
+* **Limites da biblioteca (`StorageGroup`):** espera de 1 minuto em vez de 5 depois de um disco nao responder, e 40 leituras falhadas em vez de 3 antes de esquecer os valores.
+* **Pagina do disco:** diz porque nao ha dados (em repouso, ainda sem resposta, caixa USB, nao expoe) e, se a avaliacao falhar, diz isso em vez de ficar vazia ou com os valores do disco anterior. "Copiar diagnostico" copia `StorageDevice.GetReport`, sem o numero de serie.
+* **Verificado:** num SSD SATA real, com o bloqueio da biblioteca imposto 3 s no arranque: antes ficava vazio para sempre, agora os 28 valores voltam sozinhos. 600 mil discos ao acaso avaliados sem erros.
+* **Nao verificado:** o disco onde o problema foi visto, um disco rigido parado de verdade e uma caixa USB real.

@@ -11,6 +11,8 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 
 ### Melhorias e Correcoes
 - O que o historico guarda esta agora separado dos dados ja guardados (espaco, pasta, prazo e apagar).
+- Um disco que demorasse a responder (por estar parado ou ocupado quando a aplicacao abria, por exemplo) ficava sem dados SMART ate se reiniciar a aplicacao. Agora volta a ser lido sozinho.
+- A pagina de um disco sem dados SMART diz porque: esta em repouso, ainda nao respondeu, a caixa USB nao deixa ou o disco nao os tem. "Copiar diagnostico" copia o que o disco respondeu, para pedir ajuda.
 
 ## v0.21.0 - 2026-12-27
 
