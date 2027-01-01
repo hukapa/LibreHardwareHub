@@ -3,6 +3,11 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.22.1 - 2027-01-01
+
+### Melhorias e Correcoes
+- Os modulos de RAM aparecem com o nome do slot que esta escrito na placa-mae ("DIMMA2") em vez de um numero contado a partir do zero ("DIMM #1").
+
 ## v0.22.0 - 2027-01-01
 
 ### Novidades

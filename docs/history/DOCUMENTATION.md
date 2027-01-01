@@ -892,3 +892,12 @@
 * **Medido sem administrador:** uma leitura completa aloca 17,8 KB em vez de 43,9 KB, e atualizar os cartoes 4,8 KB em vez de 12,1 KB. Com o intervalo mais curto, entre 69 e 118 KB/s conforme a pagina, em vez de 169 a 283 KB/s. O processador nao mudou de forma mensuravel. 360 trocas de pagina sem crescer em memoria, handles ou objetos GDI.
 * **Verificado:** discos simulados ligados e desligados a partir de outra thread; disco que nunca responde com as mesmas 7 tentativas; ordem dos sensores igual depois de um relatorio.
 * **Nao verificado:** medicoes com administrador, um disco USB e uma VPN reais, e o overclock de arranque numa placa que o suporte.
+
+---
+
+## 56. Fase 55: Nome dos Slots de RAM
+* **Problema:** o numero de um modulo vem do endereco SPD e comeca em 0. "DIMM #1" e "DIMM #3" pareciam o 1.o e o 3.o slot quando sao o 2.o e o 4.o.
+* **Nome do slot (`MemoryGroup.GetSlotNames`):** a BIOS lista os slots pela mesma ordem, com o nome impresso na placa (SMBIOS, `MemoryDevice.DeviceLocator`). O prefixo "Controller0-" e retirado. So e usado quando a BIOS e os modulos encontrados concordam nos slots ocupados e nenhum nome se repete; caso contrario fica o numero.
+* **Identificadores:** nao mudam, por isso graficos, HUD e icones da bandeja ja escolhidos mantem-se.
+* **Verificado:** numa MSI B760 com dois modulos (DIMMA2 e DIMMB2) e em sete casos simulados (MSI, ASUS, nomes repetidos, vazios ou em falta, slots que nao concordam e dois barramentos).
+* **Nao verificado:** placas AMD, DDR5 e quatro modulos instalados.
