@@ -39,12 +39,10 @@ public class SystemTray : IDisposable
         }
     }
 
-    public SystemTray(IComputer computer, PersistentSettings settings, UnitManager unitManager)
+    public SystemTray(PersistentSettings settings, UnitManager unitManager)
     {
         _settings = settings;
         _unitManager = unitManager;
-        computer.HardwareAdded += HardwareAdded;
-        computer.HardwareRemoved += HardwareRemoved;
 
         _mainIcon = new NotifyIconAdv();
 
@@ -77,32 +75,25 @@ public class SystemTray : IDisposable
             return;
 
         ToolStripMenuItem fanMenu = new(L("Perfil das ventoinhas"));
-        ToolStripMenuItem biosItem = new(L("BIOS (padrão)"));
-        ToolStripMenuItem silentItem = new(L("Silencioso"));
-        ToolStripMenuItem balancedItem = new(L("Equilibrado"));
-        ToolStripMenuItem perfItem = new(L("Desempenho"));
-        ToolStripMenuItem customItem = new(L("Personalizado"));
+
+        void AddPreset(string text, GlobalFanPreset preset)
+        {
+            ToolStripMenuItem item = new(text) { Tag = preset };
+            item.Click += (_, _) => { engine.ApplyPreset(preset); UpdateChecks(); };
+            fanMenu.DropDownItems.Add(item);
+        }
 
         void UpdateChecks()
         {
-            biosItem.Checked = engine.ActivePreset == GlobalFanPreset.DefaultBios;
-            silentItem.Checked = engine.ActivePreset == GlobalFanPreset.Silent;
-            balancedItem.Checked = engine.ActivePreset == GlobalFanPreset.Balanced;
-            perfItem.Checked = engine.ActivePreset == GlobalFanPreset.Performance;
-            customItem.Checked = engine.ActivePreset == GlobalFanPreset.Custom;
+            foreach (ToolStripMenuItem item in fanMenu.DropDownItems)
+                item.Checked = (GlobalFanPreset)item.Tag == engine.ActivePreset;
         }
 
-        biosItem.Click += (_, _) => { engine.ApplyPreset(GlobalFanPreset.DefaultBios); UpdateChecks(); };
-        silentItem.Click += (_, _) => { engine.ApplyPreset(GlobalFanPreset.Silent); UpdateChecks(); };
-        balancedItem.Click += (_, _) => { engine.ApplyPreset(GlobalFanPreset.Balanced); UpdateChecks(); };
-        perfItem.Click += (_, _) => { engine.ApplyPreset(GlobalFanPreset.Performance); UpdateChecks(); };
-        customItem.Click += (_, _) => { engine.ApplyPreset(GlobalFanPreset.Custom); UpdateChecks(); };
-
-        fanMenu.DropDownItems.Add(biosItem);
-        fanMenu.DropDownItems.Add(silentItem);
-        fanMenu.DropDownItems.Add(balancedItem);
-        fanMenu.DropDownItems.Add(perfItem);
-        fanMenu.DropDownItems.Add(customItem);
+        AddPreset(L("BIOS (padrão)"), GlobalFanPreset.DefaultBios);
+        AddPreset(L("Silencioso"), GlobalFanPreset.Silent);
+        AddPreset(L("Equilibrado"), GlobalFanPreset.Balanced);
+        AddPreset(L("Desempenho"), GlobalFanPreset.Performance);
+        AddPreset(L("Personalizado"), GlobalFanPreset.Custom);
 
         fanMenu.DropDownOpening += (_, _) => UpdateChecks();
         engine.PresetChanged += (_, _) => UpdateChecks();
@@ -110,7 +101,8 @@ public class SystemTray : IDisposable
         _contextMenuStrip.Items.Insert(1, fanMenu);
     }
 
-    private void HardwareRemoved(IHardware hardware)
+    /// <summary>Takes the icons of a device that left. Interface thread only, like <see cref="HardwareAdded" />.</summary>
+    public void HardwareRemoved(IHardware hardware)
     {
         hardware.SensorAdded -= SensorAdded;
         hardware.SensorRemoved -= SensorRemoved;
@@ -122,7 +114,8 @@ public class SystemTray : IDisposable
             HardwareRemoved(subHardware);
     }
 
-    private void HardwareAdded(IHardware hardware)
+    /// <summary>Shows the icons the user chose for the sensors of this device, now and as they appear.</summary>
+    public void HardwareAdded(IHardware hardware)
     {
         foreach (ISensor sensor in hardware.Sensors)
             SensorAdded(sensor);
@@ -216,10 +209,7 @@ public class SystemTray : IDisposable
 
     private void UpdateMainIconVisibility()
     {
-        if (_mainIconEnabled)
-            _mainIcon.Visible = _sensorList.Count == 0;
-        else
-            _mainIcon.Visible = false;
+        _mainIcon.Visible = _mainIconEnabled && _sensorList.Count == 0;
     }
 
     public bool IsMainIconEnabled

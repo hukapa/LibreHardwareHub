@@ -14,7 +14,8 @@ namespace LibreHardwareMonitor.Hardware.Storage;
 
 internal class StorageGroup : IGroup, IHardwareChanged
 {
-    private readonly List<StorageDevice> _hardware = new();
+    // Replaced and never changed: the library reports disks that come and go from a thread of its own.
+    private List<StorageDevice> _hardware = [];
 
     private readonly ISettings _settings;
 
@@ -43,7 +44,7 @@ internal class StorageGroup : IGroup, IHardwareChanged
         var disks = StorageDIT.GetDisks();
 
         //Transform storage device to hardware
-        _hardware.AddRange(disks.Select(s => new StorageDevice(s, settings)));
+        _hardware = disks.Select(s => new StorageDevice(s, settings)).ToList();
 
         StorageDIT.DevicesChanged += OnStoragesChanged;
     }
@@ -54,7 +55,7 @@ internal class StorageGroup : IGroup, IHardwareChanged
         {
             var storageDevice = new StorageDevice(added, _settings);
 
-            _hardware.Add(storageDevice);
+            _hardware = [.. _hardware, storageDevice];
             HardwareAdded?.Invoke(storageDevice);
         }
 
@@ -63,7 +64,7 @@ internal class StorageGroup : IGroup, IHardwareChanged
             var storageDevice = _hardware.Find(sd => sd.Storage == removed);
             if (storageDevice != null)
             {
-                _hardware.Remove(storageDevice);
+                _hardware = _hardware.Where(sd => sd != storageDevice).ToList();
                 HardwareRemoved?.Invoke(storageDevice);
             }
         }

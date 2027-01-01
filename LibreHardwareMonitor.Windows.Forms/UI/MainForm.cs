@@ -125,7 +125,7 @@ public sealed partial class MainForm : Form
         _cpuTuningEngine = new CpuTuningEngine(_computer, _settings);
         _cpuTuningPanel?.SetEngine(_cpuTuningEngine);
 
-        _systemTray = new SystemTray(_computer, _settings, _unitManager);
+        _systemTray = new SystemTray(_settings, _unitManager);
         _systemTray.SetFanControlEngine(_fanControlEngine);
 
         // Fan faults (stalled fan, thermal emergency, lost sensor) must be seen even with the window hidden.
@@ -164,7 +164,10 @@ public sealed partial class MainForm : Form
         _computer.Open();
 
         foreach (IHardware hardware in _computer.Hardware)
+        {
             SubHardwareAdded(hardware, _root);
+            _systemTray.HardwareAdded(hardware);
+        }
 
         _computer.HardwareAdded += HardwareAdded;
         _computer.HardwareRemoved += HardwareRemoved;
@@ -336,9 +339,17 @@ public sealed partial class MainForm : Form
             SubHardwareAdded(subHardware, hardwareNode);
     }
 
+    // Drives and network adapters that come and go are announced by threads of the library and of Windows.
     private void HardwareAdded(IHardware hardware)
     {
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => HardwareAdded(hardware));
+            return;
+        }
+
         SubHardwareAdded(hardware, _root);
+        _systemTray.HardwareAdded(hardware);
         SyncSensorHistoryTracking();
         PlotSelectionChanged(this, null);
         RefreshShell();
@@ -346,6 +357,13 @@ public sealed partial class MainForm : Form
 
     private void HardwareRemoved(IHardware hardware)
     {
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => HardwareRemoved(hardware));
+            return;
+        }
+
+        _systemTray.HardwareRemoved(hardware);
         List<HardwareNode> nodesToRemove = new();
         foreach (Node node in _root.Nodes)
         {

@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
+using SynchronizationContext = System.Threading.SynchronizationContext;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Tuning;
 
@@ -18,6 +19,7 @@ public sealed class GpuTuningEngine : IDisposable
 
     private readonly IComputer _computer;
     private readonly PersistentSettings _settings;
+    private readonly SynchronizationContext _ui = SynchronizationContext.Current;
     private readonly List<IGpuTuningDevice> _devices = new();
 
     private readonly Timer _watchdogTimer;
@@ -63,8 +65,21 @@ public sealed class GpuTuningEngine : IDisposable
         CheckDirtyBoot();
         DiscoverDevices();
 
-        computer.HardwareAdded += _ => DiscoverDevices();
-        computer.HardwareRemoved += _ => DiscoverDevices();
+        computer.HardwareAdded += OnHardwareChanged;
+        computer.HardwareRemoved += OnHardwareChanged;
+    }
+
+    // Only for a card: finding the devices again applies the startup profile again. A card that comes back during a reading
+    // is announced by the reading thread, where the timers of this class would never tick.
+    private void OnHardwareChanged(IHardware hardware)
+    {
+        if (!SensorLookup.IsGpu(hardware.HardwareType))
+            return;
+
+        if (_ui == null || SynchronizationContext.Current != null)
+            DiscoverDevices();
+        else
+            _ui.Post(_ => DiscoverDevices(), null);
     }
 
     private void RegisterSafetyEvents()
@@ -110,7 +125,6 @@ public sealed class GpuTuningEngine : IDisposable
         {
             _devices.Clear();
             int nvidiaIndex = 0;
-            int amdIndex = 0;
 
             foreach (IHardware hw in _computer.Hardware)
             {
@@ -120,7 +134,7 @@ public sealed class GpuTuningEngine : IDisposable
                 }
                 else if (hw.HardwareType == HardwareType.GpuAmd)
                 {
-                    _devices.Add(new AmdGpuTuningDevice(hw, amdIndex++));
+                    _devices.Add(new AmdGpuTuningDevice(hw));
                 }
                 else if (hw.HardwareType == HardwareType.GpuIntel)
                 {

@@ -10,13 +10,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Tuning;
 
 public sealed class AmdGpuTuningDevice : GenericGpuTuningDevice
 {
-    private readonly int _adapterIndex;
-
-    public AmdGpuTuningDevice(IHardware hardware, int adapterIndex)
+    public AmdGpuTuningDevice(IHardware hardware)
         : base(hardware, null)
     {
-        _adapterIndex = adapterIndex;
-
         if (hardware.HardwareType != HardwareType.GpuAmd)
         {
             Capabilities.IsSupported = false;
