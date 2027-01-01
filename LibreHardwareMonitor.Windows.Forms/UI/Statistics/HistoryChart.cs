@@ -116,13 +116,13 @@ public sealed class HistoryChart : Control, IThemedControl
 
         g.SmoothingMode = SmoothingMode.AntiAlias;
         int legend = LogicalToDeviceUnits(LegendLogicalHeight);
-        DrawLegend(g, theme, legend);
+        DrawLegend(g, theme);
         _painter.Paint(g, new Rectangle(0, legend, Width, Height - legend), _hover);
         if (_hover >= 0)
             DrawTip(g, theme);
     }
 
-    private void DrawLegend(Graphics g, Theme theme, int height)
+    private void DrawLegend(Graphics g, Theme theme)
     {
         if (!_painter.Data.HasData)
             return;

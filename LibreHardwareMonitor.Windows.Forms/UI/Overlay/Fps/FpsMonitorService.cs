@@ -62,9 +62,6 @@ public sealed class FpsMonitorService : IDisposable
         AppDomain.CurrentDomain.ProcessExit += _exitHandler;
     }
 
-    /// <summary>True while the ETW session is running.</summary>
-    public bool IsRunning => _running;
-
     /// <summary>Win32 error of the last failed <see cref="Start" /> (5 = access denied, 1450 = no resources); 0 when it worked.</summary>
     public uint LastError { get; private set; }
 

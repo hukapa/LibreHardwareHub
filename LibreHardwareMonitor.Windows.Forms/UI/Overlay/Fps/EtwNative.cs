@@ -19,7 +19,6 @@ internal static class EtwNative
     public const string SessionName = "LibreHardwareHub_FPS_ETW";
 
     public const uint ErrorSuccess = 0;
-    public const uint ErrorAlreadyExists = 183;
 
     public const uint EventTraceControlStop = 1;
     public const uint EventControlCodeEnableProvider = 1;
@@ -181,8 +180,6 @@ internal static class EtwNative
     public static long ReadTimestamp(IntPtr record) => Marshal.ReadInt64(record, 16);
 
     public static ushort ReadEventId(IntPtr record) => (ushort)Marshal.ReadInt16(record, 40);
-
-    public static byte ReadOpcode(IntPtr record) => Marshal.ReadByte(record, 45);
 
     /// <summary>Compares the provider GUID of the record with a GUID given as its two little-endian halves, without allocating.</summary>
     public static bool IsProvider(IntPtr record, long first, long second) =>

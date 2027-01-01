@@ -72,8 +72,6 @@ public sealed class FluentTextBox : Control, IThemedControl
         set => _box.MaxLength = value;
     }
 
-    public void SelectAllText() => _box.SelectAll();
-
     public void ApplyTheme(Theme theme)
     {
         _box.BackColor = FluentComboBox.Fill(theme, false);

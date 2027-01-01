@@ -124,12 +124,6 @@ public sealed class StatisticsDetailView : UserControl, IThemedControl
         _host.ApplyTheme(theme);
     }
 
-    internal void SelectMetric(int index)
-    {
-        _metrics.SelectedIndex = index;
-        ShowChannel();
-    }
-
     private void ShowChannel()
     {
         if (_shown == null)

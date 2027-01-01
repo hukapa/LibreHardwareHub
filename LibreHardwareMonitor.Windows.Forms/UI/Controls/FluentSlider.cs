@@ -23,7 +23,6 @@ public sealed class FluentSlider : Control, IThemedControl
     private int _value = 50;
     private int _smallChange = 1;
     private int _largeChange = 5;
-    private int _tickFrequency = 10;
 
     private bool _isHovered;
     private bool _isDragging;
@@ -101,12 +100,6 @@ public sealed class FluentSlider : Control, IThemedControl
     {
         get => _largeChange;
         set => _largeChange = Math.Max(1, value);
-    }
-
-    public int TickFrequency
-    {
-        get => _tickFrequency;
-        set => _tickFrequency = Math.Max(1, value);
     }
 
     public void ApplyTheme(Theme theme)

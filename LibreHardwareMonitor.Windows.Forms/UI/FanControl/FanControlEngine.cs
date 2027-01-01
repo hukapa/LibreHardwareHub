@@ -58,8 +58,6 @@ public sealed class FanControlEngine
 
     public bool HasActiveControls { get { lock (_sync) return _channels.Any(c => c.IsManaged || c.IsIdentifying || c.IsCalibrating || c.InEmergencyOverride); } }
 
-    public bool HasEmergencyAlert { get { lock (_sync) return _channels.Any(c => c.InEmergencyOverride); } }
-
     /// <summary>Name of the sensor behind <see cref="LastCpuTemp" /> (for captions); null when the CPU has none.</summary>
     public string CpuTempSensorName => _primaryCpuTempSensor?.Name;
 
@@ -325,7 +323,7 @@ public sealed class FanControlEngine
     public static FanChannelRole SuggestRole(IControl control)
     {
         IHardware hw = control.Sensor?.Hardware;
-        if (hw?.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
+        if (hw != null && SensorLookup.IsGpu(hw.HardwareType))
             return FanChannelRole.Gpu;
 
         return FanChannelRole.Unassigned;

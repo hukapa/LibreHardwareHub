@@ -94,8 +94,6 @@ public sealed class FanCalibrationRun
 
     public FanCalibrationResult Result { get; private set; }
 
-    public IReadOnlyList<(float Pwm, float Rpm)> Measurements => _results;
-
     /// <summary>Duty the channel must be driven at right now.</summary>
     public float TargetPwm => State != FanCalibrationState.Running ? 0f : (_recovering ? 100f : Steps[_index]);
 

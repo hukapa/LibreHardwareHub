@@ -1,5 +1,3 @@
-using System.Threading.Tasks;
-
 namespace LibreHardwareMonitor.Windows.Forms.Utilities
 {
     public enum LoggerFileRotation

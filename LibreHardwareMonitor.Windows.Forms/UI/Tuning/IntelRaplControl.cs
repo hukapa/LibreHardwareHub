@@ -21,8 +21,6 @@ public sealed class IntelRaplControl : IDisposable
 
     public bool IsLocked { get; private set; } = true;
 
-    public double PowerUnit => _powerUnit;
-
     public IntelRaplControl()
     {
         try

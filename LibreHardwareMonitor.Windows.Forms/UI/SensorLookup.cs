@@ -183,27 +183,6 @@ public static class SensorLookup
     /// <summary>The "Virtual Memory" device (page file), which must never be mixed up with the physical memory.</summary>
     public static bool IsVirtualMemory(IHardware hardware) => hardware != null && Contains(hardware.Name, "Virtual");
 
-    /// <summary>True when the sensor name contains the keyword.</summary>
-    public static bool NameContains(ISensor sensor, string keyword) => sensor != null && Contains(sensor.Name, keyword);
-
-    /// <summary>
-    /// True when the sensor name contains one of the keywords. Pass a static array: a params call would allocate one on every
-    /// sensor update.
-    /// </summary>
-    public static bool NameContainsAny(ISensor sensor, string[] keywords)
-    {
-        if (sensor == null)
-            return false;
-
-        foreach (string keyword in keywords)
-        {
-            if (Contains(sensor.Name, keyword))
-                return true;
-        }
-
-        return false;
-    }
-
     /// <summary>
     /// Sensor of <paramref name="type" /> matching the keywords in priority order while skipping the excluded names; then any
     /// non-excluded sensor of the type; and only as a last resort an excluded one (so a GPU that exposes nothing but a
@@ -252,7 +231,6 @@ public static class SensorLookup
 
         return false;
     }
-
 
     public static string FormatThroughput(float bytesPerSecond)
     {

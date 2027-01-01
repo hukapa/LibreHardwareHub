@@ -11,23 +11,13 @@ public sealed class CpuTuningCapabilities
 
     public bool IsAmd { get; set; }
 
-    public bool HasWindowsPowerControl { get; set; } = true;
-
     public bool CanAdjustRapl { get; set; }
 
     public bool IsRaplLocked { get; set; } = true;
 
     public string RaplStatusMessage { get; set; } = string.Empty;
 
-    public int MinPl1Watts { get; set; } = 15;
-
-    public int MaxPl1Watts { get; set; } = 253;
-
     public int DefaultPl1Watts { get; set; } = 65;
-
-    public int MinPl2Watts { get; set; } = 15;
-
-    public int MaxPl2Watts { get; set; } = 253;
 
     public int DefaultPl2Watts { get; set; } = 125;
 }

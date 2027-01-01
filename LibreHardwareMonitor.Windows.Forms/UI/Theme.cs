@@ -116,9 +116,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         /// <summary>Navigation pane: barely separated from the canvas, no hard divider.</summary>
         public virtual Color SidebarColor => BackgroundColor;
 
-        /// <summary>Top bar (search and view switch); follows the navigation pane.</summary>
-        public virtual Color ToolbarColor => SidebarColor;
-
         /// <summary>Nearly imperceptible elevation over <see cref="SurfaceColor" /> for mini tiles and zebra rows.</summary>
         public virtual Color SubtleSurfaceColor => FluentStyle.Blend(SurfaceColor, ForegroundColor, IsDark ? 0.05 : 0.03);
 
@@ -131,7 +128,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         public virtual int CornerRadius => 6;
 
         // button
-        public virtual Color ButtonBackgroundColor => BackgroundColor;
         public virtual Color ButtonBorderColor => ForegroundColor;
         public virtual Color ButtonHoverBackgroundColor => SelectedBackgroundColor;
         public virtual Color ButtonPressedBackgroundColor => LineColor;

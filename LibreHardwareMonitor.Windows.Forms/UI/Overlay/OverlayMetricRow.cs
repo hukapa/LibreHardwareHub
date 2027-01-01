@@ -182,9 +182,6 @@ public sealed class OverlayMetricRow : Control, IThemedControl
     /// <summary>The button was released after a drag; the argument is true (a cancelled drag raises nothing).</summary>
     public event EventHandler<bool> DragEnded;
 
-    /// <summary>True while the row is being dragged (it is drawn with an accent border).</summary>
-    public bool IsDragging => _dragging;
-
     // ---- Dragging with the native mouse capture of the control (no OLE DoDragDrop, which would block the UI thread) ----
 
     private void GestureDown(Control source, MouseEventArgs e)

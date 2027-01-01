@@ -277,8 +277,8 @@ public class PlotPanel : UserControl
             if (min < max && !float.IsInfinity(min) && !float.IsInfinity(max))
                 axis.Zoom(min, max);
 
-            if (units.ContainsKey(type))
-                axis.Unit = units[type];
+            if (units.TryGetValue(type, out string unit))
+                axis.Unit = unit;
 
             _axes.Add(type, axis);
             _annotations.Add(type, annotation);

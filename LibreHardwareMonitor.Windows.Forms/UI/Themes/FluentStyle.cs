@@ -23,9 +23,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         private static Font _monoFontSmall;
         private static Color? _systemAccent;
 
-        private static StringFormat _formatEllipsisNoWrap;
-        private static StringFormat _formatCenter;
-        private static StringFormat _formatFar;
         private static StringFormat _formatNearCenter;
         private static StringFormat _formatFarCenter;
 
@@ -50,9 +47,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
         /// <summary>7.5pt monospace font for compact core load badges.</summary>
         public static Font MonoFontSmall => _monoFontSmall ??= CreateMonoFont(7.5f, FontStyle.Bold);
 
-        public static StringFormat FormatEllipsisNoWrap => _formatEllipsisNoWrap ??= new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
-        public static StringFormat FormatCenter => _formatCenter ??= new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.None };
-        public static StringFormat FormatFar => _formatFar ??= new StringFormat { Alignment = StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.None };
         public static StringFormat FormatNearCenter => _formatNearCenter ??= new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.None };
         public static StringFormat FormatFarCenter => _formatFarCenter ??= new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.None };
 
@@ -168,59 +162,6 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Themes
             using GraphicsPath path = RoundedRectangle(bounds, radius);
             using Pen pen = new(color, width);
             g.DrawPath(pen, path);
-        }
-
-        public static void StylePrimaryButton(Button btn, Theme theme)
-        {
-            if (btn == null) return;
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.FlatAppearance.BorderSize = 0;
-            btn.BackColor = theme.AccentColor;
-            btn.ForeColor = theme.AccentForegroundColor;
-            btn.Font = UiFontSemibold;
-            btn.Cursor = Cursors.Hand;
-            btn.FlatAppearance.MouseOverBackColor = Blend(theme.AccentColor, Color.White, 0.15);
-            btn.FlatAppearance.MouseDownBackColor = Blend(theme.AccentColor, Color.Black, 0.15);
-        }
-
-        public static void StyleSecondaryButton(Button btn, Theme theme)
-        {
-            if (btn == null) return;
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.FlatAppearance.BorderSize = 1;
-            btn.FlatAppearance.BorderColor = theme.SurfaceStrokeColor;
-            btn.BackColor = theme.SurfaceColor;
-            btn.ForeColor = theme.ForegroundColor;
-            btn.Font = UiFont;
-            btn.Cursor = Cursors.Hand;
-            btn.FlatAppearance.MouseOverBackColor = theme.HoverBackgroundColor;
-            btn.FlatAppearance.MouseDownBackColor = theme.SelectedBackgroundColor;
-        }
-
-        public static void StyleChipButton(Button btn, Theme theme, bool selected)
-        {
-            if (btn == null) return;
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.Cursor = Cursors.Hand;
-            if (selected)
-            {
-                btn.FlatAppearance.BorderSize = 0;
-                btn.BackColor = theme.AccentColor;
-                btn.ForeColor = theme.AccentForegroundColor;
-                btn.Font = UiFontSemibold;
-                btn.FlatAppearance.MouseOverBackColor = Blend(theme.AccentColor, Color.White, 0.15);
-                btn.FlatAppearance.MouseDownBackColor = Blend(theme.AccentColor, Color.Black, 0.15);
-            }
-            else
-            {
-                btn.FlatAppearance.BorderSize = 1;
-                btn.FlatAppearance.BorderColor = theme.SurfaceStrokeColor;
-                btn.BackColor = theme.SurfaceColor;
-                btn.ForeColor = theme.ForegroundColor;
-                btn.Font = UiFont;
-                btn.FlatAppearance.MouseOverBackColor = theme.HoverBackgroundColor;
-                btn.FlatAppearance.MouseDownBackColor = theme.SelectedBackgroundColor;
-            }
         }
 
         /// <summary>Asks DWM (Windows 11 build 22000+) to round the window corners and tint its border.</summary>

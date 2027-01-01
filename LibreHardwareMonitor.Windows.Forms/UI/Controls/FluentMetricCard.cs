@@ -89,32 +89,6 @@ public sealed class FluentMetricCard : Control, IThemedControl
         }
     }
 
-    public string UnitText
-    {
-        get => _unitText;
-        set
-        {
-            if (_unitText != value)
-            {
-                _unitText = value ?? string.Empty;
-                Invalidate();
-            }
-        }
-    }
-
-    public string DetailText
-    {
-        get => _detailText;
-        set
-        {
-            if (_detailText != value)
-            {
-                _detailText = value ?? string.Empty;
-                Invalidate();
-            }
-        }
-    }
-
     public float? Ratio
     {
         get => _ratio;
