@@ -20,10 +20,9 @@ internal class StorageDeviceSensor : Sensor
         _getValue = getValue;
     }
 
+    /// <param name="storage">Null when the drive has no data to give.</param>
     public void Update(StorageDeviceDIT storage)
     {
-        var value = _getValue(storage);
-
-        Value = value;
+        Value = storage != null ? _getValue(storage) : null;
     }
 }

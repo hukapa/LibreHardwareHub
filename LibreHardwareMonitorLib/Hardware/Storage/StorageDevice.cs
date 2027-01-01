@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using BlackSharp.Core.Converters;
@@ -25,12 +26,22 @@ namespace LibreHardwareMonitor.Hardware.Storage;
 
 public sealed class StorageDevice : Hardware, ISmart
 {
+    // Readings without S.M.A.R.T. data after which a drive is taken as not having any.
+    private const int MaxEmptyReads = 64;
+
+    private static readonly PropertyInfo[] _storageProperties = typeof(StorageDeviceDIT).GetProperties().Where(p => p.GetSetMethod() != null).ToArray();
+
     private readonly PerformanceValue _perfRead = new();
     private readonly PerformanceValue _perfTotal = new();
     private readonly PerformanceValue _perfWrite = new();
-    private readonly StorageDeviceDIT _storage;
+    private StorageDeviceDIT _storage;
 
     private bool _initialized;
+    private bool _wasAsleep;
+    private int _emptyReads;
+
+    // What each command of the last complete reading gave, for the report; the regular ones only repeat those that worked.
+    private List<string> _probeTrace;
 
     private long _lastReadCount;
     private long _lastTime;
@@ -49,13 +60,15 @@ public sealed class StorageDevice : Hardware, ISmart
     private Sensor _sensorDiskWriteRate;
     private Sensor _usageSensor;
     private Sensor _freeSpaceSensor;
+    private Sensor _totalSpaceSensor;
 
     public StorageDevice(StorageDeviceDIT storage, ISettings settings)
         : base(storage.ProductName, GetIdentifier(storage), settings)
     {
         _storage = storage;
+        _probeTrace = storage.ProbeTrace;
 
-        CreateAttributes();
+        CreateSmart();
 
         CreateSensors();
     }
@@ -65,6 +78,14 @@ public sealed class StorageDevice : Hardware, ISmart
     public StorageDeviceDIT Storage => _storage;
 
     public IReadOnlyList<SmartAttribute> Attributes => _attributes;
+
+    /// <summary>
+    /// True while the drive has given no S.M.A.R.T. data and the application is still going to ask for it.
+    /// </summary>
+    public bool IsSmartPending => !HasSmart && _emptyReads < MaxEmptyReads && !_storage.IsFiltered &&
+                                  _storage.TransportKind is not (StorageTransportKind.Virtual or StorageTransportKind.Sd or StorageTransportKind.Mmc);
+
+    private bool HasSmart => _storage.SmartAttributes.Count > 0 || _storage.Nvme.SmartLogData is { Length: > 0 };
 
     /// <summary>
     /// Bytes written to the disk since Windows started (IOCTL_DISK_PERFORMANCE totals), or 0 before the first update.
@@ -108,10 +129,29 @@ public sealed class StorageDevice : Hardware, ISmart
 
         bool hasChanges = false;
 
+        // It may answer now that it is awake
+        if (isDevicePoweredOn && _wasAsleep)
+        {
+            _emptyReads = 0;
+        }
+
+        _wasAsleep = !isDevicePoweredOn;
+
         //No updates for sleeping devices if we should not wake it up
         if (isDevicePoweredOn)
         {
+            bool startOver = refreshSmartData && IsSmartPending && IsRetryDue();
+            if (startOver)
+            {
+                _storage = WithoutProbePlan(_storage);
+            }
+
             hasChanges = StorageDIT.Refresh(_storage, refreshSmartData);
+
+            if (startOver)
+            {
+                _probeTrace = _storage.ProbeTrace;
+            }
         }
 
         if (!hasChanges)
@@ -135,6 +175,12 @@ public sealed class StorageDevice : Hardware, ISmart
         UpdatePerformanceSensors();
         UpdateSpaceSensors();
 
+        // First data of a drive that did not answer until now
+        if (_attributes.Count == 0 && HasSmart)
+        {
+            CreateSmart();
+        }
+
         // Update attributes
         foreach (var attribute in _storage.SmartAttributes)
         {
@@ -149,7 +195,26 @@ public sealed class StorageDevice : Hardware, ISmart
         }
 
         // Update general sensors
-        _sensors.ForEach(s => s.Update(_storage));
+        StorageDeviceDIT source = HasSmart ? _storage : null;
+        _sensors.ForEach(s => s.Update(source));
+    }
+
+    // At the 1st, 2nd, 4th, 8th... reading without data: soon after the start, and seldom for a drive that will never answer.
+    private bool IsRetryDue()
+    {
+        _emptyReads++;
+        return (_emptyReads & (_emptyReads - 1)) == 0;
+    }
+
+    // The library keeps the commands the drive answered to on the first reading and only repeats those. A drive that was
+    // asleep or busy then has none, and would stay without data until the application restarts: without them it starts over.
+    private static StorageDeviceDIT WithoutProbePlan(StorageDeviceDIT storage)
+    {
+        StorageDeviceDIT copy = new();
+        foreach (PropertyInfo property in _storageProperties)
+            property.SetValue(copy, property.GetValue(storage));
+
+        return copy;
     }
 
     public override string GetReport()
@@ -219,7 +284,7 @@ public sealed class StorageDevice : Hardware, ISmart
         }
 
         r.AppendLine($"Total Size: {_storage.DiskSizeBytes}");
-        _storage.ProbeTrace.ForEach(line => r.AppendLine($"Probe Trace: {line}"));
+        _probeTrace.ForEach(line => r.AppendLine($"Probe Trace: {line}"));
 
         return r.ToString();
     }
@@ -280,17 +345,12 @@ public sealed class StorageDevice : Hardware, ISmart
         return new Identifier(GetID(storage), id);
     }
 
-    private void CreateAttributes()
+    private void CreateSmart()
     {
-        _attributes.Clear();
-
         var attributes = _storage.SmartAttributes.Select(a => new SmartAttribute(a, null, 0, null));
 
         _attributes.AddRange(attributes.Where(a => a != null));
-    }
 
-    private void CreateSensors()
-    {
         if (_storage.Temperature.HasValue)
         {
             AddSensor("Temperature", 0, false, SensorType.Temperature, s => s.Temperature.GetValueOrDefault());
@@ -348,15 +408,20 @@ public sealed class StorageDevice : Hardware, ISmart
             AddSensor("Percentage Used", 27, false, SensorType.Level, s => (s.SmartAttributes.FirstOrDefault(sae => sae.ID == 0xE4)?.CurrentValue).GetValueOrDefault());
         }
 
+        AddSmartAttributeSensors();
+    }
+
+    private void CreateSensors()
+    {
         _usageSensor = new Sensor("Used Space", 30, SensorType.Load, this, _settings);
         _freeSpaceSensor = new Sensor("Free Space", 31, SensorType.Data, this, _settings);
         ToggleSpaceSensors();
 
-        var totalSpaceSensor = new Sensor("Total Space", 32, SensorType.Data, this, _settings)
+        _totalSpaceSensor = new Sensor("Total Space", 32, SensorType.Data, this, _settings)
         {
             Value = _storage.DiskSizeBytes.GetValueOrDefault()
         };
-        ActivateSensor(totalSpaceSensor);
+        ActivateSensor(_totalSpaceSensor);
 
         _sensorDiskReadActivity = new Sensor("Read Activity", 51, SensorType.Load, this, _settings);
         ActivateSensor(_sensorDiskReadActivity);
@@ -372,8 +437,6 @@ public sealed class StorageDevice : Hardware, ISmart
 
         _sensorDiskWriteRate = new Sensor("Write Rate", 55, SensorType.Throughput, this, _settings);
         ActivateSensor(_sensorDiskWriteRate);
-
-        AddSmartAttributeSensors();
     }
 
     private void TryAddTemperatureSensor(StorageDeviceDIT storage, int index, bool defaultHidden, int thermalSensorIndex, string smartTextKey)
@@ -477,6 +540,7 @@ public sealed class StorageDevice : Hardware, ISmart
             // Set sensor value
             _usageSensor.Value = 100.0f - (100.0f * _storage.TotalPartitionFreeSpaceBytes / _storage.DiskSizeBytes);
             _freeSpaceSensor.Value = _storage.TotalPartitionFreeSpaceBytes.GetValueOrDefault();
+            _totalSpaceSensor.Value = _storage.DiskSizeBytes;
         }
         else
         {

@@ -6,6 +6,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using DiskInfoToolkit.Core;
 using DiskInfoToolkit.Monitoring;
 using StorageDIT = DiskInfoToolkit.Storage;
 
@@ -32,6 +33,11 @@ internal class StorageGroup : IGroup, IHardwareChanged
     private void AddHardware(ISettings settings)
     {
         StorageDIT.DevicesChanged -= OnStoragesChanged;
+
+        // A drive that takes more than 3 seconds to answer, as a hard disk spinning up does, is left alone for a while. The
+        // library waits 5 minutes and forgets the values after 3 failed readings, so one slow answer emptied the drive.
+        WindowsStorageIoControl.OpenDeviceTimeoutCooldownMilliseconds = 60_000;
+        StorageDIT.MaxConsecutiveRefreshFailureCount = 40;
 
         //Get all disks
         var disks = StorageDIT.GetDisks();
