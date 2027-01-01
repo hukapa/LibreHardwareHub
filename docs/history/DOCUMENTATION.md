@@ -901,3 +901,14 @@
 * **Identificadores:** nao mudam, por isso graficos, HUD e icones da bandeja ja escolhidos mantem-se.
 * **Verificado:** numa MSI B760 com dois modulos (DIMMA2 e DIMMB2) e em sete casos simulados (MSI, ASUS, nomes repetidos, vazios ou em falta, slots que nao concordam e dois barramentos).
 * **Nao verificado:** placas AMD, DDR5 e quatro modulos instalados.
+
+---
+
+## 57. Fase 56: Aviso de Ligacao PCIe Reduzida
+* **Problema:** uma placa grafica no slot errado funciona com menos vias PCIe e perde desempenho sem nenhum sinal. Aconteceu num PC real (4 de 16 vias, num slot ligado ao chipset) e a aplicacao dizia que estava tudo bem.
+* **Leitura (`PcieLink`):** vias em uso e suportadas, das propriedades que o Windows guarda de cada dispositivo PCI quando o PC arranca (`DEVPKEY_PciDevice_CurrentLinkWidth` e `MaxLinkWidth`). E feita uma unica vez por placa, em menos de 0,1 ms, sem temporizadores nem acesso ao driver.
+* **Placas com comutador proprio:** sobe pelos dispositivos do mesmo fabricante e fica com a ligacao mais perto do processador. Sem dados, nao ha aviso.
+* **Quando avisa:** 4 vias ou menos numa placa que suporta 8 ou mais. Com 8 de 16 nao avisa, porque e normal em muitas placas-mae. So conta a placa grafica principal, e nunca em computadores com bateria.
+* **Onde:** frase da Visao geral (depois de um disco em mau estado ou de um alerta a decorrer), cartao da placa grafica e `NarrowLinkCard` na pagina da placa, com os passos e "Nao voltar a avisar" (`gpu.warnNarrowLink`).
+* **Verificado:** leitura numa GTX 1660 a 16 de 16 vias, aviso simulado com 4 de 16, regra com dez combinacoes, tema claro e escuro, portugues e ingles, 800x600 com a barra recolhida.
+* **Nao verificado:** placas AMD, portateis e PCs com UPS por USB (o Windows mostra-a como bateria e o aviso nao aparece). As Intel Arc nao sao abrangidas: o identificador que usam nao da acesso a estas propriedades.

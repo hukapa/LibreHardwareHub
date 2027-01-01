@@ -5,6 +5,9 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 
 ## v0.22.1 - 2027-01-01
 
+### Novidades
+- Aviso quando a placa grafica esta a usar menos vias PCIe do que devia (slot errado ou mal encaixada), com o que fazer para resolver. Pode ser desligado no proprio aviso.
+
 ### Melhorias e Correcoes
 - Os modulos de RAM aparecem com o nome do slot que esta escrito na placa-mae ("DIMMA2") em vez de um numero contado a partir do zero ("DIMM #1").
 
