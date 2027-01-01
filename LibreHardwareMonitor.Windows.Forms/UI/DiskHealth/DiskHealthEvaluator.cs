@@ -67,11 +67,16 @@ public sealed class DiskHealthReport
     public DiskSmartTable Smart { get; init; }
 
     /// <summary>For a drive unplugged while its page is open.</summary>
-    public static DiskHealthReport Disconnected(DiskHealthReport last) => new()
+    public static DiskHealthReport Disconnected(DiskHealthReport last) => Without(last?.Name ?? L("Disco"), last?.Description, L("Este disco já não está ligado ao PC."));
+
+    /// <summary>For a drive whose values the application could not make sense of.</summary>
+    public static DiskHealthReport Unreadable(string name) => Without(name, null, L("Não foi possível interpretar os valores deste disco."));
+
+    private static DiskHealthReport Without(string name, string description, string reason) => new()
     {
-        Name = last?.Name ?? L("Disco"),
-        Description = last?.Description ?? string.Empty,
-        Findings = new[] { new DiskFinding(DiskFindingSeverity.Info, L("Este disco já não está ligado ao PC.")) }
+        Name = name,
+        Description = description ?? string.Empty,
+        Findings = new[] { new DiskFinding(DiskFindingSeverity.Info, reason) }
     };
 }
 
@@ -107,7 +112,7 @@ public static class DiskHealthEvaluator
     {
         try
         {
-            report = Evaluate(device.Storage, device.BytesWrittenSinceBoot, TimeSpan.FromMilliseconds(Environment.TickCount64));
+            report = Evaluate(device.Storage, device.BytesWrittenSinceBoot, TimeSpan.FromMilliseconds(Environment.TickCount64), device.IsSmartPending);
             return true;
         }
         catch (Exception)
@@ -120,7 +125,8 @@ public static class DiskHealthEvaluator
     /// <param name="disk">Drive data read by the background poller.</param>
     /// <param name="bytesWrittenSinceBoot">Windows' write total for this disk since boot, used to estimate lifetime writes when the drive keeps none.</param>
     /// <param name="uptime">Time since Windows started.</param>
-    public static DiskHealthReport Evaluate(StorageDeviceDIT disk, long bytesWrittenSinceBoot = 0, TimeSpan uptime = default)
+    /// <param name="pending">The drive has not answered yet and is still going to be asked.</param>
+    public static DiskHealthReport Evaluate(StorageDeviceDIT disk, long bytesWrittenSinceBoot = 0, TimeSpan uptime = default, bool pending = false)
     {
         List<DiskFinding> findings = new();
         DiskHealthLevel level = FromToolkit(disk.HealthStatus, out DiskFinding? toolkitFinding);
@@ -161,9 +167,7 @@ public static class DiskHealthEvaluator
         {
             level = DiskHealthLevel.Unknown;
             findings.Clear();
-            findings.Add(new DiskFinding(DiskFindingSeverity.Info, disk.IsUsbConnected
-                ? L("A caixa ou adaptador USB não deixa ler os dados SMART deste disco.")
-                : L("O disco não expõe dados SMART (controlador RAID, disco virtual ou modo não suportado).")));
+            findings.Add(new DiskFinding(DiskFindingSeverity.Info, WhyNoData(asleep, pending, disk.IsUsbConnected)));
         }
         else
         {
@@ -185,7 +189,7 @@ public static class DiskHealthEvaluator
                 L($"Dados escritos estimados: o disco não guarda este total. Média desde o arranque do Windows ({DiskHealthFormat.Data((ulong)bytesWrittenSinceBoot)} em {DiskHealthFormat.Hours((ulong)uptime.TotalHours)}) × tempo ligado. Pode variar muito.")));
         }
 
-        if (asleep)
+        if (asleep && hasData)
             findings.Add(new DiskFinding(DiskFindingSeverity.Info, L("Disco em repouso: valores da última leitura (não é acordado para ler o SMART).")));
 
         ulong? read = disk.HostReads ?? (isHdd ? LbaCounterBytes(attributes, AtaTotalLbasRead) : null);
@@ -209,6 +213,18 @@ public static class DiskHealthEvaluator
             IsAsleep = asleep,
             Smart = (isNvme ? DiskSmartTableBuilder.FromNvme(nvmeLog) : null) ?? DiskSmartTableBuilder.FromAta(attributes, AttributeName, new DiskTotals(disk.PowerOnHours, writesEstimated ? null : written, read, lifePercent))
         };
+    }
+
+    private static string WhyNoData(bool asleep, bool pending, bool usb)
+    {
+        if (asleep)
+            return L("O disco está em repouso e ainda não foi lido. Os valores aparecem aqui quando for usado.");
+        if (pending)
+            return L("O disco ainda não respondeu ao pedido dos dados SMART. A aplicação volta a tentar sozinha nos próximos minutos.");
+
+        return usb
+            ? L("A caixa ou adaptador USB não deixa ler os dados SMART deste disco.")
+            : L("O disco não expõe dados SMART (controlador RAID, disco virtual ou modo não suportado).");
     }
 
     private static DiskHealthLevel FromToolkit(StorageHealthStatus? status, out DiskFinding? finding)

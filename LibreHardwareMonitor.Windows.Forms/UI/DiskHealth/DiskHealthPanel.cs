@@ -27,6 +27,7 @@ public sealed class DiskHealthPanel : Panel, IThemedControl
     private readonly Func<IEnumerable<IHardware>> _hardware;
     private readonly DiskHealthCard _summary = new();
     private readonly ToolbarRow _toolbar = new();
+    private readonly GroupHeader _title = new() { Tag = PageMetrics.Fill };
     private readonly FluentButton _copy;
     private readonly DiskSmartCard[] _groups;
     private readonly WrapGrid _grid;
@@ -42,9 +43,9 @@ public sealed class DiskHealthPanel : Panel, IThemedControl
         _hardware = hardware;
         DoubleBuffered = true;
 
-        _copy = PageMetrics.FitButton(new FluentButton { Text = L("Copiar valores"), Tag = PageMetrics.AlignRight });
+        _copy = PageMetrics.FitButton(new FluentButton { Text = L("Copiar diagnóstico"), Tag = PageMetrics.AlignRight });
         _copy.Click += (_, _) => Copy();
-        _toolbar.Controls.Add(new GroupHeader { Text = L("Valores SMART"), Detail = L("clique num valor para saber o que significa"), Tag = PageMetrics.Fill });
+        _toolbar.Controls.Add(_title);
         _toolbar.Controls.Add(_copy);
 
         // In the order of SmartGroup.
@@ -64,6 +65,7 @@ public sealed class DiskHealthPanel : Panel, IThemedControl
     public void Open(Identifier drive)
     {
         _drive = drive;
+        _report = null;
         _host.Position = 0;
         foreach (DiskSmartCard group in _groups)
             group.CloseDetail();
@@ -81,24 +83,34 @@ public sealed class DiskHealthPanel : Panel, IThemedControl
     private void Evaluate()
     {
         _lastRefresh = DateTime.UtcNow;
-        StorageDeviceLhm device = _hardware().OfType<StorageDeviceLhm>().FirstOrDefault(d => d.Identifier == _drive);
-        if (device != null && DiskHealthEvaluator.TryEvaluate(device, out DiskHealthReport report))
-            Show(report);
-        else if (device == null)
-            Show(DiskHealthReport.Disconnected(_report));
+        StorageDeviceLhm device = Device();
+        if (device == null)
+            Show(DiskHealthReport.Disconnected(_report), false);
+        else if (DiskHealthEvaluator.TryEvaluate(device, out DiskHealthReport report))
+            Show(report, true);
+        else if (_report == null)
+            Show(DiskHealthReport.Unreadable(device.Name), true);
     }
 
-    private void Show(DiskHealthReport report)
+    private StorageDeviceLhm Device() => _hardware().OfType<StorageDeviceLhm>().FirstOrDefault(d => d.Identifier == _drive);
+
+    private void Show(DiskHealthReport report, bool connected)
     {
         _report = report;
         _summary.SetReport(report);
 
         bool known = report.Smart != null;
-        _toolbar.Visible = _grid.Visible = _footnote.Visible = known;
+        _grid.Visible = _footnote.Visible = known;
+        _toolbar.Visible = connected;
+        _title.Text = known ? L("Valores SMART") : L("Sem valores SMART");
+        _title.Detail = known ? L("clique num valor para saber o que significa") : L("o diagnóstico diz o que o disco respondeu a cada pedido");
+        _copy.Text = known ? L("Copiar valores") : L("Copiar diagnóstico");
         if (!known)
+        {
+            _page.SetOrder(_summary, _toolbar, _grid, _footnote);
             return;
+        }
 
-        _copy.Text = L("Copiar valores");
         _footnote.Detail = report.Smart.Note;
         for (int i = 0; i < _groups.Length; i++)
         {
@@ -114,15 +126,19 @@ public sealed class DiskHealthPanel : Panel, IThemedControl
         // Windows moves a control to the end when it first becomes visible.
         _page.SetOrder(_summary, _toolbar, _grid, _footnote);
         _grid.SetOrder(_groups);
-        PageMetrics.RelayoutPage(_grid);
+        PageMetrics.RelayoutPage(_groups[0]);
     }
 
-    // The whole technical table, for a forum or for the support of the brand.
+    // The whole technical table, for a forum or for the support of the brand; without one, what the drive answered.
     private void Copy()
     {
+        string text = _report.Smart?.ToText(_report) ?? Device()?.GetReport();
+        if (text == null)
+            return;
+
         try
         {
-            Clipboard.SetText(_report.Smart.ToText(_report));
+            Clipboard.SetText(text);
             _copy.Text = L("Copiado");
         }
         catch (System.Runtime.InteropServices.ExternalException)
