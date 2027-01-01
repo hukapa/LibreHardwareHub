@@ -877,3 +877,18 @@
 * **Pagina do disco:** diz porque nao ha dados (em repouso, ainda sem resposta, caixa USB, nao expoe) e, se a avaliacao falhar, diz isso em vez de ficar vazia ou com os valores do disco anterior. "Copiar diagnostico" copia `StorageDevice.GetReport`, sem o numero de serie.
 * **Verificado:** num SSD SATA real, com o bloqueio da biblioteca imposto 3 s no arranque: antes ficava vazio para sempre, agora os 28 valores voltam sozinhos. 600 mil discos ao acaso avaliados sem erros.
 * **Nao verificado:** o disco onde o problema foi visto, um disco rigido parado de verdade e uma caixa USB real.
+
+---
+
+## 55. Fase 54: Revisao de Recursos e Codigo
+* **Componentes que entram e saem (`MainForm.HardwareAdded`, `HardwareRemoved`):** a biblioteca avisa de discos e placas de rede a partir de outras threads e a lista, a barra lateral e os icones da bandeja eram alterados ai mesmo. Agora passam para a thread da interface num so sitio; o `SystemTray` deixou de ouvir o `Computer` e e chamado pelo `MainForm`. `StorageGroup` troca a lista de discos em vez de a alterar, como ja fazia a rede.
+* **Overclock repetido (`GpuTuningEngine.OnHardwareChanged`):** qualquer componente que entrasse ou saisse (uma VPN, um disco USB) refazia as placas graficas e voltava a aplicar o perfil de arranque. Como o temporizador de estabilidade arrancava numa thread sem mensagens, nunca terminava, e a marca de "desligou-se de forma inesperada" ficava guardada. So reage a placas graficas e sempre na thread da interface.
+* **Lista de sensores (`Hardware.Sensors`):** cada acesso criava uma copia; agora a copia so e refeita quando um sensor entra ou sai. O array e partilhado: quem o quiser ordenar faz a sua copia (`Computer.GetReport`).
+* **Discos (`StorageDevice.RefreshSmart`):** entre duas leituras SMART a biblioteca era chamada na mesma e copiava o disco inteiro por reflexao sem nada de novo. So e chamada na leitura SMART. As particoes (espaco livre) continuam a ser lidas de 5 em 5 minutos, na primeira leitura SMART depois disso.
+* **NVIDIA:** rotacao e velocidade das ventoinhas vem na mesma resposta, que era pedida duas vezes por leitura.
+* **Historico:** o anel dos ultimos 5 minutos (`SampleRing`, 96 KB) era preenchido a cada leitura e ja ninguem o lia. Saiu.
+* **Etiqueta de estado (`FluentBadge`, `PageMetrics.ArrangeRow`):** quando nao ha espaco, encolhe com reticencias em vez de ficar por baixo dos botoes.
+* **Codigo sem uso:** cerca de 25 membros que ninguem chamava (estilos de botao, formatos de texto, limites de CPU, propriedades de controlos). Menu de perfis da bandeja feito com um ciclo.
+* **Medido sem administrador:** uma leitura completa aloca 17,8 KB em vez de 43,9 KB, e atualizar os cartoes 4,8 KB em vez de 12,1 KB. Com o intervalo mais curto, entre 69 e 118 KB/s conforme a pagina, em vez de 169 a 283 KB/s. O processador nao mudou de forma mensuravel. 360 trocas de pagina sem crescer em memoria, handles ou objetos GDI.
+* **Verificado:** discos simulados ligados e desligados a partir de outra thread; disco que nunca responde com as mesmas 7 tentativas; ordem dos sensores igual depois de um relatorio.
+* **Nao verificado:** medicoes com administrador, um disco USB e uma VPN reais, e o overclock de arranque numa placa que o suporte.

@@ -13,6 +13,10 @@ alternativa às notas das Releases do GitHub quando não há ligação à Intern
 - O que o historico guarda esta agora separado dos dados ja guardados (espaco, pasta, prazo e apagar).
 - Um disco que demorasse a responder (por estar parado ou ocupado quando a aplicacao abria, por exemplo) ficava sem dados SMART ate se reiniciar a aplicacao. Agora volta a ser lido sozinho.
 - A pagina de um disco sem dados SMART diz porque: esta em repouso, ainda nao respondeu, a caixa USB nao deixa ou o disco nao os tem. "Copiar diagnostico" copia o que o disco respondeu, para pedir ajuda.
+- Ligar ou desligar um disco, uma VPN ou o Wi-Fi com a aplicacao aberta deixa de mexer na janela e no icone da bandeja fora de tempo, o que podia bloquear a aplicacao.
+- Com "Aplicar no arranque do Windows" ligado, essas mudancas ja nao voltam a aplicar o overclock da placa grafica nem deixam marcado, por engano, que o PC se desligou de forma inesperada.
+- A aplicacao movimenta menos de metade da memoria por segundo com a janela aberta, e o historico ocupa menos cerca de 100 KB.
+- Numa janela pequena, a etiqueta das protecoes em Ventoinhas ja nao fica tapada pelo botao ao lado.
 
 ## v0.21.0 - 2026-12-27
 
