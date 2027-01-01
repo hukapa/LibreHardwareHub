@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using LibreHardwareMonitor.Hardware.Gpu;
 using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.Utilities.History;
@@ -38,6 +39,9 @@ public sealed class HealthHeader : Control, IThemedControl
     /// <summary>True when the sentence is about a drive, not about the day.</summary>
     public bool ShowsDrive { get; private set; }
 
+    /// <summary>True when the sentence is about the link of the graphics card.</summary>
+    public bool ShowsLink { get; private set; }
+
     public void SetData(HistoryAnalysis a)
     {
         HashSet<DateTime> days = new();
@@ -61,7 +65,8 @@ public sealed class HealthHeader : Control, IThemedControl
     /// <param name="a">The history of the day; null when there is none.</param>
     /// <param name="drive">The drive in the worst condition; null when all of them are well.</param>
     /// <param name="drives">How many drives need attention.</param>
-    public void SetToday(HistoryAnalysis a, DiskHealthReport drive, int drives)
+    /// <param name="link">The link of the graphics card when it has fewer lanes than it should.</param>
+    public void SetToday(HistoryAnalysis a, DiskHealthReport drive, int drives, PcieLink? link)
     {
         _figureCount = 0;
         if (a?.Apps.Count > 0)
@@ -74,9 +79,19 @@ public sealed class HealthHeader : Control, IThemedControl
 
         // Losing data is worse than anything the day can bring; a drive that is only worth watching waits for its turn.
         ShowsDrive = drive != null && (drive.Level == DiskHealthLevel.Bad || !alertNow);
+        ShowsLink = link != null && !ShowsDrive && !alertNow;
         if (ShowsDrive)
         {
             SetDrive(drive, drives);
+            return;
+        }
+
+        if (ShowsLink)
+        {
+            _severity = RuleSeverity.Attention;
+            _title = L("A placa gráfica não está a usar a ligação toda");
+            _subtitle = L($"Usa {link.Value.Width} das {link.Value.MaxWidth} vias PCIe que suporta.") + " " + L("Clique para ver o que fazer.");
+            ShowVerdict();
             return;
         }
 

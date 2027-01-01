@@ -7,6 +7,8 @@ namespace LibreHardwareMonitor.Hardware.Gpu;
 
 public abstract class GenericGpu : Hardware
 {
+    private PcieLink? _pcieLink;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="GenericGpu" /> class.
     /// </summary>
@@ -21,6 +23,11 @@ public abstract class GenericGpu : Hardware
     /// Gets the device identifier.
     /// </summary>
     public abstract string DeviceId { get; }
+
+    /// <summary>
+    /// Gets the PCI Express link of the card. Read only once: Windows measures it when the PC starts.
+    /// </summary>
+    public PcieLink PcieLink => _pcieLink ??= PcieLink.Read(DeviceId);
 
     public override void Close()
     {

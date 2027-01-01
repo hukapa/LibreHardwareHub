@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.Hardware.Gpu;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
 using LibreHardwareMonitor.Windows.Forms.UI.DiskHealth;
 using LibreHardwareMonitor.Windows.Forms.UI.Icons;
@@ -41,7 +42,9 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private StorageBentoCard _worstDrive;
     private int _worstDrives;
     private bool _healthShown;
-    private (HistoryAnalysis, DiskHealthReport, int) _sentence;
+    private (HistoryAnalysis, DiskHealthReport, int, PcieLink?) _sentence;
+    private PcieLink? _narrowLink;
+    private readonly NarrowLinkCard _linkCard;
     private readonly StatisticsCard _dayCard;
     private readonly DetailsCard _details;
     private readonly WrapGrid _grid;
@@ -75,6 +78,14 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         _grid.Controls.Add(_details);
         _grid.Controls.Add(_dayCard);
 
+        _linkCard = new NarrowLinkCard { Visible = false };
+        _linkCard.Dismissed += (_, _) =>
+        {
+            WarnNarrowLink = false;
+            Rebuild();
+            NarrowLinkDismissed?.Invoke(this, EventArgs.Empty);
+        };
+
         _action = new ActionCard { Visible = false };
         _action.Click += (_, _) => ActionRequested?.Invoke(_kind.GetValueOrDefault());
         _readings = new SensorTables { Visible = false };
@@ -85,7 +96,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         };
 
         _page = new StackPanel { Dock = DockStyle.Top, Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(8)) };
-        _page.Controls.AddRange(new Control[] { _health, _grid, _action, _readings });
+        _page.Controls.AddRange(new Control[] { _health, _linkCard, _grid, _action, _readings });
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
         Controls.Add(_host);
     }
@@ -104,6 +115,12 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
 
     /// <summary>Raised when the user folds or unfolds the tables of sensors.</summary>
     public event EventHandler ReadingsCollapsedChanged;
+
+    /// <summary>Raised when the user does not want to be told again about the link of the graphics card.</summary>
+    public event EventHandler NarrowLinkDismissed;
+
+    /// <summary>Tells when the graphics card has fewer PCI Express lanes than it should.</summary>
+    public bool WarnNarrowLink { get; set; } = true;
 
     public bool ReadingsCollapsed
     {
@@ -183,6 +200,10 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
             card.Visible = _shown.Contains(card.Hardware);
         }
 
+        _linkCard.Visible = _kind == ComponentKind.Gpu && _narrowLink != null;
+        if (_linkCard.Visible)
+            _linkCard.Set(_narrowLink.Value);
+
         ShowDetails();
         ShowAction();
         _readings.SetDevices(Devices(), _kind is { } kind && !kind.HasCards());
@@ -199,7 +220,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
     private void SortPage()
     {
         _grid.SetOrder([.. _shown.Select(hw => _cards[hw]), _details, _dayCard]);
-        _page.SetOrder(_health, _grid, _action, _readings);
+        _page.SetOrder(_health, _linkCard, _grid, _action, _readings);
     }
 
     private void Relayout()
@@ -217,6 +238,7 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         IHardware memory = SensorLookup.PhysicalMemory(all);
         IHardware gpu = SensorLookup.PrimaryGpu(all);
         IHardware network = NetworkBentoCard.MainAdapter(all);
+        _narrowLink = NarrowLink(gpu);
         foreach (IHardware hw in all)
         {
             ComponentKind kind = ComponentKinds.Of(hw.HardwareType);
@@ -244,6 +266,9 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
             if (!_cards.TryGetValue(hw, out BentoCardBase card))
                 _cards[hw] = card = AddCard(ComponentKinds.Of(hw.HardwareType));
 
+            if (card is GpuBentoCard gpuCard)
+                gpuCard.NarrowLink = hw == gpu ? _narrowLink : null;
+
             card.UpdateSensors(hw, all);
         }
 
@@ -258,6 +283,15 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         }
 
         return true;
+    }
+
+    // In a laptop the card cannot be moved and few lanes are how it was made.
+    private PcieLink? NarrowLink(IHardware gpu)
+    {
+        if (!WarnNarrowLink || gpu is not GenericGpu { PcieLink: { IsNarrow: true } link })
+            return null;
+
+        return System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus.HasFlag(BatteryChargeStatus.NoSystemBattery) ? link : null;
     }
 
     private BentoCardBase AddCard(ComponentKind kind)
@@ -374,7 +408,8 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         Relayout();
     }
 
-    // The sentence at the top of the overview: the day so far, or the drive in the worst condition. True when it comes or goes.
+    // The sentence at the top of the overview: the day so far, the drive in the worst condition or the link of the graphics
+    // card. True when it comes or goes.
     private bool ShowHealth()
     {
         _worstDrive = null;
@@ -389,12 +424,12 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
                 _worstDrive = card;
         }
 
-        bool shown = _kind == null && (_today != null || _worstDrive != null);
-        (HistoryAnalysis, DiskHealthReport, int) sentence = (_today, _worstDrive?.Health, _worstDrives);
+        bool shown = _kind == null && (_today != null || _worstDrive != null || _narrowLink != null);
+        (HistoryAnalysis, DiskHealthReport, int, PcieLink?) sentence = (_today, _worstDrive?.Health, _worstDrives, _narrowLink);
         if (shown && sentence != _sentence)
         {
             _sentence = sentence;
-            _health.SetToday(_today, _worstDrive?.Health, _worstDrives);
+            _health.SetToday(_today, _worstDrive?.Health, _worstDrives, _narrowLink);
         }
 
         bool changed = shown != _healthShown;
@@ -402,10 +437,12 @@ public sealed class HardwareBentoPanel : Panel, IThemedControl
         return changed;
     }
 
-    // To what the sentence is about: one drive, all of them or the day.
+    // To what the sentence is about: the graphics card, one drive, all of them or the day.
     private void OpenHealth()
     {
-        if (!_health.ShowsDrive)
+        if (_health.ShowsLink)
+            ComponentRequested?.Invoke(ComponentKind.Gpu);
+        else if (!_health.ShowsDrive)
             StatisticsRequested?.Invoke(null);
         else if (_worstDrives > 1)
             ComponentRequested?.Invoke(ComponentKind.Storage);

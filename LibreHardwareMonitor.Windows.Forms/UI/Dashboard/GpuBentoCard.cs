@@ -5,7 +5,9 @@
 
 using System.Collections.Generic;
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.Hardware.Gpu;
 using LibreHardwareMonitor.Windows.Forms.UI.Icons;
+using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Dashboard;
 
@@ -16,6 +18,9 @@ public sealed class GpuBentoCard : BentoCardBase
     {
     }
 
+    /// <summary>The link to warn about; null when there is nothing wrong with it.</summary>
+    public PcieLink? NarrowLink { get; set; }
+
     public override void UpdateSensors(IHardware gpu, IList<IHardware> all)
     {
         BeginUpdate(gpu);
@@ -24,6 +29,12 @@ public sealed class GpuBentoCard : BentoCardBase
         float? temperature = SensorLookup.GpuCoreTemperature(gpu)?.Value;
         SetFigures(Temperature(temperature, 70f, 83f), Percent(L("Utilização"), SensorLookup.GpuCoreLoad(gpu)?.Value));
         SetBadge(temperature, 70f, 83f);
+        if (NarrowLink is { } link)
+        {
+            AddRow(L("Ligação PCIe"), L($"{link.Width} de {link.MaxWidth} vias"), Theme.Current.StateWarmColor);
+            if (!(temperature >= 70f))
+                SetBadge(L("Rever"), Theme.Current.StateWarmColor);
+        }
 
         float? used = UnitManager.BytesToGigaBytes(SensorLookup.Find(gpu, SensorType.Data, "Memory Used")?.Value);
         float? total = UnitManager.BytesToGigaBytes(SensorLookup.Find(gpu, SensorType.Data, "Memory Total")?.Value)

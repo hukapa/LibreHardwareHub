@@ -26,6 +26,7 @@ public sealed partial class MainForm
 {
     private const string SidebarModeSettingKey = "navigation.sidebar";
     private const string ReadingsSettingKey = "navigation.readingsCollapsed";
+    private const string WarnLinkSettingKey = "gpu.warnNarrowLink";
     private const int SidebarLogicalWidth = 232;
     private const int SidebarCompactLogicalWidth = 56;
     private const int CompactBreakpointLogical = 860;
@@ -57,7 +58,12 @@ public sealed partial class MainForm
         _treeCard = new CardPanel { Dock = DockStyle.Fill, Visible = false };
         _treeCard.Controls.Add(splitContainer);
 
-        _hardwareBentoPanel = new HardwareBentoPanel(() => _computer, () => _history, AppliedProfile) { ReadingsCollapsed = _settings.GetValue(ReadingsSettingKey, false) };
+        _hardwareBentoPanel = new HardwareBentoPanel(() => _computer, () => _history, AppliedProfile)
+        {
+            ReadingsCollapsed = _settings.GetValue(ReadingsSettingKey, false),
+            WarnNarrowLink = _settings.GetValue(WarnLinkSettingKey, true)
+        };
+        _hardwareBentoPanel.NarrowLinkDismissed += delegate { _settings.SetValue(WarnLinkSettingKey, false); };
         _hardwareBentoPanel.ReadingsCollapsedChanged += delegate { _settings.SetValue(ReadingsSettingKey, _hardwareBentoPanel.ReadingsCollapsed); };
         _hardwareBentoPanel.ComponentRequested += kind => OpenPage(kind, linked: true);
         _hardwareBentoPanel.DriveRequested += drive => OpenPage(drive, linked: true);
