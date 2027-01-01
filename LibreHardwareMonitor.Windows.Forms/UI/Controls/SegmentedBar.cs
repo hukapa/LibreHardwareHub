@@ -12,9 +12,12 @@ using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 namespace LibreHardwareMonitor.Windows.Forms.UI.Controls;
 
 /// <summary>Row of mutually exclusive options in one rounded track; click or Left/Right to choose. Sizes itself to its texts.</summary>
-public sealed class SegmentedBar : Control, IThemedControl
+public class SegmentedBar : Control, IThemedControl
 {
+    protected const TextFormatFlags Centered = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+
     private string[] _items = Array.Empty<string>();
+    private int[] _widths = Array.Empty<int>();
     private int[] _edges = { 0 };
     private int _selected = -1;
     private int _hover = -1;
@@ -44,24 +47,46 @@ public sealed class SegmentedBar : Control, IThemedControl
         }
     }
 
+    /// <summary>Room between the border and the options.</summary>
+    protected virtual int Inset => LogicalToDeviceUnits(3);
+
+    /// <summary>Width of an option besides its text, given the width of all the texts.</summary>
+    protected virtual int ItemPadding(int texts) => LogicalToDeviceUnits(24);
+
+    protected virtual void FitWidth(int width) => Width = width;
+
     public void SetItems(string[] items, int selected)
     {
         _items = items;
         _selected = selected;
+        _widths = Array.ConvertAll(items, i => TextRenderer.MeasureText(i, FluentStyle.UiFontSemibold, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width);
         _edges = new int[items.Length + 1];
-        int pad = LogicalToDeviceUnits(24);
-        for (int i = 0; i < items.Length; i++)
-            _edges[i + 1] = _edges[i] + TextRenderer.MeasureText(items[i], FluentStyle.UiFontSemibold, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + pad;
-
-        Width = _edges[^1] + (LogicalToDeviceUnits(3) * 2);
+        Arrange();
+        FitWidth(_edges[^1] + (Inset * 2));
         Invalidate();
     }
+
+    /// <summary>Places the options again.</summary>
+    protected void Arrange()
+    {
+        int texts = 0;
+        foreach (int width in _widths)
+            texts += width;
+
+        int padding = ItemPadding(texts);
+        for (int i = 0; i < _widths.Length; i++)
+            _edges[i + 1] = _edges[i] + _widths[i] + padding;
+    }
+
+    protected int TextWidthOf(int index) => _widths[index];
+
+    protected string TextOf(int index) => _items[index];
 
     public void ApplyTheme(Theme theme) => Invalidate();
 
     private int HitTest(int x)
     {
-        x -= LogicalToDeviceUnits(3);
+        x -= Inset;
         for (int i = 0; i < _items.Length; i++)
         {
             if (x >= _edges[i] && x < _edges[i + 1])
@@ -71,7 +96,8 @@ public sealed class SegmentedBar : Control, IThemedControl
         return -1;
     }
 
-    private void Choose(int index)
+    /// <summary>Chooses an option as if the user had clicked it.</summary>
+    public void Choose(int index)
     {
         if (index < 0 || index >= _items.Length || index == _selected)
             return;
@@ -139,23 +165,27 @@ public sealed class SegmentedBar : Control, IThemedControl
         Color parent = Parent?.BackColor ?? theme.BackgroundColor;
         g.Clear(parent);
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        PaintTrack(g, theme, parent);
+        for (int i = 0; i < _items.Length; i++)
+            PaintItem(g, theme, parent, new Rectangle(Inset + _edges[i], Inset, _edges[i + 1] - _edges[i], Height - (Inset * 2)), i, i == _selected, i == _hover);
+    }
+
+    protected virtual void PaintTrack(Graphics g, Theme theme, Color parent)
+    {
         float radius = LogicalToDeviceUnits(FluentStyle.ControlCornerLogical);
         RectangleF track = FluentStyle.Outline(Size);
         FluentStyle.FillRounded(g, FluentStyle.Blend(parent, theme.ForegroundColor, 0.05), track, radius);
         FluentStyle.DrawRounded(g, Focused && ShowFocusCues ? theme.AccentColor : theme.SurfaceStrokeColor, track, radius);
+    }
 
-        int inset = LogicalToDeviceUnits(3);
-        for (int i = 0; i < _items.Length; i++)
-        {
-            Rectangle item = new(inset + _edges[i], inset, _edges[i + 1] - _edges[i], Height - (inset * 2));
-            bool selected = i == _selected;
-            if (selected)
-                FluentStyle.FillRounded(g, theme.AccentColor, item, radius - 1);
-            else if (i == _hover)
-                FluentStyle.FillRounded(g, FluentStyle.Blend(parent, theme.ForegroundColor, 0.1), item, radius - 1);
+    protected virtual void PaintItem(Graphics g, Theme theme, Color parent, Rectangle item, int index, bool selected, bool hover)
+    {
+        float radius = LogicalToDeviceUnits(FluentStyle.ControlCornerLogical) - 1;
+        if (selected)
+            FluentStyle.FillRounded(g, theme.AccentColor, item, radius);
+        else if (hover)
+            FluentStyle.FillRounded(g, FluentStyle.Blend(parent, theme.ForegroundColor, 0.1), item, radius);
 
-            TextRenderer.DrawText(g, _items[i], selected ? FluentStyle.UiFontSemibold : FluentStyle.UiFont, item, selected ? theme.AccentForegroundColor : theme.ForegroundColor,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-        }
+        TextRenderer.DrawText(g, _items[index], selected ? FluentStyle.UiFontSemibold : FluentStyle.UiFont, item, selected ? theme.AccentForegroundColor : theme.ForegroundColor, Centered);
     }
 }

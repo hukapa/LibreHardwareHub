@@ -45,6 +45,9 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
 
         public event EventHandler SearchChanged;
 
+        /// <summary>A key pressed in the field, before the field uses it: whoever marks it as handled keeps it.</summary>
+        public event KeyEventHandler SearchKeyDown;
+
         public string Query => _textBox.Text.Trim();
 
         public string Placeholder
@@ -84,6 +87,13 @@ namespace LibreHardwareMonitor.Windows.Forms.UI.Controls
 
         private void TextBox_KeyDown(object sender, KeyEventArgs e)
         {
+            SearchKeyDown?.Invoke(this, e);
+            if (e.Handled)
+            {
+                e.SuppressKeyPress = true;
+                return;
+            }
+
             if (e.KeyCode == Keys.Escape)
             {
                 _textBox.Clear();

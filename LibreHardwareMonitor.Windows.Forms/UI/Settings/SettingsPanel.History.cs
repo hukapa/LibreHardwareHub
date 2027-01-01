@@ -12,7 +12,7 @@ using LibreHardwareMonitor.Windows.Forms.Utilities.History;
 
 namespace LibreHardwareMonitor.Windows.Forms.UI.Settings;
 
-/// <summary>"Historico e Diagnostico" card: the telemetry history switch, its retention, privacy and disk use.</summary>
+/// <summary>"Historico" and "Dados guardados" cards: what is recorded and, apart, where it is, how long it stays and how to use or delete it.</summary>
 public sealed partial class SettingsPanel
 {
     private static readonly string HistoryExplanation =
@@ -29,20 +29,30 @@ public sealed partial class SettingsPanel
     private Control BuildHistoryCard()
     {
         TelemetryHistoryService history = _context.History;
-        FluentSectionCard card = new()
-        {
-            Title = L("Histórico e diagnóstico"),
-            Subtitle = L("Caixa negra local para perceber picos, aquecimento e consumo em idle."),
-            AutoHeight = true
-        };
-
         SettingRow enabled = new(L("Registar histórico de telemetria"), L("Resumos de 1 em 1 minuto enquanto a aplicação está aberta"),
             Toggle(() => history.Enabled, v =>
             {
                 history.Enabled = v;
                 SyncState();
-            }), false) { ShowDivider = false };
+            })) { Keywords = L("gravar estatísticas gráficos") };
 
+        ToolbarRow namesToggle = Toggle(() => history.IncludeProcessNames, v => history.IncludeProcessNames = v);
+        SettingRow names = new(L("Incluir nomes de processos em picos"), L("Só o nome do executável; desligado, nenhum nome é guardado"), namesToggle) { Keywords = L("privacidade programas aplicações") };
+        ToolbarRow gamesToggle = Toggle(() => history.MeasureGames, v => history.MeasureGames = v);
+        SettingRow games = new(L("Medir FPS nos jogos"), L("Em ecrã inteiro, mesmo sem o HUD"), gamesToggle) { Keywords = L("fotogramas desempenho overlay") };
+        _sync.Add(() =>
+        {
+            namesToggle.Enabled = gamesToggle.Enabled = history.Enabled;
+            names.Invalidate();
+            games.Invalidate();
+        });
+
+        return Stack(Card(L("Histórico"), L("Caixa negra local para perceber picos, aquecimento e consumo em idle.")), enabled, games, names, new NoteLabel(HistoryExplanation));
+    }
+
+    private Control BuildDataCard()
+    {
+        TelemetryHistoryService history = _context.History;
         FluentComboBox retention = new();
         foreach (int months in TelemetryHistoryService.RetentionChoices)
             retention.Items.Add(months == TelemetryHistoryService.KeepForever ? L("Nunca apagar") : L($"Após {HistoryStorageText.Months(months)}"));
@@ -55,21 +65,10 @@ public sealed partial class SettingsPanel
         };
         _sync.Add(() => retention.SelectedIndex = Math.Max(0, Array.IndexOf(TelemetryHistoryService.RetentionChoices, history.RetentionMonths)));
 
-        ToolbarRow namesToggle = Toggle(() => history.IncludeProcessNames, v => history.IncludeProcessNames = v);
-        SettingRow names = new(L("Incluir nomes de processos em picos"), L("Só o nome do executável; desligado, nenhum nome é guardado"), namesToggle, false);
-        ToolbarRow gamesToggle = Toggle(() => history.MeasureGames, v => history.MeasureGames = v);
-        SettingRow games = new(L("Medir FPS nos jogos"), L("Em ecrã inteiro, mesmo sem o HUD"), gamesToggle, false);
-        _sync.Add(() =>
-        {
-            namesToggle.Enabled = gamesToggle.Enabled = history.Enabled;
-            names.Invalidate();
-            games.Invalidate();
-        });
-
         SettingRow folder = new(L("Pasta dos dados"), AppInfo.IsPortable ? L("Junto da aplicação (modo portátil)") : L("Uma subpasta por mês, dias anteriores comprimidos"),
-            HistoryActions.FolderRow(history.Directory, true), false);
+            HistoryActions.FolderRow(history.Directory, true)) { Keywords = L("abrir localização") };
 
-        _historySizeRow = new SettingRow(L("Espaço ocupado"), string.Empty, null);
+        _historySizeRow = new SettingRow(L("Espaço ocupado"), string.Empty, null) { Keywords = L("tamanho disco mb") };
         _sync.Add(UpdateHistorySize);
 
         FluentButton clear = PageMetrics.FitButton(new FluentButton { Text = L("Apagar histórico"), Variant = FluentButtonVariant.Danger });
@@ -106,16 +105,12 @@ public sealed partial class SettingsPanel
         FluentButton export = PageMetrics.FitButton(new FluentButton { Text = L("Pré-visualizar...") });
         export.Click += (_, _) => AiExportPreviewDialog.ShowFor(export, history, _context.Computer, HistoryPeriod.Days7);
 
-        return Stack(card,
-            enabled,
-            new SettingRow(L("Apagar dados antigos"), L("Por omissão o histórico é guardado para sempre"), retention, false),
-            games,
-            names,
-            folder,
+        return Stack(Card(L("Dados guardados"), L("Onde está o histórico, quanto ocupa e como o usar ou apagar.")),
             _historySizeRow,
-            new SettingRow(L("Diagnóstico para IA"), L("Últimos 7 dias em Markdown, para colar numa IA"), Row(copy, export), false),
-            new SettingRow(L("Limpar"), L("Apaga todos os dias guardados; pede confirmação"), Row(clear), false),
-            new NoteLabel(HistoryExplanation));
+            folder,
+            new SettingRow(L("Apagar dados antigos"), L("Por omissão o histórico é guardado para sempre"), retention) { Keywords = L("prazo retenção limpar automático") },
+            new SettingRow(L("Diagnóstico para IA"), L("Últimos 7 dias em Markdown, para colar numa IA"), Row(copy, export)) { Keywords = L("copiar resumo exportar relatório chatgpt claude") },
+            new SettingRow(L("Apagar tudo"), L("Apaga todos os dias guardados; pede confirmação"), Row(clear)) { Keywords = L("limpar eliminar histórico") });
     }
 
     private static string Days(int count) => count == 1 ? L("1 dia") : L($"{count} dias");

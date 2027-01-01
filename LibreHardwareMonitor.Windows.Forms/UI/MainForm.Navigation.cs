@@ -331,6 +331,13 @@ public sealed partial class MainForm
     {
         if (keyData == (Keys.Control | Keys.F))
         {
+            // The settings have a search of their own; from anywhere else it is the one of the sensors.
+            if (_open.Page is SettingsPage)
+            {
+                _settingsPanel.FocusSearch();
+                return true;
+            }
+
             OpenPage(SensorsPage);
             _search.FocusSearch();
             return true;

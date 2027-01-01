@@ -5,8 +5,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
+using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.Windows.Forms.UI.Controls;
+using LibreHardwareMonitor.Windows.Forms.UI.Icons;
 using LibreHardwareMonitor.Windows.Forms.UI.Themes;
 using LibreHardwareMonitor.Windows.Forms.UI.Updates;
 using LibreHardwareMonitor.Windows.Forms.Utilities;
@@ -14,7 +17,8 @@ using LibreHardwareMonitor.Windows.Forms.Utilities;
 namespace LibreHardwareMonitor.Windows.Forms.UI.Settings;
 
 /// <summary>
-/// "Definicoes" tool page: system and startup options, what is read, automatic updates, the history and the CSV log.
+/// "Definicoes" tool page, one tab per subject: startup and appearance, what is read, the history, its data, the CSV log and
+/// the updates.
 /// Built on first use (nothing is allocated until the page is opened).
 /// </summary>
 public sealed partial class SettingsPanel : UserControl, IThemedControl
@@ -48,15 +52,32 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         _checkButton = PageMetrics.FitButton(new FluentButton { Text = L("Procurar atualizações agora"), Variant = FluentButtonVariant.Accent });
         _viewButton = PageMetrics.FitButton(new FluentButton { Text = L("Ver atualização") });
 
-        _page = new StackPanel { Dock = DockStyle.Top, Gap = PageMetrics.Gap };
-        _page.Controls.Add(BuildSystemCard());
-        _page.Controls.Add(BuildReadingCard());
-        _page.Controls.Add(BuildUpdatesCard());
-        _page.Controls.Add(BuildHistoryCard());
-        _page.Controls.Add(BuildLogCard());
-
+        int gap = LogicalToDeviceUnits(PageMetrics.Gap);
+        _page = new StackPanel { Gap = 0, Padding = new Padding(0, gap, 0, gap) };
         _host = new ScrollHost(_page) { Dock = DockStyle.Fill };
-        Controls.Add(_host);
+        AddTab(L("Geral"), FluentIcons.ForSensorType(SensorType.Control), BuildStartupCard(), BuildAppearanceCard());
+        AddTab(L("Sensores"), FluentIcons.ForSensorType(SensorType.Temperature), BuildReadingCard());
+        AddTab(L("Histórico"), FluentIcons.Statistics, BuildHistoryCard());
+        AddTab(L("Dados guardados"), FluentIcons.ForSensorType(SensorType.Data), BuildDataCard());
+        AddTab(L("Registo CSV"), FluentIcons.ReleaseNotes, BuildLogCard());
+        AddTab(L("Atualizações"), FluentIcons.ForSensorType(SensorType.Throughput), BuildUpdatesCard());
+        _tabBar.SetItems(_tabs.Select(t => t.Title).ToArray(), _tabs.Select(t => t.Icon).ToArray(), 0);
+        _tabBar.SelectionChanged += (_, _) => ShowTab(_tabBar.SelectedIndex);
+
+        _search = new SearchBox { Placeholder = L("Procurar uma definição"), Width = LogicalToDeviceUnits(SearchLogicalWidth), Tag = PageMetrics.AlignRight };
+        _suggestions = new SuggestionList(_search, L("Nenhuma definição com essas palavras"));
+        _search.SearchChanged += (_, _) => UpdateSuggestions();
+        _search.SearchKeyDown += OnSearchKeyDown;
+        _search.Enter += (_, _) => UpdateSuggestions();
+        _search.Leave += (_, _) => _suggestions.Close();
+        _suggestions.Chosen += index => GoTo(_found[index]);
+
+        ToolbarRow head = new() { Dock = DockStyle.Top, Height = LogicalToDeviceUnits(40), Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(4)) };
+        head.Controls.Add(new GroupHeader { PageTitle = true, Icon = FluentIcons.Settings, Text = L("Definições"), Tag = PageMetrics.Fill });
+        head.Controls.Add(_search);
+
+        // Docking runs from the back of the z-order; the suggestions float over the page.
+        Controls.AddRange(new Control[] { _suggestions, _host, _tabBar, head });
 
         context.Updates.StatusChanged += OnUpdateStatusChanged;
         ApplyTheme(Theme.Current);
@@ -77,14 +98,22 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
     public void ApplyTheme(Theme theme)
     {
         BackColor = theme.BackgroundColor;
-        _host.ApplyTheme(theme);
+        foreach (Control child in Controls)
+            theme.Apply(child);
     }
 
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
         if (Visible)
+        {
             SyncState();
+            return;
+        }
+
+        _search.Clear();
+        _suggestions.Close();
+        ClearMark();
     }
 
     private void OnUpdateStatusChanged(object sender, EventArgs e)
@@ -114,18 +143,14 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         _page.PerformLayout();
     }
 
-    private Control BuildSystemCard()
+    private Control BuildStartupCard() => Stack(Card(L("Arranque e fecho")),
+        new SettingRow(L("Iniciar com o Windows"), _context.StartupAvailable ? L("Arranque automático sem pedido de administrador (UAC)") : L("Indisponível neste sistema"),
+            Toggle(() => _context.Startup.Value, v => _context.Startup.Value = v, _context.StartupAvailable)) { Keywords = L("arrancar ligar pc login automático autostart") },
+        new SettingRow(L("Iniciar minimizado na bandeja"), L("A janela não abre ao arrancar"), Toggle(_context.StartMinimized)) { Keywords = L("escondido segundo plano tray") },
+        new SettingRow(L("Fechar para a bandeja"), L("Para sair: botão direito no ícone da bandeja"), Toggle(_context.MinimizeOnClose)) { Keywords = L("minimizar sair segundo plano tray") });
+
+    private Control BuildAppearanceCard()
     {
-        FluentSectionCard card = new()
-        {
-            Title = L("Sistema e arranque"),
-            Subtitle = L("Como o LibreHardwareHub arranca, fecha e se apresenta."),
-            AutoHeight = true
-        };
-
-        SettingRow startup = new(L("Iniciar com o Windows"), _context.StartupAvailable ? L("Arranque automático sem pedido de administrador (UAC)") : L("Indisponível neste sistema"),
-            Toggle(() => _context.Startup.Value, v => _context.Startup.Value = v, _context.StartupAvailable), false) { ShowDivider = false };
-
         FluentComboBox theme = new();
         foreach ((string _, string text) in Themes)
             theme.Items.Add(text);
@@ -161,25 +186,15 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         };
         _sync.Add(() => unit.SelectedIndex = (int)_context.GetUnit());
 
-        return Stack(card,
-            startup,
-            new SettingRow(L("Iniciar minimizado na bandeja"), L("A janela não abre ao arrancar"), Toggle(_context.StartMinimized), false),
-            new SettingRow(L("Fechar para a bandeja"), L("Para sair: botão direito no ícone da bandeja"), Toggle(_context.MinimizeOnClose), false),
-            new SettingRow(L("Idioma"), L("A aplicação reinicia para mudar de idioma"), language, false),
-            new SettingRow(L("Tema da interface"), L("Aplica-se de imediato"), theme, false),
-            new SettingRow(L("Unidade de temperatura"), L("Janela, bandeja e gráficos"), unit, false));
+        return Stack(Card(L("Aparência e idioma")),
+            new SettingRow(L("Idioma"), L("A aplicação reinicia para mudar de idioma"), language) { Keywords = L("língua tradução language") },
+            new SettingRow(L("Tema da interface"), L("Aplica-se de imediato"), theme) { Keywords = L("cores aspeto modo noturno dark mode") },
+            new SettingRow(L("Unidade de temperatura"), L("Janela, bandeja e gráficos"), unit) { Keywords = L("graus") });
     }
 
     private Control BuildUpdatesCard()
     {
-        FluentSectionCard card = new()
-        {
-            Title = L("Atualizações"),
-            Subtitle = L("Uma única consulta às Releases do GitHub, sem serviços em segundo plano."),
-            AutoHeight = true
-        };
-
-        SettingRow installed = new(L("Versão instalada"), AppInfo.IsPortable ? L("Modo portátil") : L("Modo instalado"), null);
+        SettingRow installed = new(L("Versão instalada"), AppInfo.IsPortable ? L("Modo portátil") : L("Modo instalado"), null) { Keywords = L("número da versão") };
         installed.SetValue($"v{AppInfo.Version}");
 
         _checkButton.Click += OnCheckNow;
@@ -192,14 +207,14 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
             box.ShowDialog(FindForm());
         };
 
-        return Stack(card,
+        return Stack(Card(L("Atualizações"), L("Uma única consulta às Releases do GitHub, sem serviços em segundo plano.")),
             installed,
             new SettingRow(L("Procurar atualizações no arranque"), L("Seis segundos depois de abrir, uma única vez"),
-                Toggle(() => _context.Updates.CheckOnStartup, v => _context.Updates.CheckOnStartup = v), false),
+                Toggle(() => _context.Updates.CheckOnStartup, v => _context.Updates.CheckOnStartup = v)) { Keywords = L("nova versão update") },
             new SettingRow(L("Descarregar atualizações automaticamente"), L("Descarrega em segundo plano e pergunta se quer reiniciar"),
-                Toggle(() => _context.Updates.AutoDownload, v => _context.Updates.AutoDownload = v), false),
-            new SettingRow(L("Procurar agora"), L("Consulta o GitHub imediatamente"), Row(_checkButton, _viewButton), false),
-            new SettingRow(L("Projeto e licença"), L("Página do projeto e licença de código aberto"), Row(about), false),
+                Toggle(() => _context.Updates.AutoDownload, v => _context.Updates.AutoDownload = v)) { Keywords = L("nova versão update instalar") },
+            new SettingRow(L("Procurar agora"), L("Consulta o GitHub imediatamente"), Row(_checkButton, _viewButton)) { Keywords = L("nova versão update instalar") },
+            new SettingRow(L("Projeto e licença"), L("Página do projeto e licença de código aberto"), Row(about)) { Keywords = L("sobre autores github ajuda") },
             _statusNote);
     }
 
@@ -237,8 +252,16 @@ public sealed partial class SettingsPanel : UserControl, IThemedControl
         return Row(button);
     }
 
+    private static FluentSectionCard Card(string title, string subtitle = "") => new() { Title = title, Subtitle = subtitle, AutoHeight = true };
+
     private static Control Stack(FluentSectionCard card, params Control[] rows)
     {
+        foreach (SettingRow row in rows.OfType<SettingRow>())
+        {
+            row.EditorAtEnd = true;
+            row.ShowDivider = row != rows[0];
+        }
+
         StackPanel stack = new() { Dock = DockStyle.Top, Gap = 0, OnSurface = true };
         stack.Controls.AddRange(rows);
         card.Controls.Add(stack);
