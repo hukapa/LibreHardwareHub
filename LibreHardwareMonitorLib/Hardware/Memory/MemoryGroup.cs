@@ -7,7 +7,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using RAMSPDToolkit.I2CSMBus;
@@ -21,14 +23,16 @@ namespace LibreHardwareMonitor.Hardware.Memory;
 internal class MemoryGroup : IGroup, IHardwareChanged
 {
     private static readonly object _lock = new();
+    private readonly MemoryDevice[] _slots;
     private List<Hardware> _hardware = [];
 
     private CancellationTokenSource _cancellationTokenSource;
     private Exception _lastException;
     private bool _disposed = false;
 
-    public MemoryGroup(ISettings settings)
+    public MemoryGroup(SMBios smbios, ISettings settings)
     {
+        _slots = smbios.MemoryDevices;
         _hardware.Add(new VirtualMemory(settings));
         _hardware.Add(new TotalMemory(settings));
 
@@ -189,22 +193,37 @@ internal class MemoryGroup : IGroup, IHardwareChanged
     private void AddDimms(List<SPDAccessor> accessors, ISettings settings)
     {
         List<Hardware> additions = [];
+        string[] slotNames = GetSlotNames(_slots, accessors.Select(a => (int)a.Index).ToArray());
 
         foreach (SPDAccessor ram in accessors)
         {
             //Default value
-            string name = $"DIMM #{ram.Index}";
+            string slot = slotNames?[ram.Index] ?? $"#{ram.Index}";
+            string label = slot.Contains("DIMM") ? slot : $"DIMM {slot}";
+            string name = label;
 
             //Check if we can switch to the correct page
             if (ram.ChangePage(PageData.ModulePartNumber))
-                name = $"{ram.GetModuleManufacturerString()} - {ram.ModulePartNumber()} (#{ram.Index})";
+                name = $"{ram.GetModuleManufacturerString()} - {ram.ModulePartNumber()} ({slot})";
 
-            DimmMemory memory = new(ram, name, new Identifier("memory", "dimm", $"{ram.Index}"), settings);
+            DimmMemory memory = new(ram, name, label, new Identifier("memory", "dimm", $"{ram.Index}"), settings);
             additions.Add(memory);
         }
 
         _hardware = [.. _hardware, .. additions];
         foreach (Hardware hardware in additions)
             HardwareAdded?.Invoke(hardware);
+    }
+
+    /// <summary>
+    /// Names of the slots as printed on the board ("DIMMA2"), by module index, which counts from 0. The BIOS lists them in the
+    /// same order; null when it does not agree on which slots are in use, or gives the same name to two of them.
+    /// </summary>
+    internal static string[] GetSlotNames(MemoryDevice[] slots, int[] used)
+    {
+        IEnumerable<int> filled = Enumerable.Range(0, slots.Length).Where(i => slots[i].Size > 0);
+        string[] names = slots.Select(s => Regex.Replace(s.DeviceLocator, @"^Controller\d+-", string.Empty)).ToArray();
+
+        return filled.SequenceEqual(used.OrderBy(i => i)) && names.All(n => n.Length > 0) && names.Distinct().Count() == names.Length ? names : null;
     }
 }

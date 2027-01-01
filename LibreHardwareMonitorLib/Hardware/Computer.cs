@@ -222,7 +222,7 @@ public class Computer : IComputer
         {
             if (_open && value != _memoryEnabled)
             {
-                if (value) { try { Add(new MemoryGroup(_settings)); } catch { } }
+                if (value) { try { Add(new MemoryGroup(_smbios, _settings)); } catch { } }
                 else
                     RemoveType<MemoryGroup>();
             }
@@ -537,7 +537,7 @@ public class Computer : IComputer
 
         if (_memoryEnabled)
         {
-            try { Add(new MemoryGroup(_settings)); } catch { }
+            try { Add(new MemoryGroup(_smbios, _settings)); } catch { }
         }
 
         if (_gpuEnabled)

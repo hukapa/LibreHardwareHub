@@ -15,7 +15,7 @@ internal sealed class DimmMemory : Hardware
 {
     private readonly SpdThermalSensor _thermalSensor;
 
-    public DimmMemory(SPDAccessor accessor, string name, Identifier identifier, ISettings settings)
+    public DimmMemory(SPDAccessor accessor, string name, string slot, Identifier identifier, ISettings settings)
         : base(name, identifier, settings)
     {
         //Only add thermal sensor if present
@@ -30,7 +30,7 @@ internal sealed class DimmMemory : Hardware
                 case SPDMemoryType.SPD_LPDDR4X_SDRAM:
                 case SPDMemoryType.SPD_DDR5_SDRAM:
                 case SPDMemoryType.SPD_LPDDR5_SDRAM:
-                    _thermalSensor = new SpdThermalSensor($"DIMM #{accessor.Index}",
+                    _thermalSensor = new SpdThermalSensor(slot,
                                                           0,
                                                           SensorType.Temperature,
                                                           this,
