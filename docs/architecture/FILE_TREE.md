@@ -111,8 +111,11 @@ LibreHardwareMonitor/
 |   |   |   \-- AiExportPreviewDialog.cs       # Pre-visualizacao do Markdown para IA: distintivos de tamanho e privacidade, copiar e Ctrl+C
 |   |   +-- Settings/                          # Pagina Definicoes (Ctrl+8), criada no primeiro clique
 |   |   |   +-- SettingsContext.cs             # Opcoes e acoes do MainForm que a pagina usa (mesmos objetos do menu)
-|   |   |   +-- SettingsPanel.cs               # Sistema e arranque, atualizacoes (interruptores, procurar agora)
-|   |   |   \-- SettingsPanel.History.cs       # Classe parcial: Historico e Diagnostico (interruptor, retencao, privacidade, espaco, apagar, export)
+|   |   |   +-- SettingsPanel.cs               # Montagem da pagina; separadores Geral e Atualizacoes
+|   |   |   +-- SettingsPanel.Tabs.cs          # Classe parcial: separadores, sugestoes e ir para uma opcao
+|   |   |   +-- SettingsPanel.Reading.cs       # Classe parcial: separadores Sensores e Registo CSV
+|   |   |   +-- SettingsPanel.History.cs       # Classe parcial: separadores Historico e Dados guardados
+|   |   |   \-- SettingsSearch.cs              # Procura por palavras em todas as opcoes, sem acentos nem maiusculas
 |   |   +-- Updates/                           # Atualizador nativo (UI)
 |   |   |   +-- UpdateService.cs               # Verificar, descarregar em segundo plano e perguntar se reinicia
 |   |   |   +-- UpdateDialog.cs                # Dialogo Fluent com notas, progresso e botoes
@@ -129,6 +132,9 @@ LibreHardwareMonitor/
 |   |   |   +-- FluentMetricCard.cs            # Cartao KPI Fluent de alta performance (rotulo, valor grande, unidade e severidade)
 |   |   |   +-- FluentSectionCard.cs           # Painel de seccao arredondado com cabecalho estilizado e borda suave
 |   |   |   +-- SearchBox.cs                   # Caixa de pesquisa estilizada
+|   |   |   +-- SuggestionList.cs              # Sugestoes por baixo de uma caixa de pesquisa
+|   |   |   +-- PageTabs.cs                    # Separadores de uma pagina, com icone (usa SegmentedBar)
+|   |   |   +-- SettingRow.cs                  # Linha de definicao: nome, descricao e controlo
 |   |   |   +-- SidebarItem.cs                 # Entrada de navegacao (texto, icone, tag, seccao e atalho)
 |   |   |   +-- SidebarPanel.cs                # Navegacao: entradas por seccao, modo compacto, teclado e scroll
 |   |   |   +-- SidebarPanel.Paint.cs          # Classe parcial: pintura da barra lateral
@@ -265,7 +271,7 @@ LibreHardwareMonitor/
 | `UI/Overlay/OverlayMetricList.cs` | Segue a linha arrastada: indice de insercao, guia de 2 px, scroll automatico perto das bordas e cancelamento com Esc; temporizador e filtro so existem durante o arrasto. | <= 250 lin | `OverlayMetricRow`, `ScrollHost` |
 | `UI/Overlay/OverlayMetricChip.cs` | Chips das leituras desligadas (um clique ativa, x apaga os personalizados), a grelha que os distribui e as legendas "ATIVOS" e "DISPONIVEIS". | <= 250 lin | `OverlayMetricItem` |
 | `UI/MainForm.Updates.cs` | Liga a pagina Definicoes e o servico de atualizacoes ao formulario; verificacao unica 6 s apos o arranque por um temporizador de interface. | <= 150 lin | `SettingsPanel`, `UpdateService` |
-| `UI/Settings/SettingsPanel*.cs` | Pagina Definicoes (Ctrl+8): arranque, bandeja, tema, unidade, atualizacoes e historico e diagnostico; criada no primeiro clique. | <= 300 lin | `SettingsContext`, `UserOption`, `UpdateService`, `TelemetryHistoryService` |
+| `UI/Settings/SettingsPanel*.cs` | Pagina Definicoes (Ctrl+8): seis separadores e pesquisa com sugestoes em todos eles; criada no primeiro clique. | <= 300 lin | `SettingsContext`, `UserOption`, `UpdateService`, `TelemetryHistoryService` |
 | `UI/Updates/ReleaseNotesDialog.cs` | Janela Novidades (Ctrl+9): navegar entre versoes; abre com as notas embutidas e completa com o GitHub. | <= 250 lin | `ReleaseNotesLibrary`, `VersionList`, `ReleaseNotesView` |
 | `UI/MainForm.TitleBar.cs` + `UI/Controls/FluentTitleBar.cs` | Barra de titulo propria de 32 px logicos: a area cliente comeca no topo da janela (descida pela moldura quando maximizada) e o hit-test devolve os codigos nativos, por isso arrastar, Aero Snap, menu do sistema e Snap Layouts continuam nativos. | <= 260 lin | `user32.dll` |
 | `UI/MainForm.History.cs` | Cria o gravador, chama-o no fim de `BackgroundUpdater_DoWork` (sem temporizador), trata suspensao e retoma e abre a pagina Estatisticas. | <= 100 lin | `TelemetryHistoryService`, `StatisticsPanel` |

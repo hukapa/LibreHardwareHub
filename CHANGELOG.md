@@ -3,6 +3,15 @@
 Cada versão começa com um título `## vX.Y.Z - AAAA-MM-DD`. Este ficheiro é embutido na aplicação e serve de
 alternativa às notas das Releases do GitHub quando não há ligação à Internet.
 
+## v0.22.0 - 2027-01-01
+
+### Novidades
+- As Definicoes estao divididas em seis separadores: Geral, Sensores, Historico, Dados guardados, Registo CSV e Atualizacoes. Numa janela normal cada um cabe inteiro, sem percorrer a pagina.
+- Pesquisa nas Definicoes: ao escrever, aparecem sugestoes de todos os separadores. Encontra pelo nome, pela descricao, pelas escolhas ("escuro" leva ao tema) e por outras palavras do dia a dia, sem ligar a acentos. Escolher uma sugestao abre o separador e marca a opcao. Ctrl + F abre a pesquisa quando se esta nas Definicoes.
+
+### Melhorias e Correcoes
+- O que o historico guarda esta agora separado dos dados ja guardados (espaco, pasta, prazo e apagar).
+
 ## v0.21.0 - 2026-12-27
 
 ### Novidades

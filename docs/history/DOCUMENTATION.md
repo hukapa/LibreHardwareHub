@@ -855,3 +855,14 @@
 * **Medido com administrador (v0.20.0 e esta alternadas, 12 s cada, duas vezes):** processador 32,5 e 33,8 ms/s para 19,5 e 22,1 ms/s; alocacoes 171 KB/s para 82 KB/s. Leitura completa 257 ms para 22 ms. O que sobra vem sobretudo do pacote que le os discos (38 KB por leitura).
 * **FPS verificado:** programa de teste DirectX 11 em ecra inteiro a 144 FPS, detetado e registado sem o HUD, tambem com a janela na bandeja.
 * **Nao verificado:** um jogo real, jogos OpenGL ou Vulkan, ligar e desligar o HUD a meio de um jogo e uma suspensao real do PC (simulada com `Computer.Reset`).
+
+---
+
+## 53. Fase 52: Definicoes com Separadores e Pesquisa
+* **Separadores (`SettingsPanel.Tabs.cs`, `PageTabs`):** Geral, Sensores, Historico, Dados guardados, Registo CSV e Atualizacoes, cada um um `StackPanel` na mesma pagina; mudar so troca qual esta visivel. `PageTabs` usa o rato, o teclado e as medidas de `SegmentedBar`. Numa janela estreita os separadores aproximam-se e perdem o icone, para ficarem sempre todos a vista.
+* **Pesquisa (`SettingsSearch`):** todas as palavras escritas tem de aparecer no nome, na descricao, nas escolhas da lista, nas palavras associadas (`SettingRow.Keywords`) ou no nome do separador, sem acentos nem maiusculas. O nome conta primeiro. Com uma ou duas letras so conta o inicio das palavras. O indice e feito na primeira pesquisa.
+* **Sugestoes (`SuggestionList`):** um controlo por cima da pagina, e nao outra janela: o teclado fica sempre na caixa de pesquisa. Setas, Enter, rato e Esc; fecha com um clique fora. O filtro de mensagens so existe enquanto esta aberta.
+* **Ir para uma opcao (`GoTo`):** abre o separador, desloca a pagina se for preciso, marca a linha e poe o teclado no controlo. A marca sai quando o foco sai da linha, sem temporizadores.
+* **Linha de definicao (`SettingRow`):** saiu de `PageLayout.cs` para o seu ficheiro. Nas Definicoes os controlos ficam alinhados a direita (`EditorAtEnd`); nas paginas de ajuste tudo fica como estava.
+* **Nova opcao:** basta criar a `SettingRow` no cartao certo, com `Keywords`; a pesquisa encontra-a sozinha.
+* **Medido (40 aberturas, antes e depois):** mediana de 3,6 ms para 3,0 ms; primeira abertura 141 ms para 120 ms. 80 pesquisas com troca de separador sem crescer em objetos GDI.
