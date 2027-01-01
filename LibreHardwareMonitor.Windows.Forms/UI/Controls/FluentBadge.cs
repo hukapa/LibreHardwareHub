@@ -73,6 +73,9 @@ public sealed class FluentBadge : Control, IThemedControl
         Invalidate();
     }
 
+    /// <summary>Width that shows the whole text; a narrower badge cuts it with an ellipsis.</summary>
+    public int TextWidth { get; private set; } = 100;
+
     private void RecalculateWidth()
     {
         if (string.IsNullOrEmpty(_text))
@@ -81,7 +84,7 @@ public sealed class FluentBadge : Control, IThemedControl
         using Graphics g = CreateGraphics();
         SizeF size = g.MeasureString(_text, Font);
         int pad = LogicalToDeviceUnits(20);
-        Width = Math.Max(LogicalToDeviceUnits(40), (int)Math.Ceiling(size.Width) + pad);
+        Width = TextWidth = Math.Max(LogicalToDeviceUnits(40), (int)Math.Ceiling(size.Width) + pad);
     }
 
     public void ApplyTheme(Theme theme)
@@ -129,7 +132,8 @@ public sealed class FluentBadge : Control, IThemedControl
 
         if (!string.IsNullOrEmpty(_text))
         {
-            Rectangle textRect = new(0, 0, Width, Height);
+            int inset = Width < TextWidth ? LogicalToDeviceUnits(6) : 0;
+            Rectangle textRect = new(inset, 0, Width - (inset * 2), Height);
             TextRenderer.DrawText(
                 g,
                 _text,

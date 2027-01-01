@@ -90,19 +90,23 @@ public static class PageMetrics
                 left.Add(c);
         }
 
-        int rightX = area.Right;
-        foreach (Control c in right)
-        {
-            rightX -= c.Width;
-            c.Location = new Point(rightX, area.Y + ((area.Height - c.Height) / 2));
-            rightX -= gap;
-        }
-
         int x = area.X;
         foreach (Control c in left)
         {
             c.Location = new Point(x, area.Y + ((area.Height - c.Height) / 2));
             x += c.Width + gap;
+        }
+
+        int rightX = area.Right;
+        foreach (Control c in right)
+        {
+            // A badge only informs: in a narrow window it gives way instead of sliding under the buttons.
+            if (c is FluentBadge badge)
+                badge.Width = Math.Clamp(rightX - x, 0, badge.TextWidth);
+
+            rightX -= c.Width;
+            c.Location = new Point(rightX, area.Y + ((area.Height - c.Height) / 2));
+            rightX -= gap;
         }
 
         if (fill != null)
