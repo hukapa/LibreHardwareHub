@@ -623,7 +623,7 @@ public class Computer : IComputer
         w.WriteLine("{0}|", space);
         w.WriteLine("{0}+- {1} ({2})", space, hardware.Name, hardware.Identifier);
 
-        ISensor[] sensors = hardware.Sensors;
+        ISensor[] sensors = [.. hardware.Sensors];
         Array.Sort(sensors, CompareSensor);
 
         foreach (ISensor sensor in sensors)
@@ -638,7 +638,7 @@ public class Computer : IComputer
         w.WriteLine("{0}|", space);
         w.WriteLine("{0}+- {1} ({2})", space, hardware.Name, hardware.Identifier);
 
-        ISensor[] sensors = hardware.Sensors;
+        ISensor[] sensors = [.. hardware.Sensors];
         Array.Sort(sensors, CompareSensor);
 
         foreach (ISensor sensor in sensors)

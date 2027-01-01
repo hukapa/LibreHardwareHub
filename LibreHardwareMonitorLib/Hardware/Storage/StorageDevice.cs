@@ -47,7 +47,6 @@ public sealed class StorageDevice : Hardware, ISmart
     private long _lastTime;
     private long _lastWriteCount;
 
-    private DateTime _lastUpdate = DateTime.MinValue;
     private uint _smartUpdateCycle;
 
     private readonly List<StorageDeviceSensor> _sensors = new();
@@ -118,41 +117,14 @@ public sealed class StorageDevice : Hardware, ISmart
             _smartUpdateCycle = 0;
         }
 
-        bool isDevicePoweredOn = _storage.IsDevicePowerOn.GetValueOrDefault(true);
-
         // Try waking up storage device if it is asleep and ForceWakeup is enabled
-        if (ForceWakeup && !isDevicePoweredOn)
+        if (ForceWakeup && _storage.IsDevicePowerOn == false)
         {
             StorageDIT.TryWakeUp(_storage);
-            isDevicePoweredOn = _storage.IsDevicePowerOn.GetValueOrDefault(true);
         }
 
-        bool hasChanges = false;
-
-        // It may answer now that it is awake
-        if (isDevicePoweredOn && _wasAsleep)
-        {
-            _emptyReads = 0;
-        }
-
-        _wasAsleep = !isDevicePoweredOn;
-
-        //No updates for sleeping devices if we should not wake it up
-        if (isDevicePoweredOn)
-        {
-            bool startOver = refreshSmartData && IsSmartPending && IsRetryDue();
-            if (startOver)
-            {
-                _storage = WithoutProbePlan(_storage);
-            }
-
-            hasChanges = StorageDIT.Refresh(_storage, refreshSmartData);
-
-            if (startOver)
-            {
-                _probeTrace = _storage.ProbeTrace;
-            }
-        }
+        // Between two S.M.A.R.T. readings the library has nothing new to give, and asking it copies the whole device
+        bool hasChanges = refreshSmartData && RefreshSmart();
 
         if (!hasChanges)
         {
@@ -164,12 +136,9 @@ public sealed class StorageDevice : Hardware, ISmart
             {
                 // If storage device has no changes, still update performance sensors to avoid stale throughput data
                 UpdatePerformanceSensors();
-                _lastUpdate = DateTime.UtcNow;
                 return;
             }
         }
-
-        _lastUpdate = DateTime.UtcNow;
 
         ToggleSpaceSensors();
         UpdatePerformanceSensors();
@@ -197,6 +166,38 @@ public sealed class StorageDevice : Hardware, ISmart
         // Update general sensors
         StorageDeviceDIT source = HasSmart ? _storage : null;
         _sensors.ForEach(s => s.Update(source));
+    }
+
+    // True when something changed. A sleeping drive is left alone.
+    private bool RefreshSmart()
+    {
+        if (_storage.IsDevicePowerOn == false)
+        {
+            _wasAsleep = true;
+            return false;
+        }
+
+        // It may answer now that it is awake
+        if (_wasAsleep)
+        {
+            _wasAsleep = false;
+            _emptyReads = 0;
+        }
+
+        bool startOver = IsSmartPending && IsRetryDue();
+        if (startOver)
+        {
+            _storage = WithoutProbePlan(_storage);
+        }
+
+        bool hasChanges = StorageDIT.Refresh(_storage, true);
+
+        if (startOver)
+        {
+            _probeTrace = _storage.ProbeTrace;
+        }
+
+        return hasChanges;
     }
 
     // At the 1st, 2nd, 4th, 8th... reading without data: soon after the start, and seldom for a drive that will never answer.

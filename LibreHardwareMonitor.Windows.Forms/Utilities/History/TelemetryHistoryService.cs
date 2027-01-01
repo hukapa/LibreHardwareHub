@@ -49,7 +49,6 @@ public sealed partial class TelemetryHistoryService : IDisposable
     private TelemetrySampler _sampler;
     private GameDetector _games;
     private HistoryBucketBuilder _builder;
-    private SampleRing _ring;
     private float[] _sample;
     private byte[] _pending;
     private int _pendingCount;
@@ -191,7 +190,6 @@ public sealed partial class TelemetryHistoryService : IDisposable
             }
 
             _builder.Add(_sample, seconds, context);
-            _ring.Add(utc, _sample);
             OnSample(utc, seconds, context);
             _gameInFront = _measureGames && _games.Update(context.ForegroundPid, context.Fullscreen, _sample[(int)HistoryChannel.GpuLoad], seconds);
 
@@ -296,13 +294,6 @@ public sealed partial class TelemetryHistoryService : IDisposable
         }
     }
 
-    /// <summary>Min, average and max of the last minutes of raw samples (3 per channel); returns the sample count.</summary>
-    public int SummarizeRecent(float[] stats)
-    {
-        lock (_sync)
-            return _ring?.Summarize(DateTime.UtcNow, stats) ?? 0;
-    }
-
     public void Dispose()
     {
         Flush();
@@ -325,7 +316,6 @@ public sealed partial class TelemetryHistoryService : IDisposable
         _sampler = new TelemetrySampler();
         _games = new GameDetector(ResolveProcessName);
         _builder = new HistoryBucketBuilder();
-        _ring = new SampleRing();
         _sample = new float[HistoryChannels.Count];
         _pending = new byte[(FlushMinutes + 1) * HistoryFormat.RecordSize];
         _pendingCount = 0;
@@ -339,7 +329,6 @@ public sealed partial class TelemetryHistoryService : IDisposable
         _games = null;
         _gameInFront = false;
         _builder = null;
-        _ring = null;
         _sample = null;
         _pending = null;
         _pendingCount = 0;

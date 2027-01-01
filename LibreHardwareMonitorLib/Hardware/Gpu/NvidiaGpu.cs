@@ -715,10 +715,11 @@ internal sealed class NvidiaGpu : GenericGpu
                 }
             }
 
+            // Speed and level come in the same answer; without one the count is 0.
+            NvApi.NvFanCoolersStatus fanCoolers = _fans is { Length: > 0 } || _controls is { Length: > 0 } ? GetFanCoolersStatus(out status) : default;
             if (_fans is { Length: > 0 })
             {
-                NvApi.NvFanCoolersStatus fanCoolers = GetFanCoolersStatus(out status);
-                if (status == NvApi.NvStatus.OK && fanCoolers.Count > 0)
+                if (fanCoolers.Count > 0)
                 {
                     for (int i = 0; i < fanCoolers.Count; i++)
                     {
@@ -736,8 +737,7 @@ internal sealed class NvidiaGpu : GenericGpu
 
             if (_controls is { Length: > 0 })
             {
-                NvApi.NvFanCoolersStatus fanCoolers = GetFanCoolersStatus(out status);
-                if (status == NvApi.NvStatus.OK && fanCoolers.Count > 0 && fanCoolers.Count == _controls.Length)
+                if (fanCoolers.Count > 0 && fanCoolers.Count == _controls.Length)
                 {
                     for (int i = 0; i < fanCoolers.Count; i++)
                     {

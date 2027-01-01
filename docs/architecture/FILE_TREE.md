@@ -191,7 +191,6 @@ LibreHardwareMonitor/
 |       |   +-- HistoryBucketBuilder.cs        # Agregacao NaN-safe e segundos reais acima do limiar
 |       |   +-- HistoryStore.cs                # Leitura e escrita dos dias (pasta do mes ou zip), cauda truncada e espaco
 |       |   +-- HistoryStore.Maintenance.cs    # Classe parcial: retencao, mudanca para pastas por mes e compressao dos dias anteriores
-|       |   +-- SampleRing.cs                  # Anel em RAM dos ultimos 5 minutos de amostras
 |       |   +-- TelemetryRuleCatalog.cs        # Catalogo unico de 10 regras temporais com histerese
 |       |   +-- RuleEvaluator.cs               # Motor das regras em segundos reais (ao vivo e sobre o historico)
 |       |   +-- IncidentLog.cs                 # Incidentes em JSON lines (inicio e fim)

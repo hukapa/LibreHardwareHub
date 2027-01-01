@@ -22,6 +22,7 @@ public abstract class Hardware : IHardware
     protected readonly string _name;
     protected readonly ISettings _settings;
     private string _customName;
+    private ISensor[] _sensors = [];
 
     /// <summary>
     /// Creates a new <see cref="Hardware"/> instance based on the data provided.
@@ -72,7 +73,7 @@ public abstract class Hardware : IHardware
     /// <inheritdoc />
     public virtual ISensor[] Sensors
     {
-        get { return _active.ToArray(); }
+        get { return _sensors; }
     }
 
     /// <inheritdoc />
@@ -102,22 +103,28 @@ public abstract class Hardware : IHardware
     /// <inheritdoc />
     public virtual void Traverse(IVisitor visitor)
     {
-        foreach (ISensor sensor in _active)
+        foreach (ISensor sensor in _sensors)
             sensor.Accept(visitor);
     }
 
     /// <inheritdoc />
     protected virtual void ActivateSensor(ISensor sensor)
     {
-        if (_active.Add(sensor))
-            SensorAdded?.Invoke(sensor);
+        if (!_active.Add(sensor))
+            return;
+
+        _sensors = _active.ToArray();
+        SensorAdded?.Invoke(sensor);
     }
 
     /// <inheritdoc />
     protected virtual void DeactivateSensor(ISensor sensor)
     {
-        if (_active.Remove(sensor))
-            SensorRemoved?.Invoke(sensor);
+        if (!_active.Remove(sensor))
+            return;
+
+        _sensors = _active.ToArray();
+        SensorRemoved?.Invoke(sensor);
     }
 
     /// <inheritdoc />
